@@ -4,105 +4,118 @@
 ## Rust and C++ WLED side by side
 
 The comparisons of this firmware with WLED's C++ in one place; the README shows the summary (`python tools/readme_sync.py` copies it).
-All on the same board (GL-C-619WL, ESP32 at 240 MHz, flash DIO 80 MHz from the board's bootloader) with the same 30 G1151 LEDs and the
-same settings (the C++ reads the same cfg.json from the shared file system), both on the same Wi-Fi at the same address. C++: this fork's
-`GL-C-619WL_pixelbus` build (WLED 17.0.0-devV5, ESP-IDF 5, Arduino), given Wi-Fi over serial with Improv (`tools/improv_wifi.py`).
-Rust: the default image (`scenes`) for the network numbers, the same with test hooks for frame timing. Measured 2026-11-16.
+Same board (GL-C-619WL, ESP32 at 240 MHz, flash DIO 80 MHz from the board's bootloader), same 30 G1151 LEDs, same settings (the C++
+reads the same cfg.json from the shared file system), same Wi-Fi and address. **C++:** this fork's `GL-C-619WL_pixelbus` build (WLED
+17.0.0-devV5, ESP-IDF 5, Arduino), given Wi-Fi over serial with Improv (`tools/improv_wifi.py`), measured once on 2026-11-16 and
+stored in `results/baseline_cpp.json`. **Rust:** measured against that baseline with `python tools/bench_compare.py --frames` (test
+hooks image) and `--net` (default image); the latest run is `results/bench_rust_2026-11-17.json`. The C++ only needs measuring again
+when the WLED build changes.
 
 <!-- SUMMARY:BEGIN -->
 | | Rust (this firmware) | C++ WLED | |
 |---|---:|---:|---|
 | Frame rate, 30 LEDs | 43 fps | 43 fps | same: both limited by the 3.68 ms the strip takes |
-| All built-in effects at full rate | yes (every effect 43 fps) | yes | |
-| Output stage (pixels to LED data, then send) | **0.61 ms** | 0.78 ms | Rust 23% less time |
-| Effects and blending, Solid / Pacifica | 0.31 / 0.99 ms | 0.21 / 0.96 ms | C++ ahead on light effects, close on heavy ones |
-| Whole frame's CPU time, Solid / Pacifica | 1.30 / 2.00 ms | 1.00 / 1.71 ms | C++ ahead; the Rust count includes loop overhead the C++ does not time |
-| JSON API, median: GET state / GET info / POST state | **20 / 28 / 23 ms** | 32 / 44 / 36 ms | Rust about 36% less time |
-| Four clients at once (100 requests) | **100 answered, 1.6 s** | 88 answered, 3.1 s | |
+| All built-in effects at full rate | yes (all 223 at 43 fps) | yes | |
+| Effects, Solid / Pacifica / Aurora | **0.06 / 0.44** / 0.36 ms | 0.21 / 0.96 / 0.35 ms | Rust 50-70% less time; Aurora even |
+| Output stage (pixels to LED data, hand-over) | **0.33-0.37 ms** | 0.65-0.80 ms | Rust about 55% less time |
+| CPU per frame, both cores, Solid / Pacifica | **0.87 / 1.29 ms** | 1.00 / 1.71 ms | Rust ahead or even on all six effects measured |
+| JSON API, median: GET state / GET info / POST state | **22 / 26 / 22 ms** | 32 / 44 / 36 ms | Rust 30-42% less time |
+| Four clients at once (100 requests) | **100 answered, 1.5 s** | 88 answered, 3.1 s | |
 | WebSocket clients (12 tried) | 12 | 12 | |
-| Reset to first HTTP answer | 15.8 s | 14.7 s | |
-| Free heap at idle | 48.6 KB | 98.6 KB | C++ ahead (see below) |
-| Lowest free heap, 12 WebSockets plus load | 15.3 KB | 85.5 KB | |
-| Firmware image | 1.44 MB | 1.36 MB | Rust has more in it (new UI, themes, custom effects, weather) |
+| Reset to first HTTP answer | 15.4 s | 14.7 s | |
+| Free heap at idle | 55.7 KB | 98.6 KB | C++ ahead (see Memory) |
+| Lowest free heap, 12 WebSockets plus load | 12-18 KB | 85.5 KB | C++ ahead |
+| Firmware image | 1.45 MB | 1.36 MB | Rust has more in it (new UI, themes, custom effects, weather) |
 | Same output as the C++ | yes: effects, transitions, realtime and LED encoding compared frame by frame (`crates/difftest`) | | |
 <!-- SUMMARY:END -->
 
+### Where the frame runs
+
+WLED draws its effects in `loop()` on the second core, away from Wi-Fi. Since 2026-11-17 this firmware does the same with the parts that
+need no network: the main loop (first core) prepares each frame, hands **the effects** (`Show::frame_without_transitions`) and then
+**the output** (pixels into the bus, `show_bus`, the hand-over to the LED sender) to the second core as jobs (`ledcore::on_core1`), and
+runs the network tasks while it waits. The second core keeps its own instruction cache warm and takes no Wi-Fi interrupts. Frames whose
+effects read files (Image, Scrolling Text's fonts, POV Image) render on the first core, as flash access parks the second core
+(`Show::uses_files`; `fs::with` refuses the second core as a safety net). The jobs run between LED sends; flash access waits for a job
+to end, and a job not yet taken when a park begins runs on the first core instead.
+
 ### Frame timing (microseconds per frame, means over 4 s at the 42 fps target)
 
-The stages line up as C++ `fx + cmp` = Rust `svc`, `paint` = `enc`, `send` = `submit`. Rust's `pre` (palette, locks, requests) and
-`post` (overlay, segment sync) have no timed counterpart in the C++, which counts its own loop as nothing; "comparable" is
-svc + enc + submit.
+C++: `fx + cmp` (effects and blend), `paint + send` (output), from serial JSON `info.leds.tim`. Rust: the second core's own time for
+each job (`/test/perf?raw=1`: `core1_fx`, `core1_out`), and the first core's part of the frame (palette, requests, transitions,
+overlay, segment sync, brightness: pre + trans + post + enc), which the C++ counts as nothing.
 
-| Effect | C++ fx+cmp | Rust svc | C++ paint | Rust enc | C++ send | Rust submit | C++ CPU | Rust comparable | Rust whole frame |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Solid | 211 | 306 | 402 | 307 | 382 | 300 | 995 | 913 | 1,303 |
-| Rainbow | 245 | 488 | 404 | 315 | 332 | 288 | 981 | 1,091 | 1,488 |
-| Fire 2012 | 305 | 693 | 306 | 322 | 348 | 290 | 959 | 1,305 | 1,713 |
-| Pacifica | 959 | 985 | 402 | 303 | 345 | 303 | 1,706 | 1,591 | 2,004 |
-| Aurora | 351 | 907 | 397 | 299 | 406 | 298 | 1,154 | 1,504 | 1,900 |
-| Fade | 226 | 441 | 394 | 302 | 360 | 294 | 980 | 1,037 | 1,441 |
+| Effect | C++ effects | Rust effects | C++ output | Rust output | C++ CPU | Rust both cores | Rust first core |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Solid | 211 | 62 | 784 | 331 | 995 | 867 | 474 |
+| Rainbow | 245 | 113 | 736 | 332 | 981 | 907 | 462 |
+| Fire 2012 | 305 | 151 | 654 | 330 | 959 | 965 | 484 |
+| Pacifica | 959 | 441 | 747 | 369 | 1,706 | 1,285 | 475 |
+| Aurora | 351 | 358 | 803 | 338 | 1,154 | 1,160 | 464 |
+| Fade | 226 | 102 | 754 | 336 | 980 | 898 | 460 |
 
-The C++ with Wi-Fi measures as it did without (Solid 995 against 1,053 on 2026-11-15). `results/perf_cpp_wifi_2026-11-16.txt`,
-`results/perf_rust_2026-11-16.txt`.
+**How it got here** (Rust, test hooks, whole frame on one core until 2026-11-17, both cores after):
 
-**What changed on the Rust side today** (whole frame, test hooks; the same effects before and after):
+| Effect | 2026-11-15 | 2026-11-16 start | 2026-11-16 IRAM, LED output at 3 | 2026-11-17 second core, effects at "s" |
+|---|---:|---:|---:|---:|
+| Solid | 1,675 | 1,871 | 1,303 | 867 (first core 474) |
+| Pacifica | 2,553 | 2,618 | 2,004 | 1,285 (first core 475) |
+| Aurora | 2,046 | 2,564 | 1,900 | 1,160 (first core 464) |
 
-| Effect | before | after | |
-|---|---:|---:|---|
-| Solid | 1,871 | 1,303 | -30% |
-| Rainbow | 2,036 | 1,488 | -27% |
-| Fire 2012 | 2,273 | 1,713 | -25% |
-| Pacifica | 2,618 | 2,004 | -23% |
-| Aurora | 2,564 | 1,900 | -26% |
-| Fade | 2,078 | 1,441 | -31% |
-
-- **The functions every frame runs now sit in IRAM** (`iram` feature of pixelbus-core and pixelbus-fx, `#[esp_hal::ram]` on
-  `show_bus` and `Buses::set`): 24 KB of instruction RAM, +304 bytes of image. Most of each stage was the CPU waiting for code from
-  flash: the render loop shares the first core with Wi-Fi and the network stack, whose code evicts it from the 32 KB flash cache
-  between frames. The C++ draws its effects in `loop()` on the second core, away from Wi-Fi.
-- **pixelbus-core at opt-level 3** (was "z"): the per-pixel loop 285 to 214 us and `show_bus` 186 to 139 us, +14 KB.
-- Tried and not kept: an 80 MHz flash header on the app image (no effect: the board's bootloader sets the flash clock, already
-  DIO 80 MHz); every dependency at opt-level "z" (-6.4 KB, +7% frame time); the network crates at "z" (-288 bytes).
-- Measured in detail (`/test/perf?raw=1`, `parts_mean`/`parts_warm`): with interrupts off and the code warm, the pixel loop takes
-  213 us and `show_bus` 160 us for 30 LEDs, so the output stage is now arithmetic, and already ahead of the C++.
-- **Next lever:** run the render loop on the second core, as the C++ does (its own cache, no Wi-Fi interrupts); the main stack and
-  static RAM are the constraint (the second core has a 4 KB stack today).
+What each step did:
+- **IRAM** (2026-11-16): the functions every frame runs (`iram` feature of pixelbus-core and pixelbus-fx, `#[esp_hal::ram]` on `show_bus`
+  and `Buses::set`) no longer wait for the flash cache: about -30%, +304 bytes.
+- **pixelbus-core at opt-level 3** (2026-11-16): the per-pixel loop 285 to 214 us, `show_bus` 186 to 139 us, +14 KB.
+- **The second core** (2026-11-17): the effects of Solid 306 to 95 us, Pacifica 985 to 474 us (warm cache, no interrupts); the output
+  600 to 350 us; the first core's part of a frame about 450 us.
+- **pixelbus-fx at opt-level "s"** (2026-11-17, was "z"): the effects 2 to 3 times faster again (Fire 2012 432 to 151 us), +20 KB.
+- Tried and not kept: an 80 MHz flash header on the app image (the bootloader sets the clock, already DIO 80 MHz); every dependency
+  at "z" (-6.4 KB, +7% frame time); the network crates at "z" (-288 bytes); `panic = immediate-abort` (-39 KB, but a panic then hangs
+  the light instead of restarting it, so the boot-loop protection would never see it).
+- Next: the first core's 460-480 us (palette, transitions, overlay, segment sync and locks around the jobs) are mostly flash-cache misses
+  in the main loop; moving the overlay and segment sync into the output job, or that code into IRAM, are the candidates.
 
 ### Memory
 
-The two firmwares count "free heap" differently: the C++ reports ESP-IDF's heap (everything not statically used: 22.6 KB data and
-65 KB bss), the Rust its esp-alloc regions (about 134 KB, in .bss and the reclaimed boot RAM). The Rust keeps more fixed buffers
-(39.5 KB .data, 139 KB .bss including the heap regions, 17 KB main stack, six 3 KB HTTP listeners) and its Wi-Fi driver allocates
-from the same heap. In use:
+The two firmwares count "free heap" differently: the C++ reports ESP-IDF's heap (everything not statically used: 22.6 KB data, 65 KB
+bss), the Rust its esp-alloc regions (135.5 KB: 64 KB of reclaimed boot RAM and 71.5 KB in .bss). The Rust keeps more fixed buffers
+(39.5 KB .data, the main stack 17.4 KB, six 3 KB HTTP listeners, the second core's 8 KB stack on the heap) and the Wi-Fi driver allocates
+from the same heap.
 
-- idle: Rust 48.6 KB free, C++ 98.6 KB free;
-- under load (four clients plus twelve WebSockets): Rust 15.3 KB lowest, C++ 85.5 KB lowest; both answered; Rust answered all 100
-  requests of the four clients, the C++ 88 (12 refused or timed out);
-- running short, the Rust refuses rather than fails: an effect that asks for too much draws Solid and reports ERR_NORAM (as WLED),
-  HTTP and recovery buffers check free heap with headroom before allocating, oversized uploads are refused; no leak in an 80-minute
-  idle soak (37,132 bytes at every sample but one). Not measured: a long soak under load on either firmware.
+| Free heap | idle | lowest under load (3 runs) |
+|---|---:|---:|
+| C++ WLED | 98.6 KB | 85.5 KB |
+| Rust, 2026-11-16 | 48.6 KB | 15.3 KB (1 run) |
+| Rust, second core, 10 Wi-Fi static RX buffers | 49.2-50.1 KB | 5.3 / 5.3 / 11.3 KB |
+| Rust, second core, **6** static RX buffers (default) | 55.7-56.5 KB | 14.3 / 17.7 / 12.0 KB |
+
+- 2026-11-17: the second core's stack moved from static memory (4 KB) to the heap (8 KB; its high-water mark over every effect is 4,748
+  bytes with the effects at "s", 6,452 at "z"); the 4 KB of static memory went to the heap. Wi-Fi keeps 6 static RX buffers instead of
+  10 (`ControllerConfig::with_static_rx_buf_num(6)`): 6.4 KB more at idle and a higher low point under load, and DDP at 60, 120 and
+  about 170 frames/s loses nothing (`tools/ddp_node_test.py`, both settings measured).
+- Running short, the Rust refuses rather than fails: an effect that asks for too much draws Solid and reports ERR_NORAM (as WLED); HTTP
+  and recovery buffers check free heap with headroom; oversized uploads are refused. No leak in an 80-minute idle soak. Not measured: a
+  long soak under load on either firmware.
 
 ### Size
 
 | | Rust | C++ |
 |---|---:|---:|
-| Image (app slot holds 1,572,864) | 1,441,504 (test hooks 1,456,832) | 1,363,424 |
-| Code in flash / read-only data | 1,102 KB / 211 KB | 1,078 KB / 192 KB |
+| Image (app slot holds 1,572,864) | 1,454,576 (test hooks 1,469,584) | 1,363,424 |
 | IRAM code | 34.6 KB + 51.4 KB Wi-Fi | 69.5 KB |
 
-Today's size changes: WLED's palette editor, PixelForge, pixel art and pxmagic pages became the `wled-tools` feature (-37 KB; without
-it the light serves them from its file system, `tools/wled_tools_upload.py`, and the UI shows their links only then); +14 KB for the
-faster LED output. The default image went from 1,465,616 to 1,441,504 bytes. The classic settings pages are the `classic-settings`
-feature (+64 KB) since 2026-11-16.
+Size changes: 2026-11-16 1,465,616 → WLED's palette editor, PixelForge, pixel art and pxmagic pages became the `wled-tools` feature
+(-37 KB; without it the light serves them from its file system, `tools/wled_tools_upload.py`, and the UI shows their links only then)
+→ +14 KB the faster LED output (1,441,504) → 2026-11-17: the UI minified as WLED's build does (`tools/ui_minify.js`, html-minifier-terser;
+38.6 KB to 31.9 KB gzipped) and the scene library without its tags (-1.4 KB) → +20 KB the faster effects: **1,454,576**.
 
 ### Method and restore
 
 `tools/fw_bench.py HOST --name rust|cpp` (reset over RTS, then the first HTTP answer; 5 heap samples; 50 GETs of state and info, 30
-POSTs; 4 threads x 25 GETs while the heap is polled; WebSockets opened and held one by one up to 12), `tools/perf_report.py` (Rust, test
-hooks), `tools/cpp_serial_perf.py` (C++, serial JSON `info.leds.tim`). Before flashing the C++ the board's NVS, otadata, file system
-partition and files were saved (a full 4 MB read over USB stalled at 1 KB/s and was stopped; the partition reads ran at 640 kbit/s);
-afterwards they and the Rust image were written back, and cfg.json and presets.json read back identical. `results/fw_bench_rust.json`,
-`results/fw_bench_cpp.json`.
+POSTs; 4 threads x 25 GETs while the heap is polled; WebSockets opened and held one by one up to 12), `tools/bench_compare.py` (the Rust
+side against the stored baseline), `tools/cpp_serial_perf.py` (C++, serial JSON). Before the C++ was flashed (2026-11-16) the board's
+NVS, otadata, file system partition and files were saved (a full 4 MB read over USB stalled at 1 KB/s; the partition reads ran at 640
+kbit/s); afterwards they and the Rust image were written back, and cfg.json and presets.json read back identical.
 <!-- AI: end -->
 
 <!-- AI: below section was generated by an AI -->

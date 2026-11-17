@@ -127,6 +127,11 @@ pub fn init() {
 /// Runs `f` with the file system (None if there is none, or another task has it: that cannot happen as nothing awaits
 /// while holding it)
 pub fn with<R>(f: impl FnOnce(&mut Fs<Flash>) -> R) -> Option<R> {
+  // (the second core renders effects but must not touch the flash: flash access parks it; frames that read files render on
+  // the first core, this is the safety net)
+  if esp_hal::system::Cpu::current() != esp_hal::system::Cpu::ProCpu {
+    return None;
+  }
   let mut fs = critical_section::with(|cs| FS.borrow_ref_mut(cs).take())?;
   let r = f(&mut fs);
   critical_section::with(|cs| *FS.borrow_ref_mut(cs) = Some(fs));

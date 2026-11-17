@@ -1330,10 +1330,11 @@ async fn main(spawner: Spawner) -> ! {
   // leave extra room for the main task above the linker's 8 KiB stack floor.
   // AI: the main stack's measured peak is 8,688 bytes (/test/stack after tools/presets_test.py): 4 KB of the heap
   // went to it, a 12,496-byte stack; at 8,400 bytes, preset loads and saves overran it.
-  esp_alloc::heap_allocator!(size: 67 * 1024 + 512);
+  // (2026-11-17: the second core's stack moved to the heap, its 4 KB of static memory came here too)
+  esp_alloc::heap_allocator!(size: 71 * 1024 + 512);
   // (heap_trace.rs's table takes about 2 KB of static memory)
   #[cfg(all(feature = "heap-trace", not(feature = "ethernet-primary")))]
-  esp_alloc::heap_allocator!(size: 69 * 1024 + 512);
+  esp_alloc::heap_allocator!(size: 73 * 1024 + 512);
   // reserve static RAM for Ethernet DMA descriptors and packet buffers.
   #[cfg(all(not(feature = "heap-trace"), feature = "ethernet-primary"))]
   esp_alloc::heap_allocator!(size: 56 * 1024);
@@ -1521,7 +1522,9 @@ async fn main(spawner: Spawner) -> ! {
   // Wi-Fi station + DHCP
   // receive queue 16 frames instead of 5: a browser opening 6 connections at once lost one SYN to the full queue
   // (the client resends it after 1 s); transmit queue 8 instead of 3 for the answers
-  let mut wifi = WifiController::new(p.WIFI, ControllerConfig::default().with_rx_queue_size(16).with_tx_queue_size(8)).unwrap();
+  // (6 static RX buffers, 1.6 KB each, instead of 10: 6.5 KB more heap; DDP at 60, 120 and about 170 frames/s still loses
+  // nothing, tools/ddp_node_test.py, 2026-11-17)
+  let mut wifi = WifiController::new(p.WIFI, ControllerConfig::default().with_rx_queue_size(16).with_tx_queue_size(8).with_static_rx_buf_num(6)).unwrap();
   // WLED's WS checkbox disables modem sleep; changes take effect after restart.
   let power_save = if config(|c| c.wifi_sleep) { PowerSaveMode::Minimum } else { PowerSaveMode::None };
   if let Err(e) = wifi.set_power_saving(power_save) {
@@ -2688,7 +2691,21 @@ async fn main(spawner: Spawner) -> ! {
           let t_trans = if TEST_HOOKS { Instant::now() } else { frame_start };
           #[cfg(feature = "fx-probe")]
           pixelbus_fx::probe::CLOCK.store((|| Instant::now().as_micros() as u32) as fn() -> u32 as usize, Ordering::Relaxed);
-          let bri_t16 = show.frame_without_transitions(&frame, &gamma.inv, &mut || rng.random(), &mut frame_px);
+          // the effects on the second core (as the C++ runs its loop there), unless a segment reads files
+          let core1_output = !show.uses_files();
+          let bri_t16 = if show.uses_files() {
+            show.frame_without_transitions(&frame, &gamma.inv, &mut || rng.random(), &mut frame_px)
+          } else {
+            let mut r = 0u16;
+            let posted = Instant::now();
+            ledcore::on_core1(|| {
+              let t = Instant::now();
+              r = show.frame_without_transitions(&frame, &gamma.inv, &mut || rng.random(), &mut frame_px);
+              if TEST_HOOKS { perf::part(8, t); }
+            }).await;
+            if TEST_HOOKS { perf::part(9, posted); }
+            r
+          };
           let bri_t = (bri_t16 >> 8) as u8; // (the overlay and /json/info see the top byte)
           audio::link_back(audio_link.as_ref());
           let t_fx = if TEST_HOOKS { Instant::now() } else { frame_start };
@@ -2795,46 +2812,29 @@ async fn main(spawner: Spawner) -> ! {
           let color_settings = output_color_settings();
           color_settings.apply(&mut gl);
           if TEST_HOOKS { tp = perf::part(1, tp); }
-          for (i, &c) in frame_px.iter().enumerate() {
-            // WLED corrects effect colors with its gamma (gammaCorrectCol, on by default); realtime data goes out
-            // as received (arlsDisableGammaCorrection, on by default)
-            // the segments' CCT for the white channels: one for the strip or one per LED (WLED's defaults: CCT not
-            // from RGB, no white balance correction)
-            gl.cct = color_settings.cct(show.cct.unwrap_or_else(|| show.pixel_cct[i]));
-            if gamma_settings.color { bus.set_pixel_color_gamma(&gl, &gamma, led_of(&map, i), c); }
-            else { bus.set_pixel_color(&gl, led_of(&map, i), c); }
-          }
-          if TEST_HOOKS { tp = perf::part(2, tp); }
-          if TEST_HOOKS && perf::PROBE.load(Ordering::Relaxed) {
-            // the same loop again, with its code and data now warm and no interrupts, and show_bus again
-            let cyc = critical_section::with(|_| {
-              let c0 = esp_hal::xtensa_lx::timer::get_cycle_count();
-              for (i, &c) in frame_px.iter().enumerate() {
-                gl.cct = color_settings.cct(show.cct.unwrap_or_else(|| show.pixel_cct[i]));
-                if gamma_settings.color { bus.set_pixel_color_gamma(&gl, &gamma, led_of(&map, i), c); }
-                else { bus.set_pixel_color(&gl, led_of(&map, i), c); }
-              }
-              esp_hal::xtensa_lx::timer::get_cycle_count().wrapping_sub(c0)
-            });
-            perf::PARTS[6].fetch_add(cyc / 240, Ordering::Relaxed);
-            core::hint::black_box(show_bus(&mut bus, &gl, use_abl, abl_max).len());
-            core::hint::black_box(show_bus(&mut bus, &gl, use_abl, abl_max).len());
-            let cyc = critical_section::with(|_| {
-              let c0 = esp_hal::xtensa_lx::timer::get_cycle_count();
-              core::hint::black_box(show_bus(&mut bus, &gl, use_abl, abl_max).len());
-              esp_hal::xtensa_lx::timer::get_cycle_count().wrapping_sub(c0)
-            });
-            perf::PARTS[7].fetch_add(cyc / 240, Ordering::Relaxed);
-          }
+          // the relay before the LED data (it lets the power settle first)
           relay.update(bri).await;
           if TEST_HOOKS { perf::part(3, tp); }
           #[cfg(feature = "dmx-output")]
           dmx_serial::render(&frame_px, &map);
           let t_enc = if TEST_HOOKS { Instant::now() } else { frame_start };
-          let wire = show_bus(&mut bus, &gl, use_abl, abl_max);
-          let ts = if TEST_HOOKS { perf::part(4, t_enc) } else { t_enc };
-          let _ = ledcore::submit(wire);
-          if TEST_HOOKS { perf::part(5, ts); }
+          // the pixels into the bus, its encoding and the hand-over to the LED output: on the second core too
+          let mut output = || {
+            let t = Instant::now();
+            for (i, &c) in frame_px.iter().enumerate() {
+              // WLED corrects effect colors with its gamma (gammaCorrectCol, on by default); realtime data goes out
+              // as received (arlsDisableGammaCorrection, on by default)
+              // the segments' CCT for the white channels: one for the strip or one per LED (WLED's defaults: CCT not
+              // from RGB, no white balance correction)
+              gl.cct = color_settings.cct(show.cct.unwrap_or_else(|| show.pixel_cct[i]));
+              if gamma_settings.color { bus.set_pixel_color_gamma(&gl, &gamma, led_of(&map, i), c); }
+              else { bus.set_pixel_color(&gl, led_of(&map, i), c); }
+            }
+            let _ = ledcore::submit(show_bus(&mut bus, &gl, use_abl, abl_max));
+            if TEST_HOOKS { perf::part(6, t); }
+          };
+          if core1_output { ledcore::on_core1(&mut output).await } else { output() }
+          if TEST_HOOKS { perf::part(7, t_enc); }
           if TEST_HOOKS { perf::record(frame_start, t_pre, t_trans, t_fx, t_post, t_enc, Instant::now()); }
           off_frame_sent = bri == 0;
           if off_frame_sent {

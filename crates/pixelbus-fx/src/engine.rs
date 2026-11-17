@@ -300,6 +300,12 @@ const fn um_effect_id(k: usize) -> u8 {
 /// Effect ids 0..MODE_COUNT as in WLED (`getModeCount()`): FX.cpp's, and any the usermods added past them
 pub const MODE_COUNT: u8 = if UM_EFFECTS.len() > RESERVED.len() { FX_MODE_COUNT + (UM_EFFECTS.len() - RESERVED.len()) as u8 } else { FX_MODE_COUNT };
 
+/// Whether the effect at this id reads files (Image's GIFs, Scrolling Text's fonts, POV Image): the node renders such frames
+/// where the file system can be reached
+pub fn reads_files(id: u8) -> bool {
+  id == fx::IMAGE || id == fx::FX_2DSCROLLTEXT || um_effect(id).is_some_and(|e| e.0.starts_with("POV Image"))
+}
+
 /// A usermod's effect at this id
 fn um_effect(id: u8) -> Option<&'static (&'static str, fn(&mut Ctx))> {
   (0..UM_EFFECTS.len()).find(|&k| um_effect_id(k) == id).map(|k| &UM_EFFECTS[k])

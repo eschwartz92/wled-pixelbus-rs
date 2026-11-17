@@ -60,6 +60,7 @@ pub use engine::scrolltext::{break_time, Tm};
 pub use engine::{set_temperature_c, temperature_c};
 #[cfg(feature = "themes")]
 pub use engine::{moon_phase, sky};
+pub use engine::reads_files;
 pub use engine::{
   rgb2hsv, cos8_t, cos_approx, effect_data, effect_name, extract_mode_default, fx, is_2d_only, qadd8, render, render_drawn, reset_ps_comet, scale8, sin8_t,
   sin_approx, AudioLink, Drawn, Frame, Gamma8, Runtime, SegText, ERR_NORAM, ERR_NOT_IMPL, FAIR_DATA_PER_SEG, MAX_SEG_DATA, MODE_COUNT, PS1D_OBJECT,

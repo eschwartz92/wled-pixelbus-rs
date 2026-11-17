@@ -45,10 +45,17 @@ if a.frames:
             time.sleep(0.8)
             js("/test/perf?reset=1")
             time.sleep(a.seconds)
-            p = js("/test/perf")
+            p = js("/test/perf?raw=1")
             m = {k: p[k]["mean"] for k in ("pre", "trans", "svc", "post", "enc", "submit")}
-            frames[name] = {"stages_us": m, "effects_us": m["svc"], "output_us": m["enc"] + m["submit"],
-                            "comparable_us": m["svc"] + m["enc"] + m["submit"], "cpu_us": sum(m.values()), "period_us": p["period"]["mean"]}
+            if "core1_fx" in p:
+                # effects and output run on the second core: their own time there; the first core does the rest
+                fx, out = p["core1_fx"][0], p["core1_out"][0]
+                core0 = m["pre"] + m["trans"] + m["post"] + m["enc"]
+                frames[name] = {"stages_us": m, "core1_fx": p["core1_fx"], "core1_out": p["core1_out"], "effects_us": fx, "output_us": out,
+                                "comparable_us": fx + out, "core0_us": core0, "cpu_us": core0 + fx + out, "period_us": p["period"]["mean"]}
+            else:
+                frames[name] = {"stages_us": m, "effects_us": m["svc"], "output_us": m["enc"] + m["submit"],
+                                "comparable_us": m["svc"] + m["enc"] + m["submit"], "cpu_us": sum(m.values()), "period_us": p["period"]["mean"]}
     finally:
         js("/json/cfg", {"sv": False, "hw": {"led": {"fps": fps0}}})
         s = state0["seg"][0]
@@ -82,6 +89,8 @@ for name, f in R.get("frames", {}).items():
     print(row(f"{name}: output", f["output_us"], c.get("output_us"), " us"))
     print(row(f"{name}: comparable CPU", f["comparable_us"], c.get("cpu_us"), " us"))
     print(row(f"{name}: whole frame", f["cpu_us"], c.get("cpu_us"), " us"))
+    if "core0_us" in f:
+        print(f"| {name}: first core (network core) per frame | {f['core0_us']} us | (C++: network only) | |")
 n, cn = R.get("net"), base["net"]
 if n:
     print(row("boot to HTTP", n.get("boot_to_http_s"), cn.get("boot_to_http_s"), " s"))

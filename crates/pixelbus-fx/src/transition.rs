@@ -1433,6 +1433,12 @@ impl Show {
   /// render after the caller has already serviced transitions for this loop pass.
   // (in IRAM on the ESP32: run every frame, so it never waits for the flash cache)
   #[cfg_attr(feature = "iram", link_section = ".rwtext")]
+  /// Whether a segment's effect, the one it fades from, or a layer of its custom effect reads files ([`crate::reads_files`])
+  pub fn uses_files(&self) -> bool {
+    let reads = |m: u8| crate::reads_files(m) || crate::custom::get(m).is_some_and(|c| c.layers.iter().any(|l| crate::reads_files(l.fx)));
+    self.segs.iter().any(|s| reads(s.seg.mode) || s.t.as_ref().and_then(|t| t.old.as_ref()).is_some_and(|o| reads(o.seg.mode)))
+  }
+
   pub fn frame_without_transitions(&mut self, frame: &Frame, gamma_inv: &[u8; 256], rng: &mut dyn FnMut() -> u32, out: &mut [u32]) -> u16 {
     // the effects see the brightness shown and the last frame (still in `out`)
     let f = Frame { bri: (self.bri.bri_t >> 8) as u8, last_frame: out, ..*frame };

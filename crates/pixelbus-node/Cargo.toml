@@ -139,7 +139,9 @@ opt-level = "z"
 # 300 LEDs 3.3 to about 3.9 ms: the 30 real LEDs are wire-bound). `--config "profile.release.package.pixelbus-fx.opt-level=3"` for a
 # speed build (+78 KB).
 [profile.release.package.pixelbus-fx]
-opt-level = "z"
+# (2026-11-17: "s", +20 KB: with the effects on the second core they run 2 to 3 times faster than at "z", ahead of the C++;
+# RESULTS.md "Rust and C++ WLED side by side")
+opt-level = "s"
 # the LED output (per pixel, every frame): built for speed, +14 KB for 25% less encode time (30 G1151 LEDs: the pixel loop 285 to 214 us,
 # show_bus 186 to 139 us; RESULTS.md "Rust and C++ WLED side by side")
 [profile.release.package.pixelbus-core]

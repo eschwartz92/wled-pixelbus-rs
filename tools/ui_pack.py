@@ -2,12 +2,27 @@
 """Packs the UI (ui-prototype/index.html) gzipped into crates/pixelbus-node/ui.html.gz, which the firmware serves at / and /ui.htm (a file of the same
 name in the light's file system takes precedence, as for WLED's index.htm; WLED's own page stays at /index.htm). Run it after changing the page, then build.
 
-usage: python tools/ui_pack.py
+The page is minified first as WLED's build does (tools/ui_minify.js, html-minifier-terser from WLED's tree at ../WLED-pixelbus/node_modules or
+NODE_PATH); without node or the packages it is packed as it is (--raw does that on purpose).
+
+usage: python tools/ui_pack.py [--raw]
 """
-import gzip, os
+import gzip, os, subprocess, sys, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-src = open(os.path.join(ROOT, "ui-prototype", "index.html"), "rb").read()
+page = os.path.join(ROOT, "ui-prototype", "index.html")
+src = open(page, "rb").read()
+if "--raw" not in sys.argv:
+    env = dict(os.environ)
+    env["NODE_PATH"] = os.pathsep.join(p for p in (env.get("NODE_PATH"), os.path.join(ROOT, "..", "WLED-pixelbus", "node_modules")) if p)
+    out = os.path.join(tempfile.gettempdir(), "pixelbus_ui.min.html")
+    try:
+        subprocess.run(["node", os.path.join(ROOT, "tools", "ui_minify.js"), page, out], check=True, env=env, capture_output=True)
+        print(len(src), "bytes, minified", end=" ")
+        src = open(out, "rb").read()
+        os.remove(out)
+    except (OSError, subprocess.CalledProcessError) as e:
+        print("(not minified:", getattr(e, "stderr", b"").decode(errors="replace").strip() or e, ")", end=" ")
 gz = gzip.compress(src, 9, mtime=0)
 open(os.path.join(ROOT, "crates", "pixelbus-node", "ui.html.gz"), "wb").write(gz)
 print(len(src), "bytes ->", len(gz), "gzipped")

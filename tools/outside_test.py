@@ -82,12 +82,13 @@ try:
     check("a weather set by hand holds", w["src"] == "manual" and w["code"] == 95 and w["text"] == "Thunderstorm", w)
     peaks = []
     t0 = time.time()
-    while time.time() - t0 < 14:
+    # (strikes come 3 to 11 s apart and fade within a few frames: 25 s of samples)
+    while time.time() - t0 < 25:
         peaks.append(max(lum(c) for c in live()))
         time.sleep(0.05)
     base = sorted(peaks)[len(peaks) // 2]
     flashes = sum(1 for a, b in zip(peaks, peaks[1:]) if b > base + 150 and a <= base + 150)
-    check("a thunderstorm flashes", flashes >= 1, f"median {base}, max {max(peaks)}, {flashes} flashes in 14 s")
+    check("a thunderstorm flashes", flashes >= 1, f"median {base}, max {max(peaks)}, {flashes} flashes in 25 s")
     # the weather test slider and the time warp: a clear noon is bright and blue, a snowy night dim
     js("/json/state", {"seg": [{"id": 0, "c1": 33, "sx": 255}]})
     best = None
