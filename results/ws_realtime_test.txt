@@ -1,0 +1,9 @@
+# tools/ws_realtime_test.py on the GL-C-619WL, 2026-11-02
+PASS WebSocket open: HTTP/1.1 101 Switching Protocols
+PASS DDP over the WebSocket: the LEDs (255, 0, 0), realtime on: ('0xff0000', True, 'DDP')
+PASS E1.31 over the WebSocket: the LEDs (0, 255, 0), realtime on: ('0xff00', True, 'E1.31')
+PASS Art-Net over the WebSocket: the LEDs (0, 0, 255), realtime on: ('0xff', True, 'Art-Net')
+PASS effects again after the realtime timeout: 0x28
+PASS a one-byte or unknown-protocol message changes nothing: 0x28
+PASS the socket still answers JSON: b'{"state":{"on":true,"bri":255,"transitio'
+ALL PASS

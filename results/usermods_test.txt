@@ -1,0 +1,15 @@
+PASS info "um": 32, 9, 57: [32, 9, 57]
+PASS cfg.json "um": the three objects: ['AudioReactive', 'Autosave', 'Brightness Follow Sun']
+PASS Autosave's defaults: {'enabled': True, 'autoSaveAfterSec': 15, 'autoSavePreset': 250, 'autoSaveApplyOnBoot': False, 'autoSaveIgnorePresets': True}
+PASS Brightness Follow Sun's defaults: {'Enabled': False, 'Update Interval Sec': 60, 'Min Brightness': 1, 'Max Brightness': 255, 'Relax Hour': 0}
+PASS the Usermods page: "numM=3": function GetV(){var d=document;d.um_p=[-1,32,15];d.rsvd=[6,7,8,9,10,11,20,24,28,29,30,31];d.ro_gpio=[34,35,36,37,38,39];d.max_gpio=40;d.touch=[0,2,4,12,13,14,15,27,32,33];d.adc=[32,33,34,35,36,37,38,3
+PASS info's Autosave button: ['<button class="btn btn-xs" onclick="requestJson({Autosave:{enabled:false}});"><i class="icons on">&#xe08f;</i></button>']
+PASS switched off and on through the state: enabled:true}});"><i class="icons off">&#xe08f;</i></button>
+PASS not saved within the settle time: None
+PASS preset 250 saved after 15-20 s: (15.5, '~ 11-03 13:37:36 ~')
+PASS named "~ MM-DD HH:MM:SS ~" (local time): ~ 11-03 13:37:36 ~
+PASS with the brightness: 77
+PASS Brightness Follow Sun set a brightness (10-200 by day, 0 at night): 18
+PASS and sets it again each interval: (18, 18)
+PASS presets.json as before
+ALL PASS

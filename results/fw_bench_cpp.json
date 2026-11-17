@@ -1,0 +1,40 @@
+{
+ "name": "cpp",
+ "host": "10.0.0.12",
+ "boot_to_http_s": 14.66,
+ "version": "17.0.0-devV5",
+ "leds": 30,
+ "idle_heap": [
+  98664,
+  98636,
+  98636,
+  98628,
+  98636
+ ],
+ "get_state": {
+  "median_ms": 31.8,
+  "p95_ms": 48.6,
+  "fails": 0,
+  "n": 50
+ },
+ "get_info": {
+  "median_ms": 44.3,
+  "p95_ms": 71.5,
+  "fails": 0,
+  "n": 50
+ },
+ "post_state": {
+  "median_ms": 35.6,
+  "p95_ms": 54.1,
+  "fails": 0,
+  "n": 30
+ },
+ "parallel_4x25": {
+  "ok": 88,
+  "fail": 12,
+  "seconds": 3.14
+ },
+ "websocket_clients": 12,
+ "heap_low_under_load": 85488,
+ "heap_after": 97916
+}

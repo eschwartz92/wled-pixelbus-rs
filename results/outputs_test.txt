@@ -1,0 +1,21 @@
+# tools/outputs_test.py on the GL-C-619WL, 2026-11-02, test-hook build (RMT x2, I2S x2, SPI, PWM, On/Off, DDP)
+PASS cfg.json saved: 1935
+PASS the node restarts with eight outputs
+PASS cfg: the eight outputs as set: [(36, [16]), (22, [12]), (50, [13, 14]), (43, [25, 26, 27]), (40, [33]), (80, [10, 0, 0, 134]), (22, [2]), (30, [4])]
+PASS info: 54 LEDs: 54
+PASS WS2812 on GPIO12 (second RMT output): G R B of the first LEDs: ([56, 255, 0, 56, 255, 0], 128)
+PASS I2S strip on GPIO2: G R B of its LEDs, 300/900 ns highs: ([56, 255, 0, 56, 255, 0, 56, 255], [[1, 24], [0, 72], [1, 24], [0, 72]])
+PASS I2S strip on GPIO4: G R B of its LEDs, 300/900 ns highs: ([56, 255, 0, 56, 255, 0, 56, 255], [[1, 24], [0, 72], [1, 24], [0, 72]])
+PASS the G1151 strip on GPIO16 still sends: 128
+PASS SPI clock on GPIO14: 24 pulses at 1 MHz: (24, 1000)
+PASS SPI data on GPIO13: the LED as R B G: ([255, 0, 56], [[1, 640], [0, 800], [1, 240]])
+PASS PWM R on GPIO25: always on: {'high': 11361, 'n': 11361, 'rises': 0, 'us': 2000}
+PASS PWM B on GPIO27: off: {'high': 0, 'n': 11361, 'rises': 0, 'us': 2000}
+PASS PWM G on GPIO26: duty 0.2195 at 19531 Hz: (0.2207, 19500, {'high': 2507, 'n': 11361, 'rises': 39, 'us': 2000})
+PASS On/Off on GPIO33: on: {'level': 1, 'codes': []}
+PASS On/Off on GPIO33: off when black: {'level': 0, 'codes': []}
+PASS DDP packets arrive (network bus): 240
+PASS DDP: push, RGB, offset 0, 30 bytes of (255, 56, 0): 41090b0100000000001eff3800ff3800
+PASS DDP: the sequence counts 0..15: [5, 6, 7, 8, 9]
+PASS cfg.json as before
+ALL PASS

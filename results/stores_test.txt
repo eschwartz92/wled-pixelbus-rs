@@ -1,0 +1,14 @@
+PASS the padded image reaches the stores, the other does not: ('0x30f620', '0x307d00')
+PASS old stores at start: kept in the file: b'1'
+PASS cfg.json not touched (the marker keeps them unmoved)
+PASS the file is not listed: ['bkp.cfg.json', 'cfg.json', 'pixelbus.migrated', 'presets.json']
+PASS nor downloaded
+PASS nor replaced
+PASS an image reaching into them: taken: (200, b'<!DOCTYPE html> <html lang=en> <head> <meta content="width=device-width" name=vi')
+PASS and the stores overwritten by it: 0664cc340c03061f
+PASS back on app0 (revert): app1's image still reaches them, they stay as it left them
+PASS an image that ends before them: taken: (200, b'<!DOCTYPE html> <html lang=en> <head> <meta content="width=device-width" name=vi')
+PASS and at its start the stores written back, byte for byte
+PASS still kept in the file
+PASS put back: the region as it was, no file, no marker: ['bkp.cfg.json', 'cfg.json', 'presets.json']
+ALL PASS

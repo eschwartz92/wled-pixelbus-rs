@@ -1,0 +1,217 @@
+﻿  0 Solid            fx=  0 sx=128 ix=128 pal= 0 o1=0  43 frames/s  still
+  1 Blink            fx=  1 sx=128 ix=128 pal= 0 o1=0  44 frames/s  moves
+  2 Breathe          fx=  2 sx=128 ix=128 pal= 0 o1=0  44 frames/s  moves
+  3 Wipe             fx=  3 sx=128 ix=128 pal= 0 o1=0  43 frames/s  moves
+  4 Wipe Random      fx=  4 sx=128 ix=128 pal= 0 o1=0  43 frames/s  moves
+  5 Random Colors    fx=  5 sx=128 ix=128 pal= 0 o1=0  43 frames/s  still
+  6 Sweep            fx=  6 sx=128 ix=128 pal= 0 o1=0  44 frames/s  moves
+  7 Dynamic          fx=  7 sx=128 ix=128 pal= 0 o1=0  43 frames/s  still
+  8 Colorloop        fx=  8 sx=128 ix=128 pal= 0 o1=0  43 frames/s  moves
+  9 Rainbow          fx=  9 sx=128 ix=128 pal= 0 o1=0  43 frames/s  moves
+ 10 Scan             fx= 10 sx=128 ix=128 pal= 0 o1=0  44 frames/s  moves
+ 11 Scan Dual        fx= 11 sx=128 ix=128 pal= 0 o1=0  44 frames/s  moves
+ 12 Fade             fx= 12 sx=128 ix=128 pal= 0 o1=0  44 frames/s  moves
+ 13 Theater          fx= 13 sx=128 ix=128 pal= 0 o1=0  43 frames/s  moves
+ 14 Theater Rainbow  fx= 14 sx=128 ix=128 pal= 0 o1=0  44 frames/s  moves
+ 15 Running          fx= 15 sx=128 ix=128 pal= 0 o1=0  43 frames/s  moves
+ 16 Saw              fx= 16 sx=128 ix=128 pal= 0 o1=0  43 frames/s  moves
+ 17 Twinkle          fx= 17 sx=128 ix=128 pal= 0 o1=0  43 frames/s  still
+ 18 Dissolve         fx= 18 sx=128 ix=128 pal= 0 o1=0  43 frames/s  still
+ 19 Dissolve Rnd     fx= 19 sx=128 ix=128 pal= 0 o1=0  43 frames/s  still
+ 20 Sparkle          fx= 20 sx=128 ix=128 pal= 0 o1=0  43 frames/s  moves
+ 21 Sparkle Dark     fx= 21 sx=128 ix=128 pal= 0 o1=0  44 frames/s  still
+ 22 Sparkle+         fx= 22 sx=128 ix=128 pal= 0 o1=0  44 frames/s  still
+ 23 Strobe           fx= 23 sx=128 ix=128 pal= 0 o1=0  43 frames/s  still
+ 24 Strobe Rainbow   fx= 24 sx=128 ix=128 pal= 0 o1=0  44 frames/s  still
+ 25 Strobe Mega      fx= 25 sx=128 ix=128 pal= 0 o1=0  43 frames/s  still
+ 26 Blink Rainbow    fx= 26 sx=128 ix=128 pal= 0 o1=0  44 frames/s  moves
+ 27 Android          fx= 27 sx=128 ix=128 pal= 0 o1=0  43 frames/s  moves
+ 28 Chase            fx= 28 sx=128 ix=128 pal= 0 o1=0  44 frames/s  moves
+ 29 Chase Random     fx= 29 sx=128 ix=128 pal= 0 o1=0  44 frames/s  moves
+ 30 Chase Rainbow    fx= 30 sx=128 ix=128 pal= 0 o1=0  43 frames/s  moves
+ 31 Chase Flash      fx= 31 sx=128 ix=128 pal= 0 o1=0  44 frames/s  moves
+ 32 Chase Flash Rnd  fx= 32 sx=128 ix=128 pal= 0 o1=0  44 frames/s  moves
+ 33 Rainbow Runner   fx= 33 sx=128 ix=128 pal= 0 o1=0  43 frames/s  moves
+ 34 Colorful         fx= 34 sx=128 ix=128 pal= 0 o1=0  43 frames/s  moves
+ 35 Traffic Light    fx= 35 sx=128 ix=128 pal= 0 o1=0  43 frames/s  still
+ 36 Sweep Random     fx= 36 sx=128 ix=128 pal= 0 o1=0  44 frames/s  moves
+ 37 Chase 2          fx= 37 sx=128 ix=128 pal= 0 o1=0  43 frames/s  moves
+ 38 Aurora           fx= 38 sx= 24 ix=128 pal=50 o1=0  43 frames/s  moves
+ 39 Stream           fx= 39 sx=128 ix=128 pal=50 o1=0  43 frames/s  moves
+ 40 Scanner          fx= 40 sx=128 ix=128 pal=50 o1=0  43 frames/s  moves
+ 41 Lighthouse       fx= 41 sx=128 ix=128 pal=50 o1=0  43 frames/s  moves
+ 42 Fireworks        fx= 42 sx=128 ix=192 pal=11 o1=0  43 frames/s  moves
+ 43 Rain             fx= 43 sx=128 ix=128 pal= 0 o1=0  44 frames/s  still
+ 44 Tetrix           fx= 44 sx=  0 ix=  0 pal=11 o1=0  43 frames/s  still
+ 45 Fire Flicker     fx= 45 sx=128 ix=128 pal=11 o1=0  43 frames/s  moves
+ 46 Gradient         fx= 46 sx=128 ix= 16 pal=11 o1=0  43 frames/s  moves
+ 47 Loading          fx= 47 sx=128 ix= 16 pal=11 o1=0  44 frames/s  moves
+ 48 Rolling Balls    fx= 48 sx=128 ix=128 pal=11 o1=0  43 frames/s  moves
+ 49 Fairy            fx= 49 sx=128 ix=128 pal=11 o1=0  43 frames/s  moves
+ 50 Two Dots         fx= 50 sx=128 ix=128 pal=11 o1=0  44 frames/s  moves
+ 51 Fairytwinkle     fx= 51 sx=128 ix=128 pal=11 o1=0  43 frames/s  moves
+ 52 Running Dual     fx= 52 sx=128 ix=128 pal=11 o1=0  44 frames/s  moves
+ 53 Image            fx= 53 sx=128 ix=  0 pal=11 o1=0  44 frames/s  still
+ 54 Chase 3          fx= 54 sx=128 ix=128 pal=11 o1=0  43 frames/s  moves
+ 55 Tri Wipe         fx= 55 sx=128 ix=128 pal=11 o1=0  44 frames/s  moves
+ 56 Tri Fade         fx= 56 sx=128 ix=128 pal=11 o1=0  43 frames/s  moves
+ 57 Lightning        fx= 57 sx=128 ix=128 pal=11 o1=0  44 frames/s  still
+ 58 ICU              fx= 58 sx=128 ix=128 pal=11 o1=0  43 frames/s  moves
+ 59 Multi Comet      fx= 59 sx=128 ix=128 pal=11 o1=0  44 frames/s  moves
+ 60 Scanner Dual     fx= 60 sx=128 ix=128 pal=11 o1=1  43 frames/s  moves
+ 61 Stream 2         fx= 61 sx=128 ix=128 pal=11 o1=0  43 frames/s  moves
+ 62 Oscillate        fx= 62 sx=128 ix=128 pal=11 o1=0  43 frames/s  moves
+ 63 Pride 2015       fx= 63 sx=128 ix=128 pal=11 o1=0  43 frames/s  moves
+ 64 Juggle           fx= 64 sx= 64 ix=128 pal=11 o1=0  44 frames/s  moves
+ 65 Palette          fx= 65 sx=128 ix=112 pal=11 o1=1  43 frames/s  moves
+ 66 Fire 2012        fx= 66 sx= 64 ix=160 pal=35 o1=0  43 frames/s  moves
+ 67 Colorwaves       fx= 67 sx=128 ix=128 pal=26 o1=0  44 frames/s  moves
+ 68 Bpm              fx= 68 sx= 64 ix=128 pal=26 o1=0  43 frames/s  moves
+ 69 Fill Noise       fx= 69 sx=128 ix=128 pal=26 o1=0  44 frames/s  moves
+ 70 Noise 1          fx= 70 sx=128 ix=128 pal=20 o1=0  43 frames/s  moves
+ 71 Noise 2          fx= 71 sx=128 ix=128 pal=43 o1=0  43 frames/s  moves
+ 72 Noise 3          fx= 72 sx=128 ix=128 pal=35 o1=0  43 frames/s  moves
+ 73 Noise 4          fx= 73 sx=128 ix=128 pal=26 o1=0  43 frames/s  moves
+ 74 Colortwinkles    fx= 74 sx=128 ix=128 pal=26 o1=0  44 frames/s  moves
+ 75 Lake             fx= 75 sx=128 ix=128 pal=26 o1=0  43 frames/s  moves
+ 76 Meteor           fx= 76 sx=128 ix=128 pal=26 o1=0  43 frames/s  moves
+ 77 Copy Segment     fx= 77 sx=128 ix=  0 pal=26 o1=0  43 frames/s  still
+ 78 Railway          fx= 78 sx=128 ix=128 pal= 3 o1=0  44 frames/s  moves
+ 79 Ripple           fx= 79 sx=128 ix=128 pal= 3 o1=0  43 frames/s  moves
+ 80 Twinklefox       fx= 80 sx=128 ix=128 pal= 3 o1=0  43 frames/s  moves
+ 81 Twinklecat       fx= 81 sx=128 ix=128 pal= 3 o1=0  44 frames/s  moves
+ 82 Halloween Eyes   fx= 82 sx=128 ix=128 pal= 3 o1=0  43 frames/s  still
+ 83 Solid Pattern    fx= 83 sx=128 ix=128 pal= 0 o1=0  43 frames/s  still
+ 84 Solid Pattern Tri fx= 84 sx=128 ix=128 pal= 0 o1=0  44 frames/s  still
+ 85 Spots            fx= 85 sx=128 ix=128 pal= 0 o1=0  43 frames/s  still
+ 86 Spots Fade       fx= 86 sx=128 ix=128 pal= 0 o1=0  44 frames/s  moves
+ 87 Glitter          fx= 87 sx=128 ix=128 pal=11 o1=0  43 frames/s  moves
+ 88 Candle           fx= 88 sx= 96 ix=224 pal= 0 o1=0  43 frames/s  moves
+ 89 Fireworks Starburst fx= 89 sx=128 ix=128 pal=11 o1=0  44 frames/s  moves
+ 90 Fireworks 1D     fx= 90 sx=128 ix=128 pal=11 o1=0  43 frames/s  moves
+ 91 Bouncing Balls   fx= 91 sx=128 ix=128 pal=11 o1=0  43 frames/s  moves
+ 92 Sinelon          fx= 92 sx=128 ix=128 pal=11 o1=0  44 frames/s  moves
+ 93 Sinelon Dual     fx= 93 sx=128 ix=128 pal=11 o1=0  43 frames/s  moves
+ 94 Sinelon Rainbow  fx= 94 sx=128 ix=128 pal=11 o1=0  43 frames/s  moves
+ 95 Popcorn          fx= 95 sx=128 ix=128 pal=11 o1=0  43 frames/s  moves
+ 96 Drip             fx= 96 sx=128 ix=128 pal=11 o1=0  43 frames/s  moves
+ 97 Plasma           fx= 97 sx=128 ix=128 pal=11 o1=0  44 frames/s  moves
+ 98 Percent          fx= 98 sx=128 ix=128 pal=11 o1=0  43 frames/s  still
+ 99 Ripple Rainbow   fx= 99 sx=128 ix=128 pal=11 o1=0  44 frames/s  moves
+100 Heartbeat        fx=100 sx=128 ix=128 pal=11 o1=0  44 frames/s  moves
+101 Pacifica         fx=101 sx=128 ix=128 pal=51 o1=0  43 frames/s  moves
+102 Candle Multi     fx=102 sx= 96 ix=224 pal= 0 o1=0  43 frames/s  moves
+103 Solid Glitter    fx=103 sx=128 ix=128 pal= 0 o1=0  44 frames/s  still
+104 Sunrise          fx=104 sx= 60 ix=128 pal=35 o1=0  43 frames/s  still
+105 Phased           fx=105 sx=128 ix=128 pal=35 o1=0  43 frames/s  moves
+106 Twinkleup        fx=106 sx=128 ix=128 pal=35 o1=0  44 frames/s  moves
+107 Noise Pal        fx=107 sx=128 ix=128 pal=35 o1=0  44 frames/s  moves
+108 Sine             fx=108 sx=128 ix=128 pal=35 o1=0  44 frames/s  moves
+109 Phased Noise     fx=109 sx=128 ix=128 pal=35 o1=0  44 frames/s  moves
+110 Flow             fx=110 sx=128 ix=128 pal=35 o1=0  43 frames/s  moves
+111 Chunchun         fx=111 sx=128 ix=128 pal=35 o1=0  43 frames/s  moves
+112 Dancing Shadows  fx=112 sx=128 ix=128 pal=35 o1=0  43 frames/s  moves
+113 Washing Machine  fx=113 sx=128 ix=128 pal=35 o1=0  44 frames/s  still
+114 Rotozoomer       fx=114 sx=128 ix=128 pal=54 o1=0  43 frames/s  still
+115 Blends           fx=115 sx=128 ix=128 pal=54 o1=0  44 frames/s  moves
+116 TV Simulator     fx=116 sx=128 ix=128 pal=54 o1=0  44 frames/s  moves
+117 Dynamic Smooth   fx=117 sx=128 ix=128 pal=54 o1=0  43 frames/s  moves
+118 Spaceships       fx=118 sx=128 ix=128 pal=54 o1=0  43 frames/s  still
+119 Crazy Bees       fx=119 sx=128 ix=  0 pal=11 o1=0  44 frames/s  still
+120 Ghost Rider      fx=120 sx=128 ix=128 pal=11 o1=0  44 frames/s  still
+121 Blobs            fx=121 sx=128 ix=128 pal=11 o1=0  44 frames/s  still
+122 Scrolling Text   fx=122 sx=128 ix=128 pal=11 o1=0  43 frames/s  still
+123 Drift Rose       fx=123 sx=128 ix=128 pal=11 o1=0  43 frames/s  still
+124 Distortion Waves fx=124 sx=128 ix=128 pal= 0 o1=0  44 frames/s  still
+125 Soap             fx=125 sx=128 ix=128 pal=11 o1=0  43 frames/s  still
+126 Octopus          fx=126 sx=128 ix=128 pal=11 o1=0  44 frames/s  still
+127 Waving Cell      fx=127 sx=128 ix=  0 pal=11 o1=0  43 frames/s  still
+128 Pixels           fx=128 sx=128 ix=128 pal=11 o1=0  44 frames/s  moves
+129 Pixelwave        fx=129 sx=128 ix= 64 pal=11 o1=0  43 frames/s  moves
+130 Juggles          fx=130 sx=128 ix=128 pal=11 o1=0  43 frames/s  moves
+131 Matripix         fx=131 sx=128 ix= 64 pal=11 o1=0  44 frames/s  moves
+132 Gravimeter       fx=132 sx=128 ix=128 pal=11 o1=0  43 frames/s  moves
+133 Plasmoid         fx=133 sx=128 ix=128 pal=11 o1=0  43 frames/s  moves
+134 Puddles          fx=134 sx=128 ix=128 pal=11 o1=0  43 frames/s  moves
+135 Midnoise         fx=135 sx=128 ix=128 pal=11 o1=0  44 frames/s  moves
+136 Noisemeter       fx=136 sx=128 ix=128 pal=11 o1=0  43 frames/s  moves
+137 Freqwave         fx=137 sx=128 ix=128 pal=11 o1=0  43 frames/s  moves
+138 Freqmatrix       fx=138 sx=128 ix=128 pal=11 o1=0  43 frames/s  moves
+139 GEQ              fx=139 sx=128 ix=128 pal=11 o1=0  43 frames/s  still
+140 Waterfall        fx=140 sx=128 ix=128 pal=11 o1=0  43 frames/s  moves
+141 Freqpixels       fx=141 sx=128 ix=128 pal=11 o1=0  43 frames/s  moves
+143 Noisefire        fx=143 sx=128 ix=128 pal=11 o1=0  43 frames/s  moves
+144 Puddlepeak       fx=144 sx=128 ix=128 pal=11 o1=0  43 frames/s  still
+145 Noisemove        fx=145 sx=128 ix=128 pal=11 o1=0  44 frames/s  moves
+146 Noise2D          fx=146 sx=128 ix=128 pal=11 o1=0  43 frames/s  still
+147 Perlin Move      fx=147 sx=128 ix=128 pal=11 o1=0  43 frames/s  moves
+148 Ripple Peak      fx=148 sx=128 ix=128 pal=11 o1=0  43 frames/s  moves
+149 Firenoise        fx=149 sx=128 ix=128 pal=66 o1=0  43 frames/s  still
+150 Squared Swirl    fx=150 sx=128 ix=128 pal=66 o1=0  43 frames/s  still
+151 PacMan           fx=151 sx=192 ix= 64 pal=66 o1=1  43 frames/s  moves
+152 DNA              fx=152 sx=128 ix=  0 pal=66 o1=0  44 frames/s  still
+153 Matrix           fx=153 sx=128 ix=128 pal=66 o1=0  43 frames/s  still
+154 Metaballs        fx=154 sx=128 ix=128 pal=66 o1=0  43 frames/s  still
+155 Freqmap          fx=155 sx=128 ix=128 pal=66 o1=0  43 frames/s  moves
+156 Gravcenter       fx=156 sx=128 ix=128 pal=66 o1=0  43 frames/s  moves
+157 Gravcentric      fx=157 sx=128 ix=128 pal=66 o1=0  44 frames/s  moves
+158 Gravfreq         fx=158 sx=128 ix=128 pal=66 o1=0  43 frames/s  moves
+159 DJ Light         fx=159 sx=128 ix=128 pal=66 o1=0  43 frames/s  moves
+160 Funky Plank      fx=160 sx=128 ix=128 pal=66 o1=0  43 frames/s  still
+161 Shimmer          fx=161 sx=220 ix= 10 pal=15 o1=0  43 frames/s  moves
+162 Pulser           fx=162 sx=128 ix=128 pal=15 o1=0  43 frames/s  still
+163 Blurz            fx=163 sx=128 ix=128 pal=15 o1=0  43 frames/s  moves
+164 Drift            fx=164 sx=128 ix=  0 pal=15 o1=0  44 frames/s  still
+165 Waverly          fx=165 sx=128 ix= 64 pal=15 o1=0  43 frames/s  still
+166 Sun Radiation    fx=166 sx=128 ix=128 pal=15 o1=0  43 frames/s  still
+167 Colored Bursts   fx=167 sx=128 ix=128 pal=15 o1=0  43 frames/s  still
+168 Julia            fx=168 sx=128 ix= 24 pal=15 o1=0  43 frames/s  still
+172 Game Of Life     fx=172 sx=128 ix=128 pal=11 o1=0  44 frames/s  still
+173 Tartan           fx=173 sx=128 ix=128 pal=11 o1=0  43 frames/s  still
+174 Polar Lights     fx=174 sx=128 ix=128 pal=71 o1=0  44 frames/s  still
+175 Swirl            fx=175 sx=128 ix= 64 pal=71 o1=0  44 frames/s  still
+176 Lissajous        fx=176 sx=128 ix=128 pal=71 o1=0  43 frames/s  still
+177 Frizzles         fx=177 sx=128 ix=128 pal=71 o1=0  43 frames/s  still
+178 Plasma Ball      fx=178 sx=128 ix=128 pal=71 o1=0  43 frames/s  still
+179 Flow Stripe      fx=179 sx=128 ix=128 pal=11 o1=0  43 frames/s  moves
+180 Hiphotic         fx=180 sx=128 ix=128 pal=11 o1=0  43 frames/s  still
+181 Sindots          fx=181 sx=128 ix=128 pal=11 o1=0  44 frames/s  still
+182 DNA Spiral       fx=182 sx=128 ix=128 pal=11 o1=0  43 frames/s  still
+183 Black Hole       fx=183 sx=128 ix=128 pal=11 o1=0  43 frames/s  still
+184 Wavesins         fx=184 sx=128 ix=128 pal=11 o1=0  43 frames/s  moves
+185 Rocktaves        fx=185 sx=128 ix=128 pal=11 o1=0  43 frames/s  moves
+186 Akemi            fx=186 sx=128 ix=128 pal=11 o1=0  43 frames/s  still
+187 PS Volcano       fx=187 sx=100 ix=190 pal=35 o1=1  44 frames/s  still
+188 PS Fire          fx=188 sx=110 ix=128 pal=35 o1=1  43 frames/s  still
+189 PS Fireworks     fx=189 sx=128 ix= 50 pal=11 o1=0  43 frames/s  still
+190 PS Vortex        fx=190 sx=128 ix=128 pal=27 o1=0  43 frames/s  still
+191 PS Fuzzy Noise   fx=191 sx= 50 ix=200 pal=64 o1=0  43 frames/s  still
+192 PS Ballpit       fx=192 sx=100 ix=220 pal=11 o1=0  43 frames/s  still
+193 PS Box           fx=193 sx=128 ix= 50 pal=53 o1=1  43 frames/s  still
+194 PS Attractor     fx=194 sx=100 ix= 82 pal= 9 o1=0  44 frames/s  still
+195 PS Impact        fx=195 sx= 32 ix= 85 pal= 0 o1=0  44 frames/s  still
+196 PS Waterfall     fx=196 sx= 15 ix=200 pal= 9 o1=0  44 frames/s  still
+197 PS Spray         fx=197 sx=150 ix=150 pal= 0 o1=0  44 frames/s  still
+198 PS GEQ 2D        fx=198 sx=155 ix=200 pal= 0 o1=0  43 frames/s  still
+199 PS GEQ Nova      fx=199 sx=128 ix=180 pal=13 o1=0  43 frames/s  still
+200 PS Ghost Rider   fx=200 sx= 70 ix=  0 pal= 1 o1=1  44 frames/s  still
+201 PS Blobs         fx=201 sx= 30 ix= 64 pal= 1 o1=0  43 frames/s  still
+202 PS DripDrop      fx=202 sx=150 ix= 25 pal= 0 o1=0  43 frames/s  moves
+203 PS Pinball       fx=203 sx=128 ix=220 pal= 0 o1=1  43 frames/s  moves
+204 PS Dancing Shadows fx=204 sx=100 ix=180 pal= 0 o1=0  44 frames/s  moves
+205 PS Fireworks 1D  fx=205 sx=128 ix=128 pal= 0 o1=1  43 frames/s  moves
+206 PS Sparkler      fx=206 sx=255 ix=128 pal= 0 o1=0  43 frames/s  moves
+207 PS Hourglass     fx=207 sx=  5 ix=200 pal=34 o1=1  43 frames/s  moves
+208 PS Spray 1D      fx=208 sx=200 ix=220 pal=34 o1=0  44 frames/s  moves
+209 PS 1D Balance    fx=209 sx=128 ix=128 pal=18 o1=1  43 frames/s  moves
+210 PS Chase         fx=210 sx= 50 ix=128 pal=11 o1=0  43 frames/s  moves
+211 PS Starburst     fx=211 sx=150 ix=150 pal=52 o1=0  43 frames/s  moves
+212 PS GEQ 1D        fx=212 sx= 50 ix=200 pal= 0 o1=1  43 frames/s  moves
+213 PS Fire 1D       fx=213 sx=100 ix= 50 pal=35 o1=1  43 frames/s  moves
+214 PS Sonic Stream  fx=214 sx=128 ix=128 pal=35 o1=0  43 frames/s  moves
+215 PS Sonic Boom    fx=215 sx=128 ix=128 pal=35 o1=0  44 frames/s  moves
+216 PS Springy       fx=216 sx=128 ix=128 pal=54 o1=0  43 frames/s  moves
+217 PS Galaxy        fx=217 sx= 80 ix=128 pal=59 o1=0  43 frames/s  still
+218 Color Clouds     fx=218 sx= 24 ix= 32 pal= 0 o1=0  44 frames/s  moves
+219 Slow Transition  fx=219 sx=  0 ix=  0 pal= 2 o1=0  43 frames/s  still
+below 40 frames/s: none

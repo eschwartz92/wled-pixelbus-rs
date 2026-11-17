@@ -1,0 +1,14 @@
+PASS IR settings taken (pin, type 1): {'pin': 26, 'type': 1, 'sel': True}
+PASS /test/ir answers
+PASS 24-key 'off' (0xF740BF) turns the light off: False
+PASS 24-key 'on' (0xF7C03F) turns it on: True
+PASS 24-key 'red' (0xF720DF) makes the segment red: [255, 0, 0]
+PASS the same 'off' bit-reversed (LSB-first) does nothing: 0xfd02ef00
+PASS 24-key 'brighter' (0xF700FF) raises the brightness: 72
+PASS NEC repeats while held go on raising it: (72, 198)
+PASS Samsung 0xE0E040BF runs its ir.json command (off): False
+PASS Sony 12-bit 0xA90 runs its command (on, bri 77): (True, 77)
+PASS LG 28-bit 0x88C0051 runs its command (bri 33): 33
+PASS an unknown remote's hash 0xA809927F runs its command (effect 2): 2
+PASS files, IR settings and state as before: set()
+ALL PASS

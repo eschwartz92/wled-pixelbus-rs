@@ -1,0 +1,9 @@
+PASS Wi-Fi page and its script: (200, 516)
+PASS the password only as asterisks (page script, cfg.json): 10
+PASS the form taken, restarting: <!DOCTYPE html> <html lang=en> <head> <meta content="width=device-width" name=viewport> <title>WLED Message</title> <scr
+PASS reachable on the built-in network after the restart: 16 s
+PASS the network saved and shown, its password as asterisks: {'ssid': 'pixelbus-nowhere', 'pskl': 16, 'bssid': '', 'ip': [0, 0, 0, 0], 'gw': [0, 0, 0, 0], 'sn': [255, 255, 255, 0]}
+PASS LEDs running: 44
+restarted into the original network (7 s)
+restored
+ALL PASS

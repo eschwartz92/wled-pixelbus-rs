@@ -1,0 +1,1 @@
+{"v":1,"name":"Wipe in two colors","tags":["motion"],"sliders":{"speed":{"label":"Speed","default":128}},"layers":[{"fx":"Wipe","params":{"speed":"@speed","intensity":200}}]}

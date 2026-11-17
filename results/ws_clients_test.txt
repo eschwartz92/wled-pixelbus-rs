@@ -1,0 +1,15 @@
+PASS 8 sessions, each greeted with state and info: 8
+PASS info "ws": 8: 8
+free heap with 8 sessions: 16732 (before: 60004 )
+PASS three requests at once while 8 sessions are open: [('/json/info', 200, 0.1), ('/json/info', 200, 0.1), ('/json/info', 200, 0.6)]
+PASS /json/si, /json/state and /json/info at once: each answered within 4 s: [('/json/state', 200, 0.1), ('/json/si', 200, 0.1), ('/json/info', 200, 0.6)]
+PASS /json/si, /json/state and /json/info at once: each answered within 4 s: [('/json/si', 200, 0.1), ('/json/state', 200, 0.2), ('/json/info', 200, 0.7)]
+PASS /json/si, /json/state and /json/info at once: each answered within 4 s: [('/json/state', 200, 0.1), ('/json/si', 200, 0.1), ('/json/info', 200, 0.6)]
+PASS and the UI page
+PASS a change over HTTP broadcast to all 8: 8
+PASS a 9th session greeted: ('HTTP/1.1 101 Switching Protocols\r\nUpgrad', '{"state":{"on":true,"bri":77,"transition')
+PASS the oldest closed (cleanupClients): closed
+PASS info "ws": 8 again: 8
+PASS all closed: "ws" 0: 0
+PASS the heap back (within 2 KB): (59940, 60004)
+ALL PASS

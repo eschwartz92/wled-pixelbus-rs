@@ -1,0 +1,1 @@
+{"v":1,"name":"Theater","tags":["motion"],"sliders":{"speed":{"label":"Speed","default":128},"intensity":{"label":"Gap","default":128}},"layers":[{"fx":"Theater","params":{"speed":"@speed","intensity":"@intensity"}}]}

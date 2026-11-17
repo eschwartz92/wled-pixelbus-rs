@@ -1,0 +1,18 @@
+ets Jul 29 2019 12:21:46
+rst:0x1 (POWERON_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)
+configsip: 0, SPIWP:0xee
+clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+mode:DIO, clock div:2
+load:0x3fff0030,len:288
+load:0x40078000,len:13400
+load:0x40080400,len:2904
+entry 0x40080554
+pixelbus bench: 200 frames per case, cycles at 240 MHz (min / mean), bri 160, ABL 850 mA
+G1151 x30, 16-bit gamma path (this strip)    rust   72093 /   72617  c++   52044 /   52510  rust/c++ 138%  302.6 vs 218.8 us  frames equal: true
+G1151 x30, setPixelColor                     rust   62467 /   62961  c++   44301 /   44658  rust/c++ 140%  262.3 vs 186.1 us  frames equal: true
+WS2812 x30                                   rust   11139 /   11288  c++    9635 /    9731  rust/c++ 116%   47.0 vs  40.5 us  frames equal: true
+G1151 x300, 16-bit gamma path                rust 1488454 / 1489507  c++  916862 /  917347  rust/c++ 162%  6206.3 vs 3822.3 us  frames equal: true
+WS2812 x300                                  rust  106111 /  106293  c++   97943 /   98061  rust/c++ 108%  442.9 vs 408.6 us  frames equal: true
+SK6812 RGBW x300, auto white                 rust  124633 /  124749  c++  122492 /  122613  rust/c++ 101%  519.8 vs 510.9 us  frames equal: true
+WS2805 RGBCCT x300                           rust  176113 /  177002  c++  168998 /  169498  rust/c++ 104%  737.5 vs 706.2 us  frames equal: true
+done

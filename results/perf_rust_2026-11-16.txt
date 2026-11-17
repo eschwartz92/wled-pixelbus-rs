@@ -1,0 +1,6 @@
+fps  42 Solid     n=174 wire 3680us | pre   198/  296/  545 trans    11/   48/   51 svc   306/  360/ 1507 post   181/  583/ 1273 enc   307/ 1002/ 1086 submit   300/  353/ 1662   (mean/p99/max us)
+fps  42 Rainbow   n=174 wire 3680us | pre   190/  425/  497 trans    10/   16/   26 svc   488/ 1620/ 1620 post   197/  579/  967 enc   315/ 1114/ 1492 submit   288/  362/  365   (mean/p99/max us)
+fps  42 Fire 2012 n=173 wire 3680us | pre   195/  271/  441 trans    10/   16/   16 svc   693/ 1786/ 1913 post   203/  928/ 1207 enc   322/ 1075/ 1503 submit   290/  343/  348   (mean/p99/max us)
+fps  42 Pacifica  n=174 wire 3680us | pre   202/  440/  476 trans    11/   45/   49 svc   985/ 2061/ 2111 post   200/  280/  285 enc   303/  397/  602 submit   303/  346/ 1467   (mean/p99/max us)
+fps  42 Aurora    n=176 wire 3680us | pre   201/  347/ 1339 trans    11/   40/   53 svc   907/ 1680/ 2026 post   184/  244/  267 enc   299/  394/  752 submit   298/  352/  877   (mean/p99/max us)
+fps  42 Fade      n=173 wire 3680us | pre   203/  478/  935 trans    13/   43/  345 svc   441/ 1537/ 1595 post   188/  589/  671 enc   302/ 1068/ 1082 submit   294/  477/ 1457   (mean/p99/max us)

@@ -1,0 +1,15 @@
+PASS state "AudioReactive":{"on":true}: {'on': True}
+PASS info "u": the usermod, its source and sync: {'AudioReactive': ['<button class="btn btn-xs" onclick="requestJson({AudioReactive:{enabled:false}});"><i class="icons on">&#xe08f;</i></button>'], 'Audio Source': ['not initialized', ' - check pin settings'], 'Sound Processing': ['suspended'], 'UDP Sound Sync': ['off']}
+PASS the Usermods page and its script: function GetV(){var d=document;d.um_p=[-1,32,15];d.rsvd=[6,7,8,9,10,11,20,24,28,29,30,31];d.ro_gpio=[34,35,36,37,38,39];
+PASS receive mode: idle before packets: ['UDP sound sync', ' - idle']
+PASS v2 packets, all bands up: the matrix lit (GEQ's bars: half of it at least): 15
+PASS info: "receiving", "v2": (['UDP sound sync', ' - receiving'], ['receive mode', ' v2'])
+PASS all bands down: dark: 0
+PASS a v1 packet taken ("v1"), the matrix lit again: ['receive mode', ' v1']
+PASS "enabled":false: "on" false, the info shows only the switch: ({'on': False}, ['AudioReactive'])
+PASS back on, input level 77 (shown with processing running only): {'on': True}
+PASS send mode: v2 packets from the node (44 bytes, "00002"): (119, [(1793681298.850574, b'00002\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x10\x00\x10\x00\x10\x00\x10\x00\x10\x00\x10\x00\x10\x00\x10\x00\x00\x00\x00\x00\x00\x00\x00\x80?')])
+PASS about every 20 ms (WLED: more than 20 ms apart): 39.7
+PASS info: "send mode", "v2": ['send mode', ' v2']
+PASS the usermod's settings as before: {'enabled': True, 'add-palettes': False, 'digitalmic': {'type': 5, 'pin': [32, 15, -1, -1]}, 'config': {'squelch': 4, 'gain': 60, 'AGC': 2}, 'frequency': {'scale': 3}, 'dynamics': {'limiter': True, 'rise': 80, 'fall': 1400}, 'sync': {'port': 11988, 'mode': 0}}
+ALL PASS

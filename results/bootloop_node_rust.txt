@@ -1,0 +1,7 @@
+PASS a panic restarts the node: ['bootloop: start after Crash (reasons 3 / 14), crashes in a row 1, next action 0']
+PASS ERR_SYS_REBOOT (90) in the next state, once: (90, None)
+PASS five crashes in a row: a boot loop (action 0: restore): ['bootloop: start after Crash (reasons 3 / 14), crashes in a row 2, next action 0', 'bootloop: start after Crash (reasons 3 / 14), crashes in a row 3, next action 0', 'bootloop: start after Crash (reasons 3 / 14), crashes in a row 4, next action 0', 'bootloop: start after Crash (reasons 3 / 14), cra
+PASS the configuration's previous copy restored: bl-older
+PASS a stalled loop: the watchdog restarts the node (a crash): ['bootloop: start after Crash (reasons 7 / 14), crashes in a row 2, next action 1']
+name back: True
+ALL PASS

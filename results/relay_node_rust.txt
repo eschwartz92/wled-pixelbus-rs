@@ -1,0 +1,5 @@
+PASS off at start, on with the first frame that has light: ['relay: on']
+PASS off: not at once (transition, then 600 ms), then off: [(1.58, 'relay: off')]
+PASS on again with the light: [(1793574125.0672646, 'relay: on')]
+PASS realtime into an off light: shown at the last brightness, relay on: [(1793574128.117107, 'relay: on')]
+ALL PASS

@@ -1,0 +1,14 @@
+PASS fade: on, settings: {'on': True, 'dur': 1, 'mode': 1, 'tbri': 0, 'rem': 53}
+PASS fade: rem counts down: (59, 53)
+PASS fade: brightness falls (~10% in 6 s): (198, 178, 178)
+PASS fade: restarts from a new brightness: 94
+PASS HTTP NL=0 stops it: {'on': False, 'dur': 1, 'mode': 1, 'tbri': 0, 'rem': -1}
+PASS XML nl/nf (fade: 1)/nd/nt: <?xml version="1.0" ?><vs><ac>200</ac><cl>255</cl><cl>0</cl><cl>0</cl><cs>0</cs><cs>0</cs><cs>255</cs><ns>0</ns><nr>0</nr><nl>1</nl><nf>1</nf><nd>1</nd><nt>10</nt><fx>0</fx><sx>16</sx><ix>128</ix><fp>0</fp><wv>0</wv><ws>0</ws><ps>0</ps><cy>0</cy><ds>pixelbus-node</ds><ss>0</ss></vs>
+PASS color fade: red toward blue: [230, 0, 24, 0]
+PASS color fade: brightness toward 10: 181
+PASS sunset: Sunrise effect, speed 65, palette 0: (104, 65, 0)
+PASS early stop: the effect comes back: (9, 77, 5)
+PASS ND: default duration: {'on': True, 'dur': 60, 'mode': 3, 'tbri': 0, 'rem': 299}
+PASS still up, fps: 43
+restored
+ALL PASS

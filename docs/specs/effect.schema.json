@@ -1,0 +1,465 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://pixelbus.invalid/effect.schema.json",
+ "title": "Custom effect, format v1 (docs/specs/3-effect-format.md)",
+ "description": "Layers of built-in effects, by name, with parameters, colors, a blend mode and an opacity, and modifiers on top. The firmware's loader (pixelbus-api custom_fx.rs) is the reference.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "v",
+  "name",
+  "layers"
+ ],
+ "properties": {
+  "v": {
+   "const": 1
+  },
+  "name": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 32,
+   "pattern": "^[^@;,\"\\\u0000-\u001f]+$"
+  },
+  "author": {
+   "type": "string",
+   "maxLength": 64
+  },
+  "tags": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "maxLength": 24
+   },
+   "maxItems": 8
+  },
+  "dim": {
+   "enum": [
+    "1d",
+    "2d",
+    "any"
+   ]
+  },
+  "sliders": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "speed": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "label": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 24,
+       "pattern": "^[^@;,\"\\\u0000-\u001f]+$"
+      },
+      "default": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 255
+      }
+     }
+    },
+    "intensity": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "label": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 24,
+       "pattern": "^[^@;,\"\\\u0000-\u001f]+$"
+      },
+      "default": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 255
+      }
+     }
+    },
+    "c1": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "label": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 24,
+       "pattern": "^[^@;,\"\\\u0000-\u001f]+$"
+      },
+      "default": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 255
+      }
+     }
+    },
+    "c2": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "label": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 24,
+       "pattern": "^[^@;,\"\\\u0000-\u001f]+$"
+      },
+      "default": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 255
+      }
+     }
+    },
+    "c3": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "label": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 24,
+       "pattern": "^[^@;,\"\\\u0000-\u001f]+$"
+      },
+      "default": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 31
+      }
+     }
+    }
+   }
+  },
+  "palette": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "default": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 255
+    }
+   }
+  },
+  "colors": {
+   "type": "array",
+   "items": {
+    "type": "array",
+    "items": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 255
+    },
+    "minItems": 3,
+    "maxItems": 3
+   },
+   "maxItems": 3
+  },
+  "mods": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "blink": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 255
+    },
+    "breathe": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 255
+    },
+    "sparkle": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 255
+    },
+    "trail": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 255
+    },
+    "hue": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 255
+    }
+   }
+  },
+  "layers": {
+   "type": "array",
+   "minItems": 1,
+   "maxItems": 4,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "fx"
+    ],
+    "properties": {
+     "fx": {
+      "type": "string",
+      "description": "a built-in effect's name as /json/eff lists it"
+     },
+     "params": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "speed": {
+        "oneOf": [
+         {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+         },
+         {
+          "type": "string",
+          "pattern": "^@(speed|intensity|c1|c2|c3)$"
+         },
+         {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+           "from",
+           "range"
+          ],
+          "properties": {
+           "from": {
+            "type": "string",
+            "pattern": "^@(speed|intensity|c1|c2|c3)$"
+           },
+           "range": {
+            "type": "array",
+            "items": {
+             "type": "integer",
+             "minimum": 0,
+             "maximum": 255
+            },
+            "minItems": 2,
+            "maxItems": 2
+           }
+          }
+         }
+        ]
+       },
+       "intensity": {
+        "oneOf": [
+         {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+         },
+         {
+          "type": "string",
+          "pattern": "^@(speed|intensity|c1|c2|c3)$"
+         },
+         {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+           "from",
+           "range"
+          ],
+          "properties": {
+           "from": {
+            "type": "string",
+            "pattern": "^@(speed|intensity|c1|c2|c3)$"
+           },
+           "range": {
+            "type": "array",
+            "items": {
+             "type": "integer",
+             "minimum": 0,
+             "maximum": 255
+            },
+            "minItems": 2,
+            "maxItems": 2
+           }
+          }
+         }
+        ]
+       },
+       "c1": {
+        "oneOf": [
+         {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+         },
+         {
+          "type": "string",
+          "pattern": "^@(speed|intensity|c1|c2|c3)$"
+         },
+         {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+           "from",
+           "range"
+          ],
+          "properties": {
+           "from": {
+            "type": "string",
+            "pattern": "^@(speed|intensity|c1|c2|c3)$"
+           },
+           "range": {
+            "type": "array",
+            "items": {
+             "type": "integer",
+             "minimum": 0,
+             "maximum": 255
+            },
+            "minItems": 2,
+            "maxItems": 2
+           }
+          }
+         }
+        ]
+       },
+       "c2": {
+        "oneOf": [
+         {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+         },
+         {
+          "type": "string",
+          "pattern": "^@(speed|intensity|c1|c2|c3)$"
+         },
+         {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+           "from",
+           "range"
+          ],
+          "properties": {
+           "from": {
+            "type": "string",
+            "pattern": "^@(speed|intensity|c1|c2|c3)$"
+           },
+           "range": {
+            "type": "array",
+            "items": {
+             "type": "integer",
+             "minimum": 0,
+             "maximum": 255
+            },
+            "minItems": 2,
+            "maxItems": 2
+           }
+          }
+         }
+        ]
+       },
+       "c3": {
+        "oneOf": [
+         {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+         },
+         {
+          "type": "string",
+          "pattern": "^@(speed|intensity|c1|c2|c3)$"
+         },
+         {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+           "from",
+           "range"
+          ],
+          "properties": {
+           "from": {
+            "type": "string",
+            "pattern": "^@(speed|intensity|c1|c2|c3)$"
+           },
+           "range": {
+            "type": "array",
+            "items": {
+             "type": "integer",
+             "minimum": 0,
+             "maximum": 255
+            },
+            "minItems": 2,
+            "maxItems": 2
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "palette": {
+      "oneOf": [
+       {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 255
+       },
+       {
+        "const": "segment"
+       }
+      ]
+     },
+     "colors": {
+      "oneOf": [
+       {
+        "type": "array",
+        "items": {
+         "type": "array",
+         "items": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+         },
+         "minItems": 3,
+         "maxItems": 3
+        },
+        "maxItems": 3
+       },
+       {
+        "const": "segment"
+       }
+      ]
+     },
+     "blend": {
+      "enum": [
+       "top",
+       "bottom",
+       "add",
+       "subtract",
+       "difference",
+       "average",
+       "multiply",
+       "divide",
+       "lighten",
+       "darken",
+       "screen",
+       "overlay",
+       "hardlight",
+       "softlight",
+       "dodge",
+       "burn",
+       "overlap"
+      ]
+     },
+     "opacity": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 255
+     },
+     "checks": {
+      "type": "array",
+      "items": {
+       "type": "boolean"
+      },
+      "maxItems": 3
+     }
+    }
+   }
+  }
+ }
+}

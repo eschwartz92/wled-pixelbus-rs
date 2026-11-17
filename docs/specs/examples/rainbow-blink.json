@@ -1,0 +1,1 @@
+{"v":1,"name":"Rainbow blink","tags":["party"],"sliders":{"speed":{"label":"Speed","default":128}},"layers":[{"fx":"Rainbow","params":{"speed":"@speed"}}],"mods":{"blink":120}}

@@ -1,0 +1,16 @@
+ets Jul 29 2019 12:21:46
+rst:0x1 (POWERON_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)
+configsip: 0, SPIWP:0xee
+clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+mode:DIO, clock div:2
+load:0x3fff0030,len:288
+load:0x40078000,len:13400
+load:0x40080400,len:2904
+entry 0x40080554
+loopback: 30 x G1151, 2704 bits/frame, RX window 256 codes, 1500 frames per TX memsize
+memsize 4 (256 codes, refill every 128): 0 of 1500 frames with wrong bits, 0 wrong of 370486 checked bits, 2 windows unreadable
+  pulse ticks (12.5 ns): 0-bit high 32..32 low 68..68, 1-bit high 64..64 low 36..36
+memsize 2 (128 codes, refill every 64): 0 of 1500 frames with wrong bits, 0 wrong of 370429 checked bits, 2 windows unreadable
+  pulse ticks (12.5 ns): 0-bit high 32..32 low 68..68, 1-bit high 64..64 low 36..36
+memsize 1 (64 codes, refill every 32): 0 of 1500 frames with wrong bits, 0 wrong of 370481 checked bits, 2 windows unreadable
+  pulse ticks (12.5 ns): 0-bit high 32..32 low 68..68, 1-bit high 64..64 low 36..36

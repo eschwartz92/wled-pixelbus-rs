@@ -1,0 +1,35 @@
+{
+    "generated_utc":  "2026-11-12T15:29:45.1403282Z",
+    "revision":  "4cc53469e730e77412141743f99e5eda47b7ea6c",
+    "build_blocker": "Windows Application Control, OS error 4551",
+    "tracked_changes":  true,
+    "app_slot_bytes":  1572864,
+    "variants":  [
+                     {
+                         "name":  "wifi-default",
+                         "features":  [
+
+                                      ],
+                         "test_hooks":  false,
+                         "ok":  false,
+                         "image_bytes":  null,
+                         "slot_free_bytes":  null,
+                         "target_bytes":  1548000,
+                         "main_stack_bytes":  null,
+                         "error":  "wifi-default build failed"
+                     },
+                     {
+                         "name":  "wifi-test-hooks",
+                         "features":  [
+
+                                      ],
+                         "test_hooks":  true,
+                         "ok":  false,
+                         "image_bytes":  null,
+                         "slot_free_bytes":  null,
+                         "target_bytes":  1568000,
+                         "main_stack_bytes":  null,
+                         "error":  "wifi-test-hooks build failed"
+                     }
+                 ]
+}

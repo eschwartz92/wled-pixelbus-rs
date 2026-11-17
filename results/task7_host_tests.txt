@@ -1,0 +1,1097 @@
+    Finished `release` profile [optimized + debuginfo] target(s) in 1.12s
+     Running unittests src/lib.rs (/target/release/deps/difftest-4ee6e13f89d3388f)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/alexa_diff.rs (/target/release/deps/alexa_diff-0b4e7c23923ba5e2)
+
+running 4 tests
+test color_temperatures ... ok
+test rgb_as_xy ... ok
+test hue_saturation_colors ... ok
+test xy_colors ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/api_diff.rs (/target/release/deps/api_diff-fa41750e4999887c)
+
+running 2 tests
+test dec_or_hex ... ok
+test hue_saturation ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/audio_diff.rs (/target/release/deps/audio_diff-76d184242bc5fa84)
+
+running 3 tests
+test sound_processing_chain ... ok
+test audio_palettes ... ok
+test arduino_fft ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/broadcast_diff.rs (/target/release/deps/broadcast_diff-67a671ad8c0d775d)
+
+running 1 test
+test network_bus_packets ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/clock_diff.rs (/target/release/deps/clock_diff-65b83921acd132c3)
+
+running 1 test
+test clock_against_wled ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.98s
+
+     Running tests/diff.rs (/target/release/deps/diff-25b665d637620217)
+
+running 11 tests
+test cpp_calls_rust_pixel_bridge ... ok
+test brightness_gamma_matches_cpp_gamma_formula_for_all_levels ... ok
+test large_bus_avoids_cpp_current_estimate_wrap ... ok
+test gamma_tables ... ok
+test color_fade ... ok
+test kelvin_helpers ... ok
+test bit_helpers ... ok
+test current_steps_and_timing ... ok
+test layouts_and_color_orders ... ok
+test encoder_and_pixel_buffer ... ok
+test whole_bus_scenarios ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s
+
+     Running tests/dmx_output.rs (/target/release/deps/dmx_output-e56794ae59888ec1)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/ethernet_ddp.rs (/target/release/deps/ethernet_ddp-adff2aa0d16081e3)
+
+running 1 test
+test ddp_pixels_encode_like_cpp_g1151_bus ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/ethernet_diff.rs (/target/release/deps/ethernet_diff-6a0caec28ea109d9)
+
+running 3 tests
+test all_classic_esp32_ethernet_profiles_match_wled ... ok
+test fixed_ethernet_reservations_match_wled ... ok
+test reported_pin_lists_match_cpp_board_values ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/fx_diff.rs (/target/release/deps/fx_diff-e21560ac0351676f)
+
+running 8 tests
+test effect_data_strings ... ok
+test particle_system_object_size ... ok
+test color_blend ... ok
+test color_from_palette ... ok
+test hsv_rainbow ... ok
+test every_palette ... ok
+test effect_sequences ... ok
+test effects ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.05s
+
+     Running tests/gif_diff.rs (/target/release/deps/gif_diff-43f3113775fbf043)
+
+running 3 tests
+test random_gifs ... ok
+test truncated_and_odd ... ok
+test animatedgif_test_images ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+     Running tests/hue_diff.rs (/target/release/deps/hue_diff-d72b8d342534af09)
+
+running 2 tests
+test ct_to_rgb ... ok
+test xy_to_rgb ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/i2s_diff.rs (/target/release/deps/i2s_diff-433226ce33347b73)
+
+running 2 tests
+test four_step_sizes_match_cpp_for_bounded_inputs ... ok
+test i2s_frames ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/ir_diff.rs (/target/release/deps/ir_diff-37fb13c16ab9f06e)
+
+running 4 tests
+test capture_from_levels_as_the_rmt_records_them ... ok
+test clean_frames_decode_msb_first_as_wled ... ok
+test wled_builtin_remote_codes_round_trip ... ok
+test random_frames_and_noise_match_irremoteesp8266 ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/pir_diff.rs (/target/release/deps/pir_diff-c1eb49c906ce7398)
+
+running 7 tests
+test pir_config_every_key_missing_types_legacy_and_roundtrip ... ok
+test pir_daytime_every_minute_and_missing_sun ... ok
+test pir_night_gate_and_triggered_timer_across_sunrise ... ok
+test pir_presets_restore_plain_off_only_mqtt_only_and_override ... ok
+test pir_timing_polling_retrigger_rollover_and_multiple_sensors ... ok
+test pir_pins_reconfigure_boot_high_info_json_and_discovery ... ok
+test pir_disabled_timer_resumes_and_info_formats_hours ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/pwm_diff.rs (/target/release/deps/pwm_diff-309b06dbd501a524)
+
+running 3 tests
+test pwm_types_outside_1_to_5_channels_are_refused ... ok
+test on_off_buses ... ok
+test pwm_buses ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+
+     Running tests/rt_diff.rs (/target/release/deps/rt_diff-692900c5da2ecf6b)
+
+running 1 test
+test realtime_input_matches_wled ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/rt_udp_diff.rs (/target/release/deps/rt_udp_diff-5d3a55ea3a188164)
+
+running 2 tests
+test hyperion_against_wled ... ok
+test udp_realtime_against_wled ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/seg_diff.rs (/target/release/deps/seg_diff-25daf10a25586313)
+
+running 6 tests
+test tetris_ai_fused_arithmetic ... ok
+test segments ... ok
+test tetris_ai_on_a_matrix ... ok
+test segments_on_a_matrix ... ok
+test user_fx_on_a_matrix ... ok
+test segments_on_a_matrix_found_seeds ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 25.82s
+
+     Running tests/state_changed_diff.rs (/target/release/deps/state_changed_diff-eda5aa3a5aac7641)
+
+running 1 test
+test json_segment_notification_matches_wled_differs_and_cct_setter ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/tr_diff.rs (/target/release/deps/tr_diff-7aadb1ee46795a83)
+
+running 2 tests
+test wled_direct_dmx_brightness_keeps_transition_state ... ok
+test transitions ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+
+     Running tests/um_diff.rs (/target/release/deps/um_diff-5888cffe4df5a349)
+
+running 9 tests
+test arduinojson_conversions ... ok
+test arduinojson_number_parser ... ok
+test word_clock ... ok
+test ping_pong_clock ... ok
+test analog_clock ... ok
+test seven_segment_display ... ok
+test arduinojson_float_output ... ok
+test brightness_follow_sun ... ok
+test arduino_string_float_rounding ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.08s
+
+     Running unittests src/lib.rs (/target/release/deps/pixelbus_api-871bda589136dd98)
+
+running 38 tests
+test irrecv::tests::empty_capture_stops_at_end_marker_before_stale_marks ... ok
+test json::tests::depth_limited ... ok
+test json::tests::values ... ok
+test multipart::tests::long_boundary_release_is_bounded_by_delimiter_holdback ... ok
+test json::tests::walk ... ok
+test audio_fft::tests::window_table ... ok
+test multipart::tests::browser_form_data ... ok
+test multipart::tests::truncated_file_upload_is_not_complete ... ok
+test networks::tests::scan_json_escapes_ssids_and_formats_wled_fields ... ok
+test overlay::tests::countdown_uses_wleds_adaptive_progress_and_wraps_at_twelve ... ok
+test irrecv::tests::integer_tolerance_matches_previous_float_calculation ... ok
+test overlay::tests::hands_overlay_the_expected_positions ... ok
+test multipart::tests::stream_in_pieces ... ok
+test overlay::tests::solid_black_guard_uses_segment_state_not_the_current_frame ... ok
+test remote::tests::wizmote_extracts_and_deduplicates_sequence_and_button ... ok
+test remote::tests::wizmote_keeps_unknown_buttons_and_rejects_only_bad_length ... ok
+test sun::tests::denver_autumn_events_are_in_local_morning_and_evening ... ok
+test sun::tests::zero_location_disables_events_like_wled ... ok
+test tests::individual_leds ... ok
+test tests::live_request_uses_an_immediate_transition_only_on_entry ... ok
+test tests::on_off_and_bri ... ok
+test tests::segment ... ok
+test tests::segments_http_api ... ok
+test tests::segments ... ok
+test tests::pins_follow_wleds_diagnostic_shape ... ok
+test tests::output_parses ... ok
+test timers::tests::fires_once_for_weekday_and_every_hour_rules ... ok
+test tests::segments_on_a_matrix ... ok
+test tests::ui_lists ... ok
+test timers::tests::rejects_out_of_range_calendar_fields_but_allows_unbounded_dates ... ok
+test timers::tests::fires_sunrise_and_sunset_with_their_signed_offsets ... ok
+test usermods::deep_sleep::tests::first_boot_without_a_delay_waits_about_ten_seconds ... ok
+test usermods::deep_sleep::tests::lights_on_reset_the_delay_and_apply_a_timed_preset ... ok
+test usermods::deep_sleep::tests::page_script ... ok
+test usermods::deep_sleep::tests::config_round_trip_and_defaults ... ok
+test usermods::deep_sleep::tests::sleeps_after_the_delay_with_the_lights_off ... ok
+test usermods::deep_sleep::tests::still_off_after_a_wake_forces_the_light_on ... ok
+test usermods::deep_sleep::tests::wakes_a_minute_before_the_next_timed_preset ... ok
+
+test result: ok. 38 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/alexa.rs (/target/release/deps/alexa-897b43a02329efef)
+
+running 8 tests
+test description ... ok
+test devices_and_keys ... ok
+test api_username_and_lights ... ok
+test presets_and_macros ... ok
+test settings ... ok
+test discovery_and_description_use_the_selected_address ... ok
+test ssdp_search ... ok
+test state_requests ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/ap.rs (/target/release/deps/ap-efcec01d4af1b55f)
+
+running 3 tests
+test dns_answers_every_name ... ok
+test dhcp_offers_acks_and_releases ... ok
+test ap_settings ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/audio.rs (/target/release/deps/audio-58ac39f3acaa5bc4)
+
+running 7 tests
+test sending ... ok
+test sound_sync_gate_tracks_network_and_update_lifecycle ... ok
+test info_u ... ok
+test state_json ... ok
+test um_pins ... ok
+test cfg_json_um ... ok
+test usermods_page ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/auto_segments.rs (/target/release/deps/auto_segments-6cb702736c5c2f5d)
+
+running 5 tests
+test automatic_segments_rebuild_after_boot_ledmap_changes_geometry ... ok
+test auto_segments_configuration_round_trips ... ok
+test matrix_keeps_matrix_and_trailing_output_segments ... ok
+test overlapping_bridge_retains_first_segment_order ... ok
+test reset_builds_per_output_segments_and_merges_overlaps ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/bus_pins.rs (/target/release/deps/bus_pins-1b478033dde24016)
+
+running 5 tests
+test boot_reserves_buses_before_leds_and_reports_owners_and_page_values ... ok
+test set_cpp_order_and_empty_fields_and_unchanged_sets ... ok
+test group_allocation_rejects_invalid_outputs_and_only_skips_minus_one ... ok
+test settings_conflicts_with_buttons_ir_relay_leds_dmx_and_ethernet ... ok
+test cfg_round_trip_and_cjson_integer_type_and_range ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/buttons.rs (/target/release/deps/buttons-e3f2c6a99744e4e9)
+
+running 8 tests
+test button_zero_ap_and_switch_edges_match_wled ... ok
+test momentary_gestures_follow_wled_timing ... ok
+test equal_macros_fire_only_on_the_rising_edge ... ok
+test analog_inversion_segments_and_configured_macros_follow_wled_rules ... ok
+test button_form_rejects_collisions_and_wrong_special_pins ... ok
+test analog_buttons_match_wled_smoothing_actions_and_noise_filter ... ok
+test mqtt_messages_name_the_press ... ok
+test config_and_pages_round_trip_button_records ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/cfg.rs (/target/release/deps/cfg-6444dc1ddca94706)
+
+running 12 tests
+test bssid_parser_requires_a_complete_mac ... ok
+test realtime_settings_round_trip_and_normalize_like_wled ... ok
+test ethernet_type_and_pin_list_round_trip ... ok
+test wifi_retry_selection_keeps_global_dns_and_builtin_credentials ... ok
+test static_ip_requires_a_gateway ... ok
+test security_and_secrets ... ok
+test three_wifi_networks_round_trip ... ok
+test wifi_tx_power_matches_wleds_esp_idf_v5_range ... ok
+test wled_rules ... ok
+test wifi_sleep_is_saved_and_triggers_radio_restart_when_changed ... ok
+test wsec_json ... ok
+test written_and_read_back ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/clock.rs (/target/release/deps/clock-558cf331002ccb98)
+
+running 3 tests
+test http_countdown_and_overlay_shortcuts_are_returned_to_the_node ... ok
+test time_string_and_sources ... ok
+test json_time ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/countdown.rs (/target/release/deps/countdown-0351258e9ef120ce)
+
+running 2 tests
+test a_goal_from_the_configuration_rearms_its_macro ... ok
+test target_latches_once_and_rearms_only_for_a_future_goal ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/decimal.rs (/target/release/deps/decimal-02757cd2d5ddb5bd)
+
+running 3 tests
+test decimal_rounding_and_range ... ok
+test decimal_deterministic_corpus ... ok
+test decimal_output_matches_previous_formatter ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.85s
+
+     Running tests/dmx_effect.rs (/target/release/deps/dmx_effect-e9233f5d4c605c90)
+
+running 2 tests
+test segment_records_include_inactive_but_not_unallocated_slots ... ok
+test effect_validates_reserved_modes_and_palette_ranges ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/dmx_preset.rs (/target/release/deps/dmx_preset-e8624d4b23ef1443)
+
+running 2 tests
+test preset_selection_preserves_or_unloads_the_current_playlist ... ok
+test websocket_only_brightness_update_does_not_notify_and_restarts_timebase ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/dmx_serial.rs (/target/release/deps/dmx_serial-efe11d9d4a57de21)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/ethernet_profiles.rs (/target/release/deps/ethernet_profiles-502cf00370f5e3da)
+
+running 24 tests
+test active_driver_reports_wled_ethernet_ownership ... ok
+test artnet_discovery_uses_receiving_interface_identity ... ok
+test diagnostic_relay_timeout_tracks_successful_completions_only ... ok
+test gledopto_reservations_work_with_led_output_planner ... ok
+test ethernet_pin_claim_is_all_or_nothing ... ok
+test ethernet_pin_claim_rejects_classic_esp32_flash_pins_without_partial_changes ... ok
+test gledopto_reserves_ethernet_pins_but_not_strip_or_relay ... ok
+test link_wakeup_waits_for_timer_and_rearms_after_expiration ... ok
+test local_ethernet_mac_is_unicast_and_distinct_from_station_and_ap ... ok
+test negotiation_selects_the_highest_complete_common_mode ... ok
+test node_preflight_preserves_configured_peripherals ... ok
+test notifier_broadcast_uses_selected_interface_address_and_mask ... ok
+test output_clock_and_absent_power_are_reserved_as_wled_does ... ok
+test phy_identifier_rejects_unresponsive_mdio ... ok
+test phy_reads_latched_status_and_only_resolves_up_links ... ok
+test recovery_allocation_rechecks_actual_headroom ... ok
+test recovery_socket_follows_primary_link_with_static_address ... ok
+test recovery_socket_tracks_bind_retry_and_close ... ok
+test recovery_udp_budget_preserves_headroom_and_handles_extremes ... ok
+test recovery_websocket_keeps_a_second_http_listener ... ok
+test wled_classic_esp32_profiles_keep_phy_and_clock_settings ... ok
+test wifi_recovery_requires_an_outage_and_a_usable_station ... ok
+test upstream_prefers_primary_and_falls_back_only_to_usable_wifi ... ok
+test recovery_websocket_admits_only_one_simultaneous_upgrade ... ok
+
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/http_pull.rs (/target/release/deps/http_pull-320f1d9291aa5e96)
+
+running 2 tests
+test invalid_endpoints_and_non_state_json_are_rejected ... ok
+test request_uses_wled_mac_hash_and_query_separator ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/hue.rs (/target/release/deps/hue-0e3f396ed9f24ef6)
+
+running 5 tests
+test requests ... ok
+test errors_and_the_key ... ok
+test a_lights_state ... ok
+test what_is_taken ... ok
+test settings ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/improv.rs (/target/release/deps/improv-ab9ff1fff2f8393a)
+
+running 3 tests
+test requests ... ok
+test responses ... ok
+test wifi_command ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/ir.rs (/target/release/deps/ir-2cdda468f072aa61)
+
+running 9 tests
+test bundled_nine_key_remote_example_uses_the_json_ir_path ... ok
+test custom_ir_brightness_steps_match_wled ... ok
+test http_command_is_prepared_like_wled ... ok
+test remote_button_mapping_uses_decimal_keys_and_ir_actions ... ok
+test json_ir_mapping_matches_wled_keys_and_actions ... ok
+test repeat_flag_and_bad_entries_are_safe ... ok
+test repeat_marker_replays_only_a_repeatable_mapping ... ok
+test state_command_reaches_all_selected_segments_like_wled ... ok
+test stock_remote_types_one_to_three_match_wleds_tables ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/ir_config.rs (/target/release/deps/ir_config-fb407515490e9a31)
+
+running 1 test
+test infrared_round_trips_and_reports_a_restart ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/klipper_percentage.rs (/target/release/deps/klipper_percentage-9d2bc0fc7eafb302)
+
+running 5 tests
+test chunked_response_is_bounded_and_requires_a_complete_terminator ... ok
+test content_length_allows_prompt_completion_without_accepting_ambiguous_headers ... ok
+test overlay_matches_wleds_three_directions ... ok
+test progress_and_configuration_round_trip ... ok
+test response_framing_rejects_timeout_truncation_and_conflicts ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/ldr_dusk_dawn.rs (/target/release/deps/ldr_dusk_dawn-7fb5ae0bb1c30476)
+
+running 6 tests
+test analog_pins ... ok
+test config_written_and_read ... ok
+test pin_change_reallocates ... ok
+test disabled_resets_and_restarts_with_off ... ok
+test setup_allocates_or_disables ... ok
+test readings_apply_presets ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/ledmap.rs (/target/release/deps/ledmap-7992fa9e3ae1bc01)
+
+running 5 tests
+test matrix_maps ... ok
+test names_and_gaps ... ok
+test state_and_info ... ok
+test reading_numbers ... ok
+test strip_maps ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/leds.rs (/target/release/deps/leds-9e9cb8a65bc8e649)
+
+running 6 tests
+test failed_digital_outputs_compact_successful_indices_without_changing_slot_order ... ok
+test off_refresh_matches_wleds_type_and_per_bus_rules ... ok
+test outputs_are_planned_as_wled_allocates_them ... ok
+test matrix_maps ... ok
+test hw_in_cfg_json ... ok
+test several_outputs_in_cfg_json ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mdns.rs (/target/release/deps/mdns-2a33f8ae0e837611)
+
+running 8 tests
+test host_address ... ok
+test network_output_mdns_query_and_response ... ok
+test legacy_unicast_query ... ok
+test the_announcement ... ok
+test response_uses_the_selected_interfaces_address ... ok
+test the_default_name_and_off ... ok
+test network_output_mdns_parser_handles_malformed_packets ... ok
+test wled_service_browse ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/memory.rs (/target/release/deps/memory-66b67b2ded95b3da)
+
+running 2 tests
+test growth_checks_real_heap_and_uses_existing_capacity ... ok
+test two_buffers_fit_only_when_actual_allocations_leave_headroom ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mqtt.rs (/target/release/deps/mqtt-5345e4acdacc7f90)
+
+running 5 tests
+test color_payload_white_first ... ok
+test brightness_payloads_as_strstr_and_strtoul ... ok
+test default_topics_from_the_mac ... ok
+test packets ... ok
+test topics_and_their_meaning ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/multi_relay.rs (/target/release/deps/multi_relay-aedab911324bd06b)
+
+running 10 tests
+test config_defaults_round_trip_and_bounds ... ok
+test info_and_page_script ... ok
+test json_state_requests_and_answer ... ok
+test light_change_switches_after_the_delay_and_states_are_broadcast ... ok
+test mqtt_commands_subscription_and_discovery ... ok
+test pcf8574_expander_byte_and_reconfiguration ... ok
+test push_button_toggles_on_a_short_press ... ok
+test relays_http_api ... ok
+test setup_allocates_pins_and_follows_the_light ... ok
+test switch_sets_relays_and_other_buttons_pass ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nightlight.rs (/target/release/deps/nightlight-39b3867d4bb21a84)
+
+running 7 tests
+test a_change_restarts_the_fade_and_the_target_ends_it ... ok
+test color_fade_to_the_secondary_color ... ok
+test fade_to_off ... ok
+test set_at_the_end_by_the_http_api ... ok
+test sunrise_from_off ... ok
+test sunset_and_early_stop ... ok
+test xml_brightness_while_a_nightlight_fades ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/node_schedule.rs (/target/release/deps/node_schedule-a9e880fb1c523ac8)
+
+running 2 tests
+test aging_continues_at_thirty_second_intervals_when_broadcast_is_disabled ... ok
+test announcements_follow_period_brightness_and_interface_changes ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/ota.rs (/target/release/deps/ota-16e9a9acb48447bb)
+
+running 11 tests
+test app_image_sizing_stays_within_the_slot ... ok
+test bootloader_upload_as_wled ... ok
+test image_checks ... ok
+test ota_data ... ok
+test ota_staging_respects_heap_and_delimiter_bounds ... ok
+test bootloader_sha256_as_wled ... ok
+test rejects_malformed_headers_even_when_validation_is_skipped ... ok
+test update_attempt_closes_window_on_refusal_success_and_cancellation ... ok
+test update_listener_leaves_room_for_upload_admission ... ok
+test sha256 ... ok
+test minimum_upload_stage_streams_without_growth_or_stalling ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/palettes.rs (/target/release/deps/palettes-ae6406c2f9048ddf)
+
+running 3 tests
+test ids_and_api ... ok
+test usermod_palettes ... ok
+test palette_files ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/parallel_config.rs (/target/release/deps/parallel_config-9b8fab08a41ebf2d)
+
+running 1 test
+test parallel_memory_uses_first_bus_type_and_resets_only_mismatched_custom_layouts ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/pir_sensor_switch.rs (/target/release/deps/pir_sensor_switch-8db46e5b8c4b7ace)
+
+running 4 tests
+test default_one_sensor_and_missing_config_match_cpp ... ok
+test pir_and_multi_relay_cannot_claim_each_others_pins_in_either_order ... ok
+test plain_switch_retains_preset_and_runs_nightlight_state_updated ... ok
+test pir_releases_old_pin_and_rejects_configured_led_mic_and_peripherals ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/playlist_win.rs (/target/release/deps/playlist_win-ecab805013ee8dd7)
+
+running 8 tests
+test nested_playlist_returns_to_parent ... ok
+test playlist_runs_repeats_and_ends ... ok
+test playlist_off_light_and_next ... ok
+test http_api ... ok
+test playlist_saved_as_wled_writes_it ... ok
+test override_reboot_reset_and_random_color ... ok
+test win_presets_and_json_win ... ok
+test spectrum_hsv ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/presets.rs (/target/release/deps/presets-58ba410956a8f262)
+
+running 3 tests
+test api_presets_and_limits ... ok
+test save_apply_delete ... ok
+test streamed_like_whole ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/project_cars.rs (/target/release/deps/project_cars-69ca87152a39b474)
+
+running 2 tests
+test color_bar_and_near_redline_flash ... ok
+test packet_validation_and_rpm_fields ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/realtime_freeze.rs (/target/release/deps/realtime_freeze-3b4736f8285614c7)
+
+running 6 tests
+test entering_off_freezes_all_and_exit_only_unfreezes_the_main_segment ... ok
+test entering_while_on_only_freezes_the_main_segment ... ok
+test full_strip_override_remains_active_during_realtime ... ok
+test main_only_override_changes_freeze_and_clears_override_on_every_json_request ... ok
+test output_off_unfreezes_active_and_deleted_segments_once ... ok
+test turning_on_during_main_realtime_keeps_the_main_segment_frozen ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/rmt_frames.rs (/target/release/deps/rmt_frames-025058acdac21b22)
+
+running 2 tests
+test impossible_frame_allocation_is_rejected ... ok
+test rmt_frames_reserve_complete_buffers_and_initialize_handoff ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/settings.rs (/target/release/deps/settings-3fcc2807ea91e2c3)
+
+running 18 tests
+test form ... ok
+test espnow_settings_show_and_save_remote_list_and_sync ... ok
+test ethernet_selection_and_reported_pins ... ok
+test led_page_displays_automatic_segments_setting ... ok
+test gamma_settings_are_shown_and_invalid_values_disable_correction ... ok
+test brightness_factor_settings_preserve_wleds_nonzero_rule ... ok
+test led_and_2d_pages ... ok
+test message ... ok
+test led_page_palette_blend_is_saved_and_displayed ... ok
+test pages_take_their_fields ... ok
+test random_palette_controls_are_saved_and_shown ... ok
+test sync_page_serial_rate_is_validated_and_reported ... ok
+test security_page ... ok
+test values_script ... ok
+test wifi_page_reports_primary_transport_and_ap_state ... ok
+test wifi_sleep_checkbox_is_inverted_and_changes_restart_flag ... ok
+test wifi_legacy_phy_checkbox_is_persisted_on_esp32 ... ok
+test wifi_page ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/state_changed.rs (/target/release/deps/state_changed-23d406db0f0a2c7f)
+
+running 14 tests
+test deferred_preset_keeps_pending_state_changed ... ok
+test brightness_origin_is_distinct_from_state_changed ... ok
+test http_direct_writes_and_setter_rules ... ok
+test http_nightlight_has_its_own_notification ... ok
+test http_same_effect_parameter_is_still_an_event ... ok
+test json_global_rules_and_nightlight_object_type ... ok
+test json_main_segment_and_realtime_freeze_are_not_differs ... ok
+test json_pd_requires_state_changed_and_preserves_http_cycle ... ok
+test json_preserves_events_when_final_values_match ... ok
+test quiet_requests_still_update_interfaces_and_broad_fingerprint_survives ... ok
+test stored_http_presets_use_the_http_latch ... ok
+test udp_color_cct_brightness_and_nightlight_only ... ok
+test udp_segment_and_effect_sync_are_unconditional_events ... ok
+test json_segment_rules ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/sync.rs (/target/release/deps/sync-cc189584f4edef5b)
+
+running 12 tests
+test http_api_sync ... ok
+test espnow_notifier_fragments_are_bounded_and_reassemble ... ok
+test packet_layout ... ok
+test ignored ... ok
+test round_trip_defaults ... ok
+test segment_options_without_bounds_keep_the_local_rectangle ... ok
+test node_list ... ok
+test notify_decisions ... ok
+test segment_options_and_bounds_follow_the_v12_records ... ok
+test the_more_accurate_clock ... ok
+test timebase_and_temporary_transition ... ok
+test truncated_segment_records_do_not_remove_local_bounds ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/usermods.rs (/target/release/deps/usermods-17868af1a0dc6cb3)
+
+running 13 tests
+test artemis_receiver ... ok
+test auto_save_info_and_state ... ok
+test auto_save_settings ... ok
+test auto_save_timing ... ok
+test http_pull_settings_boot_effect_and_interval ... ok
+test internal_temperature ... ok
+test json_rules ... ok
+test project_cars_frames_follow_valid_telemetry_and_expire ... ok
+test seven_segment_display ... ok
+test smartnest ... ok
+test stairway_wipe ... ok
+test udp_name_sync ... ok
+test usermod_udp_ports_are_distinct_and_keep_registration_order ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/word_clock_matrix.rs (/target/release/deps/word_clock_matrix-482ec67b080f4da5)
+
+running 5 tests
+test chime_on_the_hour ... ok
+test config_adds_an_id_object ... ok
+test missing_segments_are_the_main_one ... ok
+test setup_colors_and_selects ... ok
+test words_follow_the_minutes ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/ws.rs (/target/release/deps/ws-e07a6e4bad346bbf)
+
+running 5 tests
+test changes_counted_for_the_interfaces ... ok
+test frames ... ok
+test handshake ... ok
+test live_view_frame ... ok
+test sha1_vectors ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (/target/release/deps/pixelbus_core-3cb65a78f7ac3c4b)
+
+running 31 tests
+test bus::tests::abl_aggregate_saturates_without_wrapping_before_limiting ... ok
+test bus::tests::abl_color_sum_saturates_after_repeated_writes ... ok
+test bus::tests::abl_limits_a_bright_bus ... ok
+test bus::tests::cct_blend_percentage_matches_wled_storage ... ok
+test bus::tests::gamma16_keeps_dark_levels_apart ... ok
+test bus::tests::govee_frame_time_is_wire_limited ... ok
+test bus::tests::out_of_range_pixels_are_ignored ... ok
+test bus::tests::output_brightness_unfreezes_only_on_transition_to_zero ... ok
+test bus::tests::target_fps_uses_wled_auto_and_minimum_periods ... ok
+test color::tests::fade ... ok
+test color::tests::kelvin ... ok
+test color::tests::gamma_ends ... ok
+test encoder::tests::encode_and_decode ... ok
+test encoder::tests::permutation_detection ... ok
+test features::tests::tm1814_steps ... ok
+test ffi::tests::bridge_layout_matches_the_public_header ... ok
+test ffi::tests::bridge_rejects_missing_input_and_accepts_empty_null_buffer ... ok
+test ffi::tests::g1151_through_the_c_abi ... ok
+test ffi::tests::sixteen_bit_write_to_eight_bit_buffer_is_ignored ... ok
+test layout::tests::g1151_layout ... ok
+test layout::tests::legacy_maps ... ok
+test layout::tests::translate_round_trip ... ok
+test led_types::tests::lookups ... ok
+test pixel_buffer::tests::pixel_data_sizes_handle_large_intermediate_bit_counts ... ok
+test pixel_buffer::tests::prefix_suffix_and_bounds ... ok
+test timing::tests::diagnostic_timeout_covers_long_frames_without_integer_wrap ... ok
+test timing::tests::helpers ... ok
+test timing::tests::parallel_size_helpers_handle_large_inputs_without_wrapping ... ok
+test timing::tests::rmt_frame_length_handles_empty_large_and_overflowing_batches ... ok
+test timing::tests::rmt_completion_keeps_result_and_sequence_together_across_wrap ... ok
+test timing::tests::rmt_output_memory_accounts_for_staging_and_long_reset_codes ... ok
+
+test result: ok. 31 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/abl_large.rs (/target/release/deps/abl_large-c398c775ddf42900)
+
+running 3 tests
+test aggregate_report_saturates_for_multiple_buses ... ok
+test global_limit_uses_full_large_bus_current ... ok
+test per_bus_limit_uses_full_large_bus_current ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/brightness_factor.rs (/target/release/deps/brightness_factor-059efeeccbe2e2b8)
+
+running 1 test
+test brightness_multiplier_matches_wled_truncation_and_saturation ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/brightness_gamma.rs (/target/release/deps/brightness_gamma-9874cb1f88471b70)
+
+running 4 tests
+test brightness_gamma_never_turns_nonzero_input_off ... ok
+test stale_gamma_table_and_missing_table_use_the_current_exponent ... ok
+test cache_matches_calculation_after_brightness_and_exponent_changes ... ok
+test brightness_uses_the_existing_gamma_table_without_changing_results ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/bus_bounds.rs (/target/release/deps/bus_bounds-7317ac82bcf0ec16)
+
+running 1 test
+test skipped_pixels_must_fit_the_physical_index_space ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/bus_network.rs (/target/release/deps/bus_network-a741ccfcfe12541e)
+
+running 3 tests
+test kelvin_balance_from_1900k ... ok
+test only_virtual_types_and_enough_memory ... ok
+test rgb_and_rgbw_pixels ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/fast_pack.rs (/target/release/deps/fast_pack-5c89f4e2410a77e6)
+
+running 1 test
+test word_packer_matches_bit_packer ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/g1151_pack.rs (/target/release/deps/g1151_pack-8b4539f1eb986020)
+
+running 5 tests
+test a_chip_word_is_90_bits ... ok
+test channel_msbs_follow_two_control_bits ... ok
+test two_chips_pack_to_the_cpp_bytes ... ok
+test unpacking_gives_the_chips_back ... ok
+test pixel_buffer_packs_g1151_frames ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/i2s_bounds.rs (/target/release/deps/i2s_bounds-f84ef6ee592560cf)
+
+running 4 tests
+test extreme_sizes_saturate_and_reset_math_matches_cpp_unsigned_wrapping ... ok
+test oversized_channel_list_and_truncated_frames_are_rejected ... ok
+test short_position_array_is_rejected_without_writes ... ok
+test streaming_chunks_match_a_complete_frame ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/off_output.rs (/target/release/deps/off_output-1a5c49e01c53fff3)
+
+running 1 test
+test retries_failed_off_frames_without_spinning ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/pwm_init.rs (/target/release/deps/pwm_init-cb98bfa3f90635f2)
+
+running 4 tests
+test failed_pwm_bus_restores_only_changed_shared_timers ... ok
+test failed_timer_restore_keeps_last_known_setting_and_can_retry ... ok
+test pwm_setup_keeps_all_channels_when_they_succeed ... ok
+test pwm_setup_rolls_back_the_entire_attempt_on_each_possible_failure ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/rmt_bounds.rs (/target/release/deps/rmt_bounds-95c6ed185f5fe90d)
+
+running 3 tests
+test parallel_batch_requires_matching_counts_within_the_hardware_limit ... ok
+test rmt_code_count_includes_reset_and_end_and_detects_overflow ... ok
+test rmt_reset_gap_uses_nonzero_pulses_for_the_full_requested_duration ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/spi.rs (/target/release/deps/spi-36fd41ec273cb46a)
+
+running 2 tests
+test spi_frame_sizes_and_errors_are_bounded ... ok
+test spi_frames_match_wledpixelbus_framing ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/wire_probe.rs (/target/release/deps/wire_probe-9e1d5a0f27856ebe)
+
+running 2 tests
+test capture_match_bounds_never_read_past_the_frame ... ok
+test probe_offset_handles_short_and_long_running_frames ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/zero_width_channels.rs (/target/release/deps/zero_width_channels-8fc72775647ed728)
+
+running 1 test
+test zero_width_channels_leave_buffers_unchanged ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (/target/release/deps/pixelbus_fx-c336d3c1585815cb)
+
+running 9 tests
+test tests::blend_ends ... ok
+test tests::every_palette_loads ... ok
+test tests::wheel_primaries ... ok
+test engine::tests::usermod_effect_ids ... ok
+test engine::tests::defaults_from_data ... ok
+test engine::tests::effects_2d_are_solid_on_a_strip ... ok
+test engine::tests::scrolling_text_font_files ... ok
+test engine::tests::particle_effects_1d_need_two_leds ... ok
+test engine::tests::every_effect_runs ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/random_palette.rs (/target/release/deps/random_palette-d3916440ec427c13)
+
+running 3 tests
+test deterministic_random_and_harmonic_generators_produce_gradient_stops ... ok
+test frame_period_longer_than_transition_stays_defined ... ok
+test palette_changes_after_interval_and_morphs_toward_target ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/realtime_main.rs (/target/release/deps/realtime_main-5e2b4b60ffaf9dad)
+
+running 7 tests
+test realtime_dimmer_changes_logical_brightness_without_resetting_transition_state ... ok
+test generic_realtime_show_composes_existing_segments_without_running_effects ... ok
+test realtime_main_clears_writes_and_unfreezes_on_exit ... ok
+test realtime_main_from_off_freezes_every_segment_but_only_unfreezes_main ... ok
+test realtime_main_pixels_survive_other_segment_state_changes ... ok
+test realtime_pixels_follow_the_new_main_segment_after_deletion ... ok
+test rendering_a_realtime_packet_does_not_advance_the_transition_a_second_time ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (/target/release/deps/pixelbus_lfs-b94ab24ba525ae49)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/c_interop.rs (/target/release/deps/c_interop-bd04be64dd812942)
+
+running 6 tests
+test rename_cut_short ... ok
+test lfs20 ... ok
+test rust_writes_c_reads ... ok
+test c_writes_rust_reads ... ok
+test power_loss_anywhere ... ok
+test turns ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.54s
+
+     Running tests/lfs.rs (/target/release/deps/lfs-3c7f281139169d68)
+
+running 9 tests
+test directories ... ok
+test files_of_every_size ... ok
+test rename_in_place ... ok
+test full_disk ... ok
+test listing_overwrite_remove ... ok
+test not_a_file_system ... ok
+test upload_in_pieces ... ok
+test many_files_split_the_root ... ok
+test random_against_model ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+
+     Running unittests src/lib.rs (/target/release/deps/pixelbus_rt-2a6baabdcf91ccbf)
+
+running 17 tests
+test tests::artnet_poll_and_rgb ... ok
+test tests::artpoll_reply_matches_wled_layout ... ok
+test tests::dmx_dimmer_updates_logical_brightness_even_when_it_matches_temporary_output ... ok
+test tests::artpoll_universes_follow_wled_dmx_layout ... ok
+test tests::network_destination_resolution_keeps_each_bus_and_fallback_separate ... ok
+test tests::effects_continue_during_main_only_realtime_or_override ... ok
+test tests::esp32_uart_divider_is_20_4_fixed_point ... ok
+test tests::off_frame_is_refreshed_for_connection_and_destination_changes ... ok
+test tests::network_frame_queue_replaces_whole_frames_and_respects_budget ... ok
+test tests::ddp_rgb_frame ... ok
+test tests::realtime_dimmer_tracks_logical_brightness_independently_of_output_override ... ok
+test tests::realtime_entry_uses_current_fade_brightness_or_last_when_dark ... ok
+test tests::realtime_timeout_special_values_remain_indefinite ... ok
+test tests::rotating_bus_order_allows_every_bus_to_progress_under_queue_pressure ... ok
+test tests::serial_adalight_and_tpm2_streams ... ok
+test tests::serial_control_events_match_wled_commands ... ok
+test tests::streaming_packets_match_existing_broadcaster_across_frames ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/dmx_serial.rs (/target/release/deps/dmx_serial-ff308a7054b4c6c3)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/frame_buffer.rs (/target/release/deps/frame_buffer-156c05b0f138ee2b)
+
+running 4 tests
+test ddp_frames_update_only_addressed_pixels ... ok
+test ddp_rgbw_preserves_white_channel ... ok
+test e131_multicast_group_uses_both_universe_bytes ... ok
+test recovery_staging_rejects_truncated_or_oversized_packets ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/timing_reply.rs (/target/release/deps/timing_reply-9dd37965f761f0b8)
+
+running 1 test
+test ddp_timing_reply_is_big_endian_and_saturates ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests difftest
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests pixelbus_api
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests pixelbus_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests pixelbus_fx
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests pixelbus_lfs
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests pixelbus_rt
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

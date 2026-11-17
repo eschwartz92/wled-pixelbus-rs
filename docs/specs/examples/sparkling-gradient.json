@@ -1,0 +1,1 @@
+{"v":1,"name":"Sparkling gradient","tags":["sparkle"],"sliders":{"speed":{"label":"Drift","default":128},"intensity":{"label":"Sparkle","default":60}},"layers":[{"fx":"Gradient","params":{"speed":"@speed"}},{"fx":"Sparkle","params":{"speed":255,"intensity":"@intensity"},"palette":"segment","blend":"add","opacity":220}]}

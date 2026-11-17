@@ -1,0 +1,15 @@
+ok   presets.json is a JSON object
+     save took 79 ms (flash erase and write)
+ok   state preset saved with name, quick load, brightness, effect, colors
+ok   pmt changed
+ok   API preset stored as sent (without o, v, time, psave)
+ok   "ps":1 applies preset 1
+ok   a change clears ps
+ok   "pd" (UI sends the content) shows preset 1
+ok   cycling "1~2~"
+ok   boot preset in info
+ok   after a reboot: presets kept, boot preset applied
+ok   delete removes it
+ok   upload replaces presets.json and its presets apply
+ok   uploading the saved presets.json restores it
+ok   cleaned up

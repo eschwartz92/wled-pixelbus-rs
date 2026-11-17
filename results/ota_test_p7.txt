@@ -1,0 +1,14 @@
+PASS the update page: 200
+PASS the update listener: memory taken while the page is open, back after the UI: (60184, 45560, 60184)
+PASS bootloader update: not implemented: (501, ('Not implemented', 'This build does not support bootloader update.'))
+PASS no firmware: refused: (500, ('Update failed!', 'Wrong Magic Byte'))
+PASS WLED's firmware: not this release, refused: (500, ('Update failed!', "This firmware file is missing compatibility metadata. Enable 'Ignore firmware validation' to proceed anyway."), '1363424 bytes, 10.3 s')
+PASS a damaged node image: written, refused by its check: (500, ('Update failed!', 'Firmware image checksum failed'), '19.9 s')
+PASS after the refused uploads: still running, no restart: (54, 87)
+PASS update: taken, restarted (under 25 s): (200, ('Update successful!', 'Rebooting now...'), '1531824 bytes in 19.9 s = 75 KB/s')
+PASS revert: taken, restarted: (200, ('Reverted to previous version!', 'Rebooting now...'), '')
+PASS update: taken, restarted (under 25 s): (200, ('Update successful!', 'Rebooting now...'), '1531824 bytes in 20.2 s = 74 KB/s')
+PASS update: taken, restarted (under 25 s): (200, ('Update successful!', 'Rebooting now...'), '1531824 bytes in 20.7 s = 72 KB/s')
+PASS presets.json and cfg.json kept (files, outside the app slots)
+PASS LEDs running: 43
+ALL PASS

@@ -1,0 +1,10 @@
+PASS the panel's map: position 6 is LED 11 (serpentine row 1): [11]
+PASS state "ledmap" 0, info maps [0]: [{'id': 0}]
+PASS ledmap1.json listed with its name after a restart: [{'id': 0}, {'id': 1, 'n': 'Reverse'}]
+PASS "ledmap":1 loads it: position 6 is LED 23: ([23], 1)
+PASS "ledmap":0: the panel's map again: [11]
+PASS a map that is not there: no mapping (position 6 is LED 6), state 0: [6]
+PASS 2d-gaps.json: position 0 left out (no LED), position 1 still LED 1: ([], [1])
+PASS ledmap.json at start: a 10 x 3 matrix, its map (position 12 is LED 12): ({'w': 10, 'h': 3}, [12])
+PASS files as before, the panel's map at start: set()
+ALL PASS

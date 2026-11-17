@@ -1,0 +1,7 @@
+﻿PASS notification applied (bri, fx, sx, ix, pal, colors): (77, 9, 33, 44, 11, [1, 2, 3], [4, 5, 6], [7, 8, 9])
+PASS notification for sync group 2 ignored: (77, 9)
+PASS JSON API over UDP: 55
+PASS HTTP API over UDP: (66, 2)
+SKIP change broadcast: nothing received in 3 s (inbound UDP for Python blocked by the firewall?)
+restored
+ALL PASS

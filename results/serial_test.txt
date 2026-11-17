@@ -1,0 +1,12 @@
+PASS 'v' answers WLED and the version: [b'WLED 17.0.0-pixelbus-rs']
+PASS an Adalight frame shows on the LEDs: ['0x40ff', '0x840f7', '0x1040ef', '0x1840e7']
+PASS realtime mode while it lasts (info live, lm): (True, 'Adalight')
+PASS a wrong Adalight checksum is ignored
+PASS a TPM2 frame shows on the LEDs: ['0xff00', '0xff00', '0xff00']
+PASS a TPM2 ping answers 0xAC
+PASS 'l' answers the LEDs as a JSON array: [65280, 65280, 65280]
+PASS 'L' answers a TPM2 packet of the LEDs: (0, 90)
+PASS effects again after the realtime timeout (2.5 s): 0xff
+PASS JSON over serial is applied: 42
+PASS "v":true answers state and info: {'state': {'on': True, 'bri': 42, 'transition': 0, 'bs': 0, 'ps': -1, 'pl': -1, 'ledmap': 0, 'nl': {'on': False, 'dur': 
+ALL PASS

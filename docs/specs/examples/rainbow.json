@@ -1,0 +1,1 @@
+{"v":1,"name":"Rainbow","tags":["color"],"sliders":{"speed":{"label":"Speed","default":128},"intensity":{"label":"Size","default":128}},"layers":[{"fx":"Rainbow","params":{"speed":"@speed","intensity":"@intensity"}}]}

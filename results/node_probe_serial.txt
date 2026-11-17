@@ -1,0 +1,186 @@
+ets Jul 29 2019 12:21:46
+
+rst:0x1 (POWERON_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)
+configsip: 0, SPIWP:0xee
+clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+mode:DIO, clock div:2
+load:0x3fff0030,len:288
+load:0x40078000,len:13400
+load:0x40080400,len:2904
+entry 0x40080554
+pixelbus-node: waiting for an IP address
+wifi: connected to the access point
+pixelbus-node: 10.0.0.12/24 - send DDP to UDP port 4048
+local pattern 42 frames/s, 0 send errors | GPIO18 out 1 enable 1 out_sel 256 iomux 0x2800 pad 0 | GPIO16 out_sel 87 pad 0
+local pattern 42 frames/s, 0 send errors | GPIO18 out 1 enable 1 out_sel 256 iomux 0x2800 pad 0 | GPIO16 out_sel 87 pad 0
+window at bit 535 (chip 5): 29 of 255 bits wrong
+window at bit 864 (chip 9): 30 of 255 bits wrong
+window at bit 1810 (chip 20): 30 of 255 bits wrong
+18 frames/s, receive-to-sent 6668 us mean, 14153 us max, 0 bad packets, 0 send errors | wire windows: 6 read, 1530 bits, 3 with wrong bits (89 bits)
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+window at bit 2191 (chip 24): 1 of 254 bits wrong
+62 frames/s, receive-to-sent 6162 us mean, 11182 us max, 0 bad packets, 0 send errors | wire windows: 24 read, 6119 bits, 4 with wrong bits (90 bits)
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+window at bit 2129 (chip 23): 21 of 255 bits wrong
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+window at bit 510 (chip 5): 26 of 254 bits wrong
+61 frames/s, receive-to-sent 6301 us mean, 12552 us max, 0 bad packets, 0 send errors | wire windows: 43 read, 10960 bits, 6 with wrong bits (137 bits)
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+60 frames/s, receive-to-sent 6098 us mean, 12534 us max, 0 bad packets, 0 send errors | wire windows: 61 read, 15548 bits, 6 with wrong bits (137 bits)
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+window at bit 1473 (chip 16): 33 of 255 bits wrong
+window at bit 2388 (chip 26): 32 of 255 bits wrong
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+62 frames/s, receive-to-sent 6042 us mean, 11630 us max, 0 bad packets, 0 send errors | wire windows: 79 read, 20134 bits, 8 with wrong bits (202 bits)
+window at bit 1610 (chip 17): 26 of 254 bits wrong
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+61 frames/s, receive-to-sent 6252 us mean, 12387 us max, 0 bad packets, 0 send errors | wire windows: 98 read, 24977 bits, 9 with wrong bits (228 bits)
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+61 frames/s, receive-to-sent 6020 us mean, 10460 us max, 0 bad packets, 0 send errors | wire windows: 116 read, 29566 bits, 9 with wrong bits (228 bits)
+window at bit 1565 (chip 17): 35 of 255 bits wrong
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+window at bit 2048 (chip 22): 23 of 255 bits wrong
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+61 frames/s, receive-to-sent 6176 us mean, 12519 us max, 0 bad packets, 0 send errors | wire windows: 134 read, 34154 bits, 11 with wrong bits (286 bits)
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+window at bit 2142 (chip 23): 2 of 255 bits wrong
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+window at bit 2358 (chip 26): 22 of 254 bits wrong
+61 frames/s, receive-to-sent 6136 us mean, 11932 us max, 0 bad packets, 0 send errors | wire windows: 153 read, 38998 bits, 13 with wrong bits (310 bits)
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+window at bit 1952 (chip 21): 26 of 255 bits wrong
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+local pattern 29 frames/s, 0 send errors | GPIO18 out 1 enable 1 out_sel 256 iomux 0x2800 pad 0 | GPIO16 out_sel 87 pad 0
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+window at bit 2067 (chip 22): 25 of 255 bits wrong
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+120 frames/s, receive-to-sent 6159 us mean, 12281 us max, 0 bad packets, 0 send errors | wire windows: 189 read, 48176 bits, 15 with wrong bits (361 bits)
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+window at bit 1889 (chip 20): 32 of 254 bits wrong
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+63 frames/s, receive-to-sent 6136 us mean, 12430 us max, 0 bad packets, 0 send errors | wire windows: 207 read, 52764 bits, 16 with wrong bits (393 bits)
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+60 frames/s, receive-to-sent 6168 us mean, 12367 us max, 0 bad packets, 0 send errors | wire windows: 225 read, 57352 bits, 16 with wrong bits (393 bits)
+window at bit 1549 (chip 17): 29 of 255 bits wrong
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+window at bit 1379 (chip 15): 40 of 255 bits wrong
+58 frames/s, receive-to-sent 6131 us mean, 10448 us max, 0 bad packets, 0 send errors | wire windows: 243 read, 61940 bits, 18 with wrong bits (462 bits)
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+window at bit 2284 (chip 25): 29 of 255 bits wrong
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+window at bit 1460 (chip 16): 28 of 255 bits wrong
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+63 frames/s, receive-to-sent 6112 us mean, 12691 us max, 0 bad packets, 0 send errors | wire windows: 261 read, 66528 bits, 20 with wrong bits (519 bits)
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+60 frames/s, receive-to-sent 6083 us mean, 10288 us max, 0 bad packets, 0 send errors | wire windows: 279 read, 71118 bits, 20 with wrong bits (519 bits)
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+61 frames/s, receive-to-sent 6186 us mean, 12261 us max, 0 bad packets, 0 send errors | wire windows: 297 read, 75708 bits, 20 with wrong bits (519 bits)
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+window at bit 1922 (chip 21): 22 of 254 bits wrong
+window at bit 661 (chip 7): 16 of 254 bits wrong
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+59 frames/s, receive-to-sent 6220 us mean, 13005 us max, 0 bad packets, 0 send errors | wire windows: 315 read, 80294 bits, 22 with wrong bits (557 bits)
+window at bit 1204 (chip 13): 4 of 254 bits wrong
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+61 frames/s, receive-to-sent 6106 us mean, 12460 us max, 0 bad packets, 0 send errors | wire windows: 333 read, 84882 bits, 23 with wrong bits (561 bits)
+window at bit 1227 (chip 13): 36 of 255 bits wrong
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+60 frames/s, receive-to-sent 6156 us mean, 12777 us max, 0 bad packets, 0 send errors | wire windows: 351 read, 89471 bits, 24 with wrong bits (597 bits)
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+60 frames/s, receive-to-sent 6128 us mean, 10731 us max, 0 bad packets, 0 send errors | wire windows: 369 read, 94059 bits, 24 with wrong bits (597 bits)
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+window at bit 1157 (chip 12): 25 of 254 bits wrong
+window at bit 2264 (chip 25): 22 of 255 bits wrong
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+60 frames/s, receive-to-sent 6150 us mean, 12093 us max, 0 bad packets, 0 send errors | wire windows: 387 read, 98646 bits, 26 with wrong bits (644 bits)
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+window at bit 1239 (chip 13): 31 of 255 bits wrong
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+61 frames/s, receive-to-sent 6173 us mean, 12298 us max, 0 bad packets, 0 send errors | wire windows: 406 read, 103489 bits, 27 with wrong bits (675 bits)
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+window at bit 1564 (chip 17): 27 of 255 bits wrong
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+61 frames/s, receive-to-sent 6112 us mean, 11850 us max, 0 bad packets, 0 send errors | wire windows: 424 read, 108078 bits, 28 with wrong bits (702 bits)
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+window at bit 2009 (chip 22): 3 of 255 bits wrong
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+60 frames/s, receive-to-sent 6150 us mean, 12225 us max, 0 bad packets, 0 send errors | wire windows: 442 read, 112667 bits, 29 with wrong bits (705 bits)
+window at bit 2241 (chip 24): 28 of 255 bits wrong
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+60 frames/s, receive-to-sent 6160 us mean, 12142 us max, 0 bad packets, 0 send errors | wire windows: 460 read, 117254 bits, 30 with wrong bits (733 bits)
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+61 frames/s, receive-to-sent 6142 us mean, 12245 us max, 0 bad packets, 0 send errors | wire windows: 478 read, 121843 bits, 30 with wrong bits (733 bits)
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+60 frames/s, receive-to-sent 6058 us mean, 10722 us max, 0 bad packets, 0 send errors | wire windows: 496 read, 126430 bits, 30 with wrong bits (733 bits)
+window at bit 2047 (chip 22): 34 of 255 bits wrong
+window at bit 739 (chip 8): 38 of 255 bits wrong
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+window at bit 1256 (chip 13): 6 of 254 bits wrong
+window at bit 1864 (chip 20): 34 of 255 bits wrong
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+61 frames/s, receive-to-sent 6288 us mean, 12518 us max, 0 bad packets, 0 send errors | wire windows: 515 read, 131274 bits, 34 with wrong bits (845 bits)
+window at bit 213 (chip 2): 29 of 254 bits wrong
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+60 frames/s, receive-to-sent 6128 us mean, 10584 us max, 0 bad packets, 0 send errors | wire windows: 533 read, 135862 bits, 35 with wrong bits (874 bits)
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+window at bit 875 (chip 9): 2 of 255 bits wrong
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+61 frames/s, receive-to-sent 6170 us mean, 12446 us max, 0 bad packets, 0 send errors | wire windows: 551 read, 140451 bits, 36 with wrong bits (876 bits)
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+61 frames/s, receive-to-sent 6035 us mean, 10069 us max, 0 bad packets, 0 send errors | wire windows: 569 read, 145041 bits, 36 with wrong bits (876 bits)
+window at bit 2390 (chip 26): 11 of 255 bits wrong
+window at bit 646 (chip 7): 26 of 254 bits wrong
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+window at bit 1013 (chip 11): 29 of 255 bits wrong
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+window at bit 2249 (chip 24): 31 of 255 bits wrong
+61 frames/s, receive-to-sent 6328 us mean, 12524 us max, 0 bad packets, 0 send errors | wire windows: 588 read, 149881 bits, 40 with wrong bits (973 bits)
+window at bit 719 (chip 7): 35 of 255 bits wrong
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+window at bit 539 (chip 5): 27 of 255 bits wrong
+61 frames/s, receive-to-sent 6135 us mean, 10952 us max, 0 bad packets, 0 send errors | wire windows: 606 read, 154469 bits, 42 with wrong bits (1035 bits)
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+window at bit 1672 (chip 18): 23 of 255 bits wrong
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+60 frames/s, receive-to-sent 6149 us mean, 12521 us max, 0 bad packets, 0 send errors | wire windows: 624 read, 159057 bits, 43 with wrong bits (1058 bits)
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+window at bit 2383 (chip 26): 7 of 86 bits wrong
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+61 frames/s, receive-to-sent 5996 us mean, 10526 us max, 0 bad packets, 0 send errors | wire windows: 642 read, 163477 bits, 44 with wrong bits (1065 bits)
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+window at bit 1521 (chip 16): 37 of 255 bits wrong
+window at bit 2179 (chip 24): 29 of 255 bits wrong
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+61 frames/s, receive-to-sent 6191 us mean, 12716 us max, 0 bad packets, 0 send errors | wire windows: 661 read, 168320 bits, 46 with wrong bits (1131 bits)
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+59 frames/s, receive-to-sent 6053 us mean, 10502 us max, 0 bad packets, 0 send errors | wire windows: 678 read, 172653 bits, 46 with wrong bits (1131 bits)
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+window at bit 222 (chip 2): 14 of 255 bits wrong
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+63 frames/s, receive-to-sent 6165 us mean, 12500 us max, 0 bad packets, 0 send errors | wire windows: 697 read, 177498 bits, 47 with wrong bits (1145 bits)
+window at bit 1937 (chip 21): 33 of 255 bits wrong
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+loopback: 256 bits read back, 0 wrong (first at bit -1)
+61 frames/s, receive-to-sent 6229 us mean, 12083 us max, 0 bad packets, 0 send errors | wire windows: 716 read, 182342 bits, 48 with wrong bits (1178 bits)
+local pattern 0 frames/s, 0 send errors | GPIO18 out 1 enable 1 out_sel 256 iomux 0x2800 pad 0 | GPIO16 out_sel 87 pad 0
+local pattern 0 frames/s, 0 send errors | GPIO18 out 1 enable 1 out_sel 256 iomux 0x2800 pad 0 | GPIO16 out_sel 87 pad 0
+local pattern 0 frames/s, 0 send errors | GPIO18 out 1 enable 1 out_sel 256 iomux 0x2800 pad 0 | GPIO16 out_sel 87 pad 0
+local pattern 35 frames/s, 0 send errors | GPIO18 out 1 enable 1 out_sel 256 iomux 0x2800 pad 0 | GPIO16 out_sel 87 pad 0

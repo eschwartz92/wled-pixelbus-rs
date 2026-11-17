@@ -1,0 +1,91 @@
+﻿# serial log of a PIXELBUS_WIRE_CHECK=1 build: DDP load (30..200/s and max) then effects; every 3rd frame a 256-code window read back
+wire: 10 windows, 2545 bits, 0 with wrong bits (0 bits)
+wire: 10 windows, 2547 bits, 0 with wrong bits (0 bits)
+wire: 10 windows, 2549 bits, 0 with wrong bits (0 bits)
+wire: 10 windows, 2549 bits, 0 with wrong bits (0 bits)
+wire: 8 windows, 2039 bits, 0 with wrong bits (0 bits)
+175 frames/s rendered (E1.31 0, Art-Net 0, DDP 175 packets), 0 ignored, 0 Art-Net polls, receive-to-sent 6355 us mean / 11047 max, 0 send errors
+wire: 20 windows, 5091 bits, 0 with wrong bits (0 bits)
+wire: 20 windows, 5095 bits, 0 with wrong bits (0 bits)
+121 frames/s rendered (E1.31 0, Art-Net 0, DDP 121 packets), 0 ignored, 0 Art-Net polls, receive-to-sent 6318 us mean / 10558 max, 0 send errors
+wire: 20 windows, 5091 bits, 0 with wrong bits (0 bits)
+wire: 20 windows, 5094 bits, 0 with wrong bits (0 bits)
+wire: 20 windows, 5093 bits, 0 with wrong bits (0 bits)
+wire: 17 windows, 4328 bits, 0 with wrong bits (0 bits)
+wire: 35 windows, 8921 bits, 0 with wrong bits (0 bits)
+334 frames/s rendered (E1.31 0, Art-Net 0, DDP 334 packets), 0 ignored, 0 Art-Net polls, receive-to-sent 6366 us mean / 11538 max, 0 send errors
+wire: 39 windows, 9936 bits, 0 with wrong bits (0 bits)
+wire: 40 windows, 10192 bits, 0 with wrong bits (0 bits)
+wire: 40 windows, 10192 bits, 0 with wrong bits (0 bits)
+358 frames/s rendered (E1.31 0, Art-Net 0, DDP 358 packets), 0 ignored, 0 Art-Net polls, receive-to-sent 6373 us mean / 10768 max, 0 send errors
+wire: 39 windows, 9936 bits, 0 with wrong bits (0 bits)
+117 frames/s rendered (E1.31 0, Art-Net 0, DDP 117 packets), 0 ignored, 0 Art-Net polls, receive-to-sent 6313 us mean / 11425 max, 0 send errors
+wire: 41 windows, 10450 bits, 0 with wrong bits (0 bits)
+123 frames/s rendered (E1.31 0, Art-Net 0, DDP 123 packets), 0 ignored, 0 Art-Net polls, receive-to-sent 6338 us mean / 11820 max, 0 send errors
+wire: 33 windows, 8405 bits, 0 with wrong bits (0 bits)
+100 frames/s rendered (E1.31 0, Art-Net 0, DDP 100 packets), 0 ignored, 0 Art-Net polls, receive-to-sent 6366 us mean / 10748 max, 0 send errors
+wire: 47 windows, 11975 bits, 0 with wrong bits (0 bits)
+139 frames/s rendered (E1.31 0, Art-Net 0, DDP 139 packets), 0 ignored, 0 Art-Net polls, receive-to-sent 6399 us mean / 10645 max, 0 send errors
+wire: 47 windows, 11971 bits, 0 with wrong bits (0 bits)
+141 frames/s rendered (E1.31 0, Art-Net 0, DDP 141 packets), 0 ignored, 0 Art-Net polls, receive-to-sent 6352 us mean / 11966 max, 0 send errors
+wire: 41 windows, 10450 bits, 0 with wrong bits (0 bits)
+123 frames/s rendered (E1.31 0, Art-Net 0, DDP 123 packets), 0 ignored, 0 Art-Net polls, receive-to-sent 6380 us mean / 11344 max, 0 send errors
+wire: 48 windows, 12230 bits, 0 with wrong bits (0 bits)
+144 frames/s rendered (E1.31 0, Art-Net 0, DDP 144 packets), 0 ignored, 0 Art-Net polls, receive-to-sent 6411 us mean / 11539 max, 0 send errors
+wire: 43 windows, 10952 bits, 0 with wrong bits (0 bits)
+130 frames/s rendered (E1.31 0, Art-Net 0, DDP 130 packets), 0 ignored, 0 Art-Net polls, receive-to-sent 6397 us mean / 12116 max, 0 send errors
+wire: 33 windows, 8405 bits, 0 with wrong bits (0 bits)
+99 frames/s rendered (E1.31 0, Art-Net 0, DDP 99 packets), 0 ignored, 0 Art-Net polls, receive-to-sent 6376 us mean / 11094 max, 0 send errors
+wire: 29 windows, 7390 bits, 0 with wrong bits (0 bits)
+86 frames/s rendered (E1.31 0, Art-Net 0, DDP 86 packets), 0 ignored, 0 Art-Net polls, receive-to-sent 6404 us mean / 10981 max, 0 send errors
+wire: 34 windows, 8659 bits, 0 with wrong bits (0 bits)
+102 frames/s rendered (E1.31 0, Art-Net 0, DDP 102 packets), 0 ignored, 0 Art-Net polls, receive-to-sent 6394 us mean / 11316 max, 0 send errors
+wire: 37 windows, 9429 bits, 0 with wrong bits (0 bits)
+wire: 33 windows, 8406 bits, 0 with wrong bits (0 bits)
+211 frames/s rendered (E1.31 0, Art-Net 0, DDP 211 packets), 0 ignored, 0 Art-Net polls, receive-to-sent 6279 us mean / 10643 max, 0 send errors
+wire: 34 windows, 8662 bits, 0 with wrong bits (0 bits)
+wire: 21 windows, 5352 bits, 0 with wrong bits (0 bits)
+wire: 0 windows, 0 bits, 0 with wrong bits (0 bits)
+wire: 0 windows, 0 bits, 0 with wrong bits (0 bits)
+wire: 6 windows, 1526 bits, 0 with wrong bits (0 bits)
+effect 19 frames/s, 0 send errors
+wire: 15 windows, 3820 bits, 0 with wrong bits (0 bits)
+effect 44 frames/s, 0 send errors
+wire: 15 windows, 3825 bits, 0 with wrong bits (0 bits)
+effect 44 frames/s, 0 send errors
+wire: 14 windows, 3567 bits, 0 with wrong bits (0 bits)
+effect 44 frames/s, 0 send errors
+wire: 15 windows, 3822 bits, 0 with wrong bits (0 bits)
+effect 44 frames/s, 0 send errors
+wire: 15 windows, 3822 bits, 0 with wrong bits (0 bits)
+effect 44 frames/s, 0 send errors
+wire: 14 windows, 3566 bits, 0 with wrong bits (0 bits)
+effect 44 frames/s, 0 send errors
+wire: 15 windows, 3820 bits, 0 with wrong bits (0 bits)
+effect 44 frames/s, 0 send errors
+wire: 15 windows, 3821 bits, 0 with wrong bits (0 bits)
+effect 44 frames/s, 0 send errors
+wire: 14 windows, 3570 bits, 0 with wrong bits (0 bits)
+effect 44 frames/s, 0 send errors
+wire: 15 windows, 3820 bits, 0 with wrong bits (0 bits)
+effect 44 frames/s, 0 send errors
+wire: 15 windows, 3823 bits, 0 with wrong bits (0 bits)
+effect 44 frames/s, 0 send errors
+wire: 14 windows, 3565 bits, 0 with wrong bits (0 bits)
+effect 44 frames/s, 0 send errors
+wire: 15 windows, 3823 bits, 0 with wrong bits (0 bits)
+effect 44 frames/s, 0 send errors
+wire: 15 windows, 3824 bits, 0 with wrong bits (0 bits)
+effect 44 frames/s, 0 send errors
+wire: 14 windows, 3568 bits, 0 with wrong bits (0 bits)
+effect 44 frames/s, 0 send errors
+wire: 15 windows, 3820 bits, 0 with wrong bits (0 bits)
+effect 44 frames/s, 0 send errors
+wire: 15 windows, 3824 bits, 0 with wrong bits (0 bits)
+effect 44 frames/s, 0 send errors
+wire: 14 windows, 3568 bits, 0 with wrong bits (0 bits)
+effect 44 frames/s, 0 send errors
+wire: 15 windows, 3823 bits, 0 with wrong bits (0 bits)
+effect 44 frames/s, 0 send errors
+wire: 15 windows, 3822 bits, 0 with wrong bits (0 bits)
+effect 44 frames/s, 0 send errors

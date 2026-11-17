@@ -1,0 +1,27 @@
+﻿# tools/ddp_node_test.py 10.0.0.12 6 30 60 120 200 0, the same day, images flashed alternately (25 s settle):
+# core0 = 47f0bea (send in a critical section on the Wi-Fi core), core1 = LED output on the second core
+
+== round 1, core0 (47f0bea)
+  30/s: sent   180, answered   179 (0.6 % lost),   29.8 frames/s, round trip p50  24.3 p95 119.8 max  400.4 ms, node 4.60 ms
+  60/s: sent   360, answered   360 (0.0 % lost),   60.0 frames/s, round trip p50  30.4 p95 101.3 max  166.6 ms, node 4.75 ms
+ 120/s: sent   720, answered   702 (2.5 % lost),  117.0 frames/s, round trip p50  44.4 p95 148.0 max  391.9 ms, node 5.00 ms
+ 200/s: sent  1200, answered   910 (24.2 % lost),  151.7 frames/s, round trip p50  93.2 p95 189.5 max  370.6 ms, node 4.80 ms
+   max: sent   531, answered   531 (0.0 % lost),   88.5 frames/s, round trip p50  38.9 p95  91.1 max  313.4 ms, node 4.62 ms
+== round 1, core1
+  30/s: sent   180, answered   178 (1.1 % lost),   29.7 frames/s, round trip p50  20.5 p95 154.6 max  244.6 ms, node 4.33 ms
+  60/s: sent   360, answered   222 (38.3 % lost),   37.0 frames/s, round trip p50  32.8 p95 210.3 max  367.0 ms, node 4.37 ms
+ 120/s: sent   720, answered   717 (0.4 % lost),  119.5 frames/s, round trip p50  30.2 p95  88.1 max  366.7 ms, node 4.40 ms
+ 200/s: sent  1200, answered  1173 (2.2 % lost),  195.5 frames/s, round trip p50  41.6 p95  86.7 max  350.5 ms, node 4.46 ms
+   max: sent   839, answered   839 (0.0 % lost),  139.8 frames/s, round trip p50  24.5 p95  60.9 max  323.7 ms, node 4.39 ms
+== round 2, core0 (47f0bea)
+  30/s: sent   180, answered   180 (0.0 % lost),   30.0 frames/s, round trip p50  21.5 p95  96.7 max  333.7 ms, node 4.62 ms
+  60/s: sent   360, answered   332 (7.8 % lost),   55.3 frames/s, round trip p50  26.5 p95 119.6 max  317.0 ms, node 4.74 ms
+ 120/s: sent   720, answered   553 (23.2 % lost),   92.2 frames/s, round trip p50  69.4 p95 244.0 max  550.6 ms, node 4.94 ms
+ 200/s: sent  1200, answered   870 (27.5 % lost),  145.0 frames/s, round trip p50  91.6 p95 138.9 max  410.3 ms, node 4.78 ms
+   max: sent   573, answered   573 (0.0 % lost),   95.5 frames/s, round trip p50  38.6 p95  75.1 max  366.6 ms, node 4.70 ms
+== round 2, core1
+  30/s: sent   180, answered   180 (0.0 % lost),   30.0 frames/s, round trip p50  20.2 p95  95.5 max  232.9 ms, node 4.34 ms
+  60/s: sent   360, answered   328 (8.9 % lost),   54.7 frames/s, round trip p50  22.1 p95 118.0 max  317.3 ms, node 4.33 ms
+ 120/s: sent   720, answered   719 (0.1 % lost),  119.8 frames/s, round trip p50  34.3 p95  96.4 max  316.8 ms, node 4.40 ms
+ 200/s: sent  1200, answered  1151 (4.1 % lost),  191.8 frames/s, round trip p50  46.4 p95  95.9 max  340.3 ms, node 4.46 ms
+   max: sent   835, answered   835 (0.0 % lost),  139.2 frames/s, round trip p50  25.1 p95  57.5 max  416.0 ms, node 4.39 ms

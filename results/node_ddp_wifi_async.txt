@@ -1,0 +1,7 @@
+  30/s: sent   180, answered   180 (0.0 % lost),   30.0 frames/s, round trip p50  15.5 p95 101.7 max  210.6 ms, node 4.64 ms
+  60/s: sent   360, answered   360 (0.0 % lost),   60.0 frames/s, round trip p50  14.0 p95  44.0 max  333.7 ms, node 4.73 ms
+ 120/s: sent   720, answered   582 (19.2 % lost),   97.0 frames/s, round trip p50  23.1 p95  64.5 max  325.1 ms, node 5.93 ms
+ 200/s: sent  1200, answered   783 (34.8 % lost),  130.5 frames/s, round trip p50  67.1 p95  91.6 max  375.6 ms, node 6.63 ms
+ 250/s: sent  1500, answered   756 (49.6 % lost),  126.0 frames/s, round trip p50  73.1 p95 175.3 max  372.3 ms, node 6.44 ms
+ 300/s: sent  1800, answered   736 (59.1 % lost),  122.7 frames/s, round trip p50  73.5 p95 123.2 max  370.5 ms, node 6.55 ms
+   max: sent   607, answered   598 (1.5 % lost),   99.7 frames/s, round trip p50  29.8 p95  77.9 max  350.4 ms, node 6.22 ms

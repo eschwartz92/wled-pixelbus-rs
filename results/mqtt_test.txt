@@ -1,0 +1,19 @@
+# tools/mqtt_test.py on the GL-C-619WL, 2026-11-02 (the broker: the script itself)
+PASS CONNECT: MQTT 3.1.1, clean session, keep-alive 60: {'proto': b'MQTT', 'flags': 38, 'keep': 60, 'cid': 'WLED-59c854', 'will_topic': b'wled/59c854/status', 'will': b'offline'}
+PASS client id WLED-59c854: WLED-59c854
+PASS will wled/59c854/status offline, retained: {'proto': b'MQTT', 'flags': 38, 'keep': 60, 'cid': 'WLED-59c854', 'will_topic': b'wled/59c854/status', 'will': b'offline'}
+PASS SUBSCRIBE: device and group topics with /col and /api: ['wled/59c854', 'wled/59c854/col', 'wled/59c854/api', 'wled/all', 'wled/all/col', 'wled/all/api']
+PASS status online, retained: ('wled/59c854/status', b'online', True)
+PASS g, c, v published: (('wled/59c854/g', b'100', False), ('wled/59c854/c', b'#0000FF', False), b'<?xml version="1.0" ?><vs><ac>100</ac><c')
+PASS 128 on the device topic: brightness 128: 128
+PASS 0: off: False
+PASS ON: on at the last brightness: (True, 128)
+PASS T: toggled (off): False
+PASS #FF0000 on /col: the primary color: [255, 0, 0]
+PASS JSON on /api: 77
+PASS HTTP API on /api (A=33): 33
+PASS a brightness on the group topic: 50
+PASS a change over HTTP published (g 99): ('wled/59c854/g', b'99', False)
+PASS MQTT off: the node disconnects
+PASS MQTT settings as before: {'en': False, 'broker': '', 'port': 1883, 'user': '', 'pskl': 0, 'cid': 'WLED-59c854', 'rtn': False, 'topics': {'device': 'wled/59c854', 'group': 'wled/all'}}
+ALL PASS

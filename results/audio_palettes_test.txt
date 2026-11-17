@@ -1,0 +1,12 @@
+PASS on: "umpalcount" 3, "palcount" 3 more: (3, 75, 72)
+PASS "umpalnames": ['AudioReactive: Ratio', 'AudioReactive: Hue', 'AudioReactive: Spectrum']
+PASS /json/palx: 255, 254, 253 after the fixed palettes: [70, 71, 255, 254, 253]
+PASS a segment takes "pal":255: 255
+PASS Ratio in a quiet room: dark (the GEQ's bands at 0): 0
+PASS with a 1 kHz tone: the palettes follow the GEQ (/json/palx): (['255', '254', '253'], [[0, 0, 0, 0], [16, 6, 0, 0]], [[0, 0, 0, 0], [16, 6, 0, 0]])
+PASS off: "umpalcount" 0, no "umpalnames": (0, None, 72)
+PASS /json/palx: no 255
+PASS the segment keeps 255 and draws palette 0 (lit): (255, 30)
+PASS a new "pal":254 is 0 (setPalette()): 0
+PASS the usermod's settings as before: {'enabled': True, 'add-palettes': False, 'digitalmic': {'type': 5, 'pin': [32, 15, -1, -1]}, 'config': {'squelch': 4, 'gain': 60, 'AGC': 2}, 'frequency': {'scale': 3}, 'dynamics': {'limiter': True, 'rise': 80, 'fall': 1400}, 'sync': {'port': 11988, 'mode': 0}}
+ALL PASS

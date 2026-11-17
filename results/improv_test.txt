@@ -1,0 +1,12 @@
+PASS Request_State: provisioned, then the URL: [(1, b'\x04', 1423), (4, b'\x02\x11\x10http://10.0.0.12', 1453)]
+PASS Request_Info: WLED, version/VID, esp32, the name: [(3, ['WLED', '17.0.0-pixelbus-rs/2607201', 'esp32', 'pixelbus-node'])]
+PASS a wrong checksum: error 1: [(2, b'\x01', 1564)]
+PASS the error cleared before the next answer: error 0, then provisioned: [(2, b'\x00', 1576), (1, b'\x04', 1588), (4, b'\x02\x11\x10http://10.0.0.12', 1618)]
+PASS an unknown RPC: error 2: [(2, b'\x02', 1630)]
+PASS Request_Scan: the networks (this one among them, secured), then the end: (10, [['-52', 'YES']])
+PASS the node stayed connected through the scan
+PASS Command_Wifi, a network that is not there: provisioning, then unable to connect (3) or the built-in network's URL: [(1, b'\x03'), (1, b'\x04'), (4, (1, ['http://10.0.0.12']))]
+PASS its SSID saved
+PASS Command_Wifi, this network: provisioning, provisioned, the URL; no restart: ([(1, b'\x03'), (1, b'\x04'), (4, (1, ['http://10.0.0.12']))], 38, 41)
+Wi-Fi settings back: True
+ALL PASS

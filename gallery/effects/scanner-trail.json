@@ -1,0 +1,1 @@
+{"v":1,"name":"Scanner with trail","tags":["motion"],"sliders":{"speed":{"label":"Speed","default":128},"intensity":{"label":"Dots","default":128}},"colors":[[255,0,0],[0,0,0]],"layers":[{"fx":"Scanner","params":{"speed":"@speed","intensity":"@intensity"}}],"mods":{"trail":120}}

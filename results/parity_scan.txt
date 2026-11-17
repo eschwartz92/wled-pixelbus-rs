@@ -1,0 +1,12 @@
+category   ids     Done  Partial  Missing      N-A        ?  untracked  gone
+json       161      148        0        2       11        0          0     0
+win         68       66        0        0        2        0          0     0
+form       182      151        3       28        0        0          0     0
+sjs        179      140       19       20        0        0          0     0
+cfg        194      156       13       25        0        0          0     0
+route       28       27        0        1        0        0          0     0
+fx         216      216        0        0        0        0          0     0
+type        48       32        0        2       14        0          0     0
+um          72       12        1       58        1        0          0     0
+all       1148      948       36      136       28        0
+COVERED: every WLED identifier is tracked and classified

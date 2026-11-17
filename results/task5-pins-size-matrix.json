@@ -1,0 +1,84 @@
+{
+  "generated_utc": "2026-11-11T00:15:26.4226368Z",
+  "revision": "82e608de302f61fb97201a4c680327e2f5403743",
+  "tracked_changes": true,
+  "app_slot_bytes": 1572864,
+  "variants": [
+    {
+      "name": "wifi-default",
+      "features": [],
+      "test_hooks": false,
+      "ok": true,
+      "image_bytes": 1543472,
+      "slot_free_bytes": 29392,
+      "target_bytes": 1548000,
+      "main_stack_bytes": 12544,
+      "error": null
+    },
+    {
+      "name": "wifi-test-hooks",
+      "features": [],
+      "test_hooks": true,
+      "ok": true,
+      "image_bytes": 1553824,
+      "slot_free_bytes": 19040,
+      "target_bytes": 1568000,
+      "main_stack_bytes": 12496,
+      "error": null
+    },
+    {
+      "name": "wifi-dmx-output",
+      "features": [
+        "dmx-output"
+      ],
+      "test_hooks": false,
+      "ok": true,
+      "image_bytes": 1558912,
+      "slot_free_bytes": 13952,
+      "target_bytes": 1572864,
+      "main_stack_bytes": 13976,
+      "error": null
+    },
+    {
+      "name": "wifi-dmx-input",
+      "features": [
+        "dmx-input"
+      ],
+      "test_hooks": false,
+      "ok": true,
+      "image_bytes": 1551344,
+      "slot_free_bytes": 21520,
+      "target_bytes": 1572864,
+      "main_stack_bytes": 14128,
+      "error": null
+    },
+    {
+      "name": "wifi-dmx",
+      "features": [
+        "dmx-output",
+        "dmx-input"
+      ],
+      "test_hooks": false,
+      "ok": true,
+      "image_bytes": 1564304,
+      "slot_free_bytes": 8560,
+      "target_bytes": 1572864,
+      "main_stack_bytes": 12696,
+      "error": null
+    },
+    {
+      "name": "wifi-dmx-test-hooks",
+      "features": [
+        "dmx-output",
+        "dmx-input"
+      ],
+      "test_hooks": true,
+      "ok": false,
+      "image_bytes": 1574784,
+      "slot_free_bytes": -1920,
+      "target_bytes": 1572864,
+      "main_stack_bytes": 12648,
+      "error": "wifi-dmx-test-hooks exceeds the OTA slot"
+    }
+  ]
+}

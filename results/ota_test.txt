@@ -1,0 +1,13 @@
+PASS the update page: 200
+PASS the update listener: memory taken while the page is open, back after the UI: (60392, 45576, 60392)
+PASS bootloader update without a file: refused: (500, ('Bootloader update failed!', 'Internal server fault'))
+PASS no firmware: refused: (500, ('Update failed!', 'Wrong Magic Byte'))
+PASS a damaged node image: written, refused by its check: (500, ('Update failed!', 'Firmware image checksum failed'), '21.0 s')
+PASS after the refused uploads: still running, no restart: (21, 45)
+PASS update: taken, restarted (under 25 s): (200, ('Update successful!', 'Rebooting now...'), '1554704 bytes in 21.2 s = 71 KB/s')
+PASS revert: taken, restarted: (200, ('Reverted to previous version!', 'Rebooting now...'), '')
+PASS update: taken, restarted (under 25 s): (200, ('Update successful!', 'Rebooting now...'), '1554704 bytes in 21.2 s = 72 KB/s')
+PASS update: taken, restarted (under 25 s): (200, ('Update successful!', 'Rebooting now...'), '1554704 bytes in 21.1 s = 72 KB/s')
+PASS presets.json and cfg.json kept (files, outside the app slots)
+PASS LEDs running: 43
+ALL PASS

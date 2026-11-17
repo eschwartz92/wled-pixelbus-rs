@@ -1,0 +1,33 @@
+PASS OPTIONS: 200 with Access-Control-Max-Age 7200: HTTP/1.1 200 OK
+Access-Control-Allow-Origin: *
+Access-Control-Allow-Methods: *
+Access-Control-Allow-Headers: *
+Access-Control-Max-Age: 7200
+Content-Length: 0
+Connection: close
+PASS OPTIONS: Allow-Origin, -Methods, -Headers all *: HTTP/1.1 200 OK
+Access-Control-Allow-Origin: *
+Access-Control-Allow-Methods: *
+Access-Control-Allow-Headers: *
+Access-Control-Max-Age: 7200
+Content-Length: 0
+Connection: close
+PASS an ordinary answer has the default CORS headers too: HTTP/1.1 200 OK
+Content-Type: application/json
+Content-Length: 1614
+Cache-Control: no-store
+Access-Control-Allow-Origin: *
+Access-Control-Allow-Methods: *
+Access-Control-Allow-Headers: *
+Connection: close
+PASS /settings/dmx: the menu, as WLED without WLED_ENABLE_DMX
+PASS /updatebootloader, no upload: refused (Internal server fault): ('HTTP/1.1 500 Internal Server Error', b'tory.back()}function RS(){window.location="../settings"}function RP(){top.location.href="../"}</script> <style> @import url("style.css"); </style> </head> <body> <h2>Bootloader update failed!</h2>Internal server fault<br><br><button type="button" class="bt" o
+PASS /updatebootloader, an empty file: refused (No bootloader data received): ('HTTP/1.1 500 Internal Server Error', b'ack()}function RS(){window.location="../settings"}function RP(){top.location.href="../"}</script> <style> @import url("style.css"); </style> </head> <body> <h2>Bootloader update failed!</h2>No bootloader data received<br><br><button type="button" class="bt" o
+PASS /updatebootloader, not a bootloader: refused (Invalid header): ('HTTP/1.1 500 Internal Server Error', b'dow.history.back()}function RS(){window.location="../settings"}function RP(){top.location.href="../"}</script> <style> @import url("style.css"); </style> </head> <body> <h2>Bootloader update failed!</h2>Invalid header<br><br><button type="button" class="bt" o
+PASS /updatebootloader, another chip's image: refused (Chip ID mismatch): ('HTTP/1.1 500 Internal Server Error', b'w.history.back()}function RS(){window.location="../settings"}function RP(){top.location.href="../"}</script> <style> @import url("style.css"); </style> </head> <body> <h2>Bootloader update failed!</h2>Chip ID mismatch<br><br><button type="button" class="bt" o
+PASS /updatebootloader, cut short: refused (Too small): ('HTTP/1.1 500 Internal Server Error', b'){window.history.back()}function RS(){window.location="../settings"}function RP(){top.location.href="../"}</script> <style> @import url("style.css"); </style> </head> <body> <h2>Bootloader update failed!</h2>Too small<br><br><button type="button" class="bt" o
+PASS /updatebootloader, past the partition table: refused (Too large): ('HTTP/1.1 500 Internal Server Error', b'}function RP(){top.location.href="../"}</script> <style> @import url("style.css"); </style> </head> <body> <h2>Bootloader update failed!</h2>Too large for the bootloader\'s room (it would overwrite the partition table)<br><br><button type="button" class="bt" 
+PASS /updatebootloader, over the buffer: refused (too large): ('HTTP/1.1 500 Internal Server Error', b'ation="../settings"}function RP(){top.location.href="../"}</script> <style> @import url("style.css"); </style> </head> <body> <h2>Bootloader update failed!</h2>Bootloader file too large: 40000 bytes (max: 32768 bytes)<br><br><button type="button" class="bt" o
+PASS nothing written: the bootloader's SHA-256 as before: a824ffa2d4aea9f150fec9b5712375266cb24dd05f1f54f5e8efafd21b09e33c
+PASS the state put back: (9, 64)
+ALL PASS

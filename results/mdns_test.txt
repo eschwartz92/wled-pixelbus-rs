@@ -1,0 +1,11 @@
+# tools/mdns_test.py on the GL-C-619WL, 2026-11-02
+PASS pbtest.local A: the node's address (unicast answer to a one-shot query): [('pbtest.local', 1, b'\n\x00\x00\x0c', 54)]
+PASS the answer keeps the query's id
+PASS _wled._tcp PTR: pbtest._wled._tcp.local: pbtest._wled._tcp.local
+PASS SRV: port 80 on pbtest.local: [('pbtest._wled._tcp.local', 33, b'\x00\x00\x00\x00\x00P\x06pbtest\x05local\x00', 122)]
+PASS TXT: mac=20500d59c854: [('pbtest._wled._tcp.local', 16, b'\x10mac=20500d59c854', 177)]
+PASS _http._tcp PTR: pbtest._http._tcp.local: [('_http._tcp.local', 12, b'\x06pbtest\x05_http\x04_tcp\x05local\x00', 62), ('pbtest._http._tcp.local', 33, b'\x00\x00\x00\x00\x00P\x06pbtest\x05local\x00', 122), ('pbtest._http._tcp.local', 16, b'\x00', 177), ('pbtest.local', 1, b'\n\x00\x00\x0c', 202)]
+PASS another name: no answer
+PASS Windows resolves pbtest.local: 10.0.0.12
+PASS mDNS name as before
+ALL PASS

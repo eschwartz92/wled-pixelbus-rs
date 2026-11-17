@@ -1,0 +1,26 @@
+PASS the Security page and its script: (200, 'function GetV(){var d=document;d.Sf.PIN.value="";d.Sf.NO.checked=0;d.Sf.OW.checked=0;d.Sf.AO.checked=0;d.Sf.SU.checked=1')
+PASS /cfg.json: the configuration, no passwords: 200
+PASS PIN set: Security settings saved.
+PASS still unlocked after setting it
+PASS /settings/lock: locked: Settings locked
+PASS locked: a settings page answers with the PIN page (401): 401
+PASS locked: its script says PIN incorrect (401): (401, "alert('PIN incorrect.');")
+PASS locked: /json/cfg refused (401, error 1): (401, '{"error":1}')
+PASS locked: /update answers with the PIN page
+PASS locked: /upload refused (401)
+PASS locked: the menu stays open
+PASS a wrong PIN: rejected: (401, 'PIN rejected')
+PASS the right PIN within 3 s of a wrong one: refused: (401, 'Access Denied')
+PASS the right PIN after the cooldown: the LED page: 200
+PASS "pin" in a JSON request unlocks
+PASS OTA lock on: Security settings saved.
+PASS locked OTA: /update refused: 401
+PASS locked OTA with lock Wi-Fi: the Wi-Fi page refused: 401
+PASS unlocking with a wrong password: still locked
+PASS unlocked with the password: {'lock': False, 'lock-wifi': False, 'pskl': 7, 'aota': False, 'same-subnet': True}
+PASS PIN removed
+PASS cfg.json uploaded: restored, restart: (200, 'Config restore ok.\nRebooting...')
+PASS factory reset: all settings erased, restart into the defaults, no presets: (200, 'All Settings erased.', True)
+configuration back: 200 True
+restored
+ALL PASS

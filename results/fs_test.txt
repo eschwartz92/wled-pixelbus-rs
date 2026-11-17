@@ -1,0 +1,25 @@
+PASS list: the configuration and presets, never wsec.json: ['bkp.cfg.json', 'cfg.json', 'other.json', 'presets.json']
+PASS upload a small file: (200, 'File Uploaded!')
+PASS served from the file system (not-found handler), JSON type: (200, 'application/json', b'{"hello":"node"}')
+PASS upload 100 KB (no leading slash): (200, 'File Uploaded!', '3.5 s, 29 KB/s')
+PASS read back byte for byte: (200, 100000)
+PASS /edit?func=edit: (200, 100000)
+PASS /edit?func=download: an attachment: attachment; filename="pbtest-big.bin"
+PASS ?download: an attachment: attachment; filename="pbtest-small.json"
+PASS listed with their sizes: {'pbtest-big.bin': 100000, 'pbtest-small.json': 16}
+PASS /json/info: the use grew: (16, {'u': 118, 't': 983, 'pmt': 3668052221})
+PASS .gz served for its name, with the encoding: (200, 'gzip', 'text/css')
+PASS skin.css from the file system: (200, b'body{background:#123}')
+PASS skin.css deleted: empty again: (200, 0)
+PASS index.htm from the file system before the built-in page: b'<html><body>pbtest index</body></html>'
+PASS index.htm deleted: the built-in page again: gzip
+PASS wsec.json: refused by /edit, not served
+PASS /edit: a missing file, no path
+PASS /edit?func=delete: (200, b'File deleted')
+PASS a deleted file: the 404 page
+PASS /edit: the editor page
+PASS larger than the free space: refused, nothing left of it: (500, 'Upload failed: the file system is full', 865)
+PASS the file system still works
+PASS after a restart: the files still there
+PASS cleaned up: the files as before: set()
+ALL PASS

@@ -1,0 +1,13 @@
+ok   /json has state, info, effects, palettes
+     WLED-Gledopto 17.0.0-devV5 on esp32, 30 LEDs, ip 10.0.0.12, rssi -65, 242 fps
+ok   effects list
+ok   palette list
+ok   off
+ok   on + bri 40 (verbose answer)
+ok   Solid blue
+ok   Colorloop, palette Rainbow
+ok   fx "~" -> Rainbow
+ok   bri "~-10"
+ok   bad JSON -> 400
+ok   restored
+14 requests: median 78.1 ms, max 126.9 ms

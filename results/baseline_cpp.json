@@ -1,0 +1,119 @@
+{
+ "what": "C++ WLED baseline for tools/bench_compare.py: the fork's GL-C-619WL_pixelbus build (WLED 17.0.0-devV5, firmware.bin 1,363,424 bytes, built 2026-10-22) on the GL-C-619WL with 30 G1151 LEDs, Wi-Fi given with Improv, the same cfg.json; measured 2026-11-16 with tools/fw_bench.py and tools/cpp_serial_perf.py. Measure again only when the WLED build changes.",
+ "date": "2026-11-16",
+ "image_bytes": 1363424,
+ "frames": {
+  "Solid": {
+   "fps": 43,
+   "effects_us": 211,
+   "fx": 94,
+   "cmp": 117,
+   "paint_us": 402,
+   "send_us": 382,
+   "output_us": 784,
+   "cpu_us": 995,
+   "max_us": 1878
+  },
+  "Rainbow": {
+   "fps": 43,
+   "effects_us": 245,
+   "fx": 131,
+   "cmp": 114,
+   "paint_us": 404,
+   "send_us": 332,
+   "output_us": 736,
+   "cpu_us": 981,
+   "max_us": 1930
+  },
+  "Fire 2012": {
+   "fps": 43,
+   "effects_us": 305,
+   "fx": 183,
+   "cmp": 122,
+   "paint_us": 306,
+   "send_us": 348,
+   "output_us": 654,
+   "cpu_us": 959,
+   "max_us": 1498
+  },
+  "Pacifica": {
+   "fps": 43,
+   "effects_us": 959,
+   "fx": 823,
+   "cmp": 136,
+   "paint_us": 402,
+   "send_us": 345,
+   "output_us": 747,
+   "cpu_us": 1706,
+   "max_us": 2717
+  },
+  "Aurora": {
+   "fps": 43,
+   "effects_us": 351,
+   "fx": 239,
+   "cmp": 112,
+   "paint_us": 397,
+   "send_us": 406,
+   "output_us": 803,
+   "cpu_us": 1154,
+   "max_us": 2101
+  },
+  "Fade": {
+   "fps": 43,
+   "effects_us": 226,
+   "fx": 109,
+   "cmp": 117,
+   "paint_us": 394,
+   "send_us": 360,
+   "output_us": 754,
+   "cpu_us": 980,
+   "max_us": 1611
+  }
+ },
+ "net": {
+  "name": "cpp",
+  "boot_to_http_s": 14.66,
+  "version": "17.0.0-devV5",
+  "leds": 30,
+  "idle_heap": [
+   98664,
+   98636,
+   98636,
+   98628,
+   98636
+  ],
+  "get_state": {
+   "median_ms": 31.8,
+   "p95_ms": 48.6,
+   "fails": 0,
+   "n": 50
+  },
+  "get_info": {
+   "median_ms": 44.3,
+   "p95_ms": 71.5,
+   "fails": 0,
+   "n": 50
+  },
+  "post_state": {
+   "median_ms": 35.6,
+   "p95_ms": 54.1,
+   "fails": 0,
+   "n": 30
+  },
+  "parallel_4x25": {
+   "ok": 88,
+   "fail": 12,
+   "seconds": 3.14
+  },
+  "websocket_clients": 12,
+  "heap_low_under_load": 85488,
+  "heap_after": 97916
+ },
+ "static": {
+  "iram_text": 69527,
+  "dram_data": 22560,
+  "dram_bss": 65032,
+  "flash_text": 1077880,
+  "flash_rodata": 191896
+ }
+}

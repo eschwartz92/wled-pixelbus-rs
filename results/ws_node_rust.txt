@@ -1,0 +1,13 @@
+﻿PASS handshake (101, accept key): HTTP/1.1 101 Switching Protocols
+PASS state and info on connect: (['state', 'info'], 1)
+PASS heartbeat: p -> pong
+PASS {"v":true} -> state: ['state', 'info']
+PASS a change over the socket comes back as the new state: 77
+PASS no change -> {"success":true}: {'success': True}
+PASS an HTTP change is broadcast: 33
+PASS live view: 'L' frames: (37, b'L\x02\x06\x05', 94)
+PASS live view off: 0
+PASS ping answered with its payload: (10, b'hi!')
+PASS close echoed: (8, b'\x03\xe8')
+restored
+ALL PASS

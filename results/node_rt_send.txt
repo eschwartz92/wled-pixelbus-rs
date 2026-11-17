@@ -1,0 +1,3 @@
+e131: sent 400 packets in 10 s (40/s)
+artnet: sent 400 packets in 10 s (40/s)
+ddp: sent 400 packets in 10 s (40/s)

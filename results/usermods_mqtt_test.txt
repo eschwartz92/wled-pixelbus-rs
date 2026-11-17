@@ -1,0 +1,15 @@
+PASS smartnest: CONNECT without a will: {'flags': 2, 'cid': 'WLED-59c854'}
+PASS "WLED-59c854/#" subscribed: ['wled/59c854', 'wled/59c854/col', 'wled/59c854/api', 'wled/all', 'wled/all/col', 'wled/all/api', 'WLED-59c854/#']
+PASS report/online, firmware, ip, network, signal, retained: {'online': ('true', True), 'firmware': ('17.0.0-pixelbus-rs', True), 'ip': ('10.0.0.12', True), 'network': ('<network>', True), 'signal': ('-60', True)}
+PASS no status online, no g/c/v (USERMOD_SMARTNEST): ['WLED-59c854/report/online', 'WLED-59c854/report/firmware', 'WLED-59c854/report/ip', 'WLED-59c854/report/network', 'WLED-59c854/report/signal']
+PASS percentage 50: brightness 127: 127
+PASS color rgb(255,128,0): the main segment's color, reported: ([255, 128, 0, 0], ('WLED-59c854/report/color', b'rgb(255,128,0)', True))
+PASS powerState OFF: off, reported: False
+PASS powerState ON: on at 127 again: (True, 127)
+PASS wled/59c854/mcutemp published: ('wled/59c854/mcutemp', b'40.000000', False)
+PASS info u and sensor: the temperature: (40.0, [40, ' °C'], {'Internal Temperature': [40, '°C']})
+INFO the chip reads 40.0 °C
+PASS above the threshold: preset 9: (9, 40)
+PASS below it again: the state before (the temporary preset): (-1, 90, [0, 255, 0, 0])
+PASS presets.json as before
+ALL PASS

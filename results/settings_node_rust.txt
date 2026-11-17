@@ -1,0 +1,21 @@
+PASS GET /settings: (200, 1827)
+PASS GET /style.css: (200, 2511)
+PASS GET /settings/style.css: (200, 2511)
+PASS GET /common.js: (200, 7948)
+PASS GET /settings/common.js: (200, 7948)
+PASS UI: page and script: (200, 'function GetV(){var d=document;d.Sf.DS.value="pixelbus-node"')
+PASS UI: s.js sets only fields the page has: []
+PASS UI: s.js hides only sections and calls only functions the page has: ([], [])
+PASS Sync: page and script: (200, 'function GetV(){var d=document;d.Sf.UP.value=21324;d.Sf.U2.v')
+PASS Sync: s.js sets only fields the page has: []
+PASS Sync: s.js hides only sections and calls only functions the page has: ([], [])
+PASS Time: page and script: (200, 'function GetV(){var d=document;d.Sf.NT.checked=1;d.Sf.NS.val')
+PASS Time: s.js sets only fields the page has: []
+PASS Time: s.js hides only sections and calls only functions the page has: ([], [])
+PASS UI form: name taken, saved message: (200, 'Settings Test')
+PASS Sync form: repeats, receive brightness, send groups, realtime timeout: (3, False, 5, 40)
+PASS Time form: timezone, offset, 12 hours (NTP kept): (4, 60, True, True)
+PASS the info's time in 12 hours: 2026-10-26, 08:39:30 PM
+PASS a page the node does not have: message: (501, '2>Not available</h2>pixelbus-node has no Security settings yet.<br><br><form action=/settings><button class="bt" type=submit>Back</button></form></body> </html>')
+restored
+ALL PASS

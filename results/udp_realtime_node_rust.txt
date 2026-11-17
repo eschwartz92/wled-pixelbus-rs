@@ -1,0 +1,11 @@
+﻿PASS DRGB enters realtime (UDP): (True, 'UDP', '10.0.0.134')
+PASS its 2 s timeout ends it: (False, '', '')
+PASS DRGB with 30 s: (True, 'UDP', '10.0.0.134')
+PASS timeout 0 leaves realtime at once: (False, '', '')
+PASS WARLS enters realtime: (True, 'UDP', '10.0.0.134')
+PASS DNRGB enters realtime: (True, 'UDP', '10.0.0.134')
+PASS TPM2.NET enters realtime (tpm2.net): (True, 'tpm2.net', '10.0.0.134')
+PASS TPM2.NET poll answered 0xAC: (b'\xac', ('10.0.0.12', 21324))
+PASS effects again afterwards: (False, '')
+PASS still up, fps: 43
+ALL PASS

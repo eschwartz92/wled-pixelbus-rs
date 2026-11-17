@@ -1,0 +1,51 @@
+{
+    "revision":  "33b0c3bf1310ab24edcf4f063041181d0a2da8ac",
+    "app_slot_bytes":  1572864,
+    "min_main_stack_bytes":  12288,
+    "variants":  [
+                     {
+                         "name":  "pir",
+                         "features":  [
+                                          "um-pir-sensor-switch"
+                                      ],
+                         "test_hooks":  false,
+                         "image_bytes":  1556144,
+                         "main_stack_bytes":  12480,
+                         "slot_free_bytes":  16720,
+                         "ok":  true
+                     },
+                     {
+                         "name":  "pir-test-hooks",
+                         "features":  [
+                                          "um-pir-sensor-switch"
+                                      ],
+                         "test_hooks":  true,
+                         "image_bytes":  1567104,
+                         "main_stack_bytes":  12384,
+                         "slot_free_bytes":  5760,
+                         "ok":  true
+                     },
+                     {
+                         "name":  "pir-3",
+                         "features":  [
+                                          "um-pir-sensor-switch-3"
+                                      ],
+                         "test_hooks":  false,
+                         "image_bytes":  1556352,
+                         "main_stack_bytes":  12480,
+                         "slot_free_bytes":  16512,
+                         "ok":  true
+                     },
+                     {
+                         "name":  "pir-3-test-hooks",
+                         "features":  [
+                                          "um-pir-sensor-switch-3"
+                                      ],
+                         "test_hooks":  true,
+                         "image_bytes":  1567312,
+                         "main_stack_bytes":  12384,
+                         "slot_free_bytes":  5552,
+                         "ok":  true
+                     }
+                 ]
+}

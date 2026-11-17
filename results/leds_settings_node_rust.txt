@@ -1,0 +1,11 @@
+PASS LED page and its script: (200, 200, 2570)
+PASS 2D page and its script: (200, 200, 276)
+PASS running: 30 LEDs as a 6 x 5 matrix: {'count': 30, 'pwr': 0, 'fps': 43, 'maxpwr': 0, 'maxseg': 64, 'bootps': 0, 'matrix': {'w': 6, 'h': 5}, 'seglc': [7], 'lc': 7, 'rgbw': True, 'wv': 2, 'cct': 1}
+PASS 2D form: a strip after the restart: {'count': 30, 'pwr': 0, 'fps': 0, 'maxpwr': 0, 'maxseg': 64, 'bootps': 0, 'seglc': [7], 'lc': 7, 'rgbw': True, 'wv': 2, 'cct': 1}
+PASS 2D form: the 6 x 5 matrix again: {'count': 30, 'pwr': 0, 'fps': 0, 'maxpwr': 0, 'maxseg': 64, 'bootps': 0, 'matrix': {'w': 6, 'h': 5}, 'seglc': [7], 'lc': 7, 'rgbw': True, 'wv': 2, 'cct': 1}
+PASS LED form: 20 LEDs after the restart: {'count': 20, 'pwr': 0, 'fps': 0, 'maxpwr': 0, 'maxseg': 64, 'bootps': 0, 'matrix': {'w': 6, 'h': 5}, 'seglc': [7], 'lc': 7, 'rgbw': True, 'wv': 2, 'cct': 1}
+PASS LED form: 30 again: {'count': 30, 'pwr': 0, 'fps': 43, 'maxpwr': 0, 'maxseg': 64, 'bootps': 0, 'matrix': {'w': 6, 'h': 5}, 'seglc': [7], 'lc': 7, 'rgbw': True, 'wv': 2, 'cct': 1}
+PASS GPIO7 refused at start: the board's setup (GPIO16, 30 LEDs): (30, [16])
+PASS still up, fps: 43
+restored
+ALL PASS

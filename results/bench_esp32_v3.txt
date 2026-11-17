@@ -1,0 +1,9 @@
+pixelbus bench: 200 frames per case, cycles at 240 MHz (min / mean), bri 160, ABL 850 mA
+G1151 x30, 16-bit gamma path (this strip)    rust   45969 /   46416  c++   51091 /   51564  rust/c++  90%  193.4 vs 214.9 us  frames equal: true
+G1151 x30, setPixelColor                     rust   41083 /   41569  c++   46203 /   46602  rust/c++  89%  173.2 vs 194.2 us  frames equal: true
+WS2812 x30                                   rust    8960 /    9121  c++    8689 /    8779  rust/c++ 103%   38.0 vs  36.6 us  frames equal: true
+G1151 x300, 16-bit gamma path                rust 1045586 / 1046097  c++  916846 /  917360  rust/c++ 114%  4358.7 vs 3822.3 us  frames equal: true
+WS2812 x300                                  rust  103993 /  104155  c++   96996 /   97105  rust/c++ 107%  434.0 vs 404.6 us  frames equal: true
+SK6812 RGBW x300, auto white                 rust  125087 /  125223  c++  121545 /  121671  rust/c++ 102%  521.8 vs 507.0 us  frames equal: true
+WS2805 RGBCCT x300                           rust  182054 /  182899  c++  169958 /  170424  rust/c++ 107%  762.1 vs 710.1 us  frames equal: true
+done

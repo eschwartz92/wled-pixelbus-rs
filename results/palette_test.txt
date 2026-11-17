@@ -1,0 +1,11 @@
+PASS no custom palettes: palcount 72, cpalcount 0, cpalmax 129: (72, 0, 129)
+PASS palette0.json uploaded: palcount 73, cpalcount 1, /json/palx ID 200 red: (73, 1, [[0, 255, 0, 0], [16, 255, 0, 0]])
+PASS "pal":200: every LED red: ({(True, False, False)}, 200)
+PASS "pal":199 (none): palette 0: 0
+PASS palette2.json with palette1.json missing: cpalcount 3 (a gray one keeps ID 199): 3
+PASS "pal":198: every LED green: ({(False, True, False)}, 198)
+PASS "pal":199: the gray placeholder (all channels): ({(True, True, True)}, 199)
+PASS "rmcpal":2: the file gone, cpalcount 1: 1
+PASS /cpal.htm: the palette editor
+PASS files as before, no custom palettes: set()
+ALL PASS

@@ -1,0 +1,12 @@
+built-in font 2: .#...#/.#.#.#/.#.#.#/.#.#.#/.#.#.#  font 0: ..#.#./..#.#./..###./..###./..#.#.
+PASS built-in fonts 2 and 0 draw the letter, differently
+PASS the custom font option with no font files: the built-in font c2 picks
+PASS console_font_6x8.wbf as the only file (font 0) draws as built-in font 2: .#...#/.#.#.#/.#.#.#/.#.#.#/.#.#.#
+PASS font 4 asked for, only font 0 there: the first file
+PASS the custom font option off: the built-in font, files or not
+font files in directory order: ['pbtest-console.wbf', 'pbtest-tom.wbf']
+PASS two files: the console file by its number draws as built-in font 2
+PASS two files: the tom-thumb file by its number draws as built-in font 0
+PASS a .wbf file that is not a font (magic 0x58): nothing drawn: ....../....../....../....../......
+PASS files and state as before: set()
+ALL PASS

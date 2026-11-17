@@ -1,0 +1,8 @@
+PASS connected to the broker after the restart: 1
+PASS a short press: wled/59c854/button/0 short, not retained: [('short', False)]
+PASS a long press: long: [('short', False), ('long', False)]
+PASS two short presses: double: [('short', False), ('long', False), ('double', False)]
+PASS one message a press: [('short', False), ('long', False), ('double', False)]
+PASS "BM" off: no message: [('short', False), ('long', False), ('double', False)]
+PASS button and MQTT settings as before: ({'max': 32, 'pull': True, 'ins': [], 'tt': 32, 'mqtt': False}, {'max': 32, 'pull': True, 'ins': [], 'tt': 32, 'mqtt': False})
+ALL PASS

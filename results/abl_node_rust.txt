@@ -1,0 +1,8 @@
+PASS no per-LED current (ABL off): pwr is the ESP's 120 mA, maxpwr the global setting: (120, 1500)
+PASS global 850 mA: bright white held at the limit: (850, 850)
+PASS dim light: under the limit, above standby: 214
+PASS realtime frames limited the same way: 850
+PASS /json/live shows the realtime frame: ['FFFFFF', 'FFFFFF', 'FFFFFF']
+PASS 500 mA per output, no global limit: held at 500: (500, 0)
+LED settings back: True (1500, 0, 0)
+ALL PASS

@@ -1,0 +1,9 @@
+﻿PASS cfg.json in WLED's layout: ['rev', 'vid', 'id', 'hw', 'light', 'def', 'if']
+PASS POST /json/cfg: {'success': True}
+PASS applied at once (name, transition, nightlight default): ('cfg-test', 12, 33, 33)
+PASS in cfg.json (realtime timeout, boot brightness): 30
+PASS restart by "rb": 15
+PASS kept across the restart: ('cfg-test', 12, 30, 99)
+PASS the light at the boot brightness (or a boot preset): (99, 0)
+restored
+ALL PASS

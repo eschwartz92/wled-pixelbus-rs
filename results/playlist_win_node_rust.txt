@@ -1,0 +1,15 @@
+ok   playlist preset stored as WLED writes it
+ok   saving started it (pl 0) and it steps 1 -> 2 -> 1 about once a second
+ok   "np" goes to the next entry
+ok   "ps" of the playlist preset runs it (pl 3)
+ok   "playlist":{} stops it
+ok   choosing an effect stops it
+ok   /win sets brightness, effect, speed, color
+ok   /win answers WLED's XML
+ok   /win&T=0 turns off, T=1 on
+ok   increments (A=~10)
+ok   HTTP API preset stored as sent
+ok   applying it runs the command (and, changing the effect, shows no preset, as WLED)
+ok   PS= saves the light as "Preset 5"
+ok   P1/P2/PL=~ cycles presets 5..6
+ok   cleaned up

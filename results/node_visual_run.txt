@@ -1,0 +1,1 @@
+  60/s: sent  5400, answered  4427 (18.0 % lost),   49.2 frames/s, round trip p50  13.4 p95  50.3 max  142.2 ms, node 4.31 ms

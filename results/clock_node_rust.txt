@@ -1,0 +1,8 @@
+PASS NTP sets the clock: 2026-10-26, 19:13:56 (+1.7 s)
+PASS a client's time within a minute leaves NTP's: +1.4 s
+PASS JSON "time" an hour back is taken: 2026-10-26, 18:13:54 (-3600.7 s)
+PASS HTTP "ST=" two hours ahead is taken: 2026-10-26, 21:13:54 (+7199.2 s)
+PASS the clock counts on: +7199.2 -> +7199.1 s
+clock put right: 2026-10-26, 19:13:57 (-1.0 s)
+light unchanged
+ALL PASS

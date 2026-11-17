@@ -1,0 +1,10 @@
+PASS info: "Audio Source" "PDM digital", processing running: (['PDM digital', ' - quiet'], ['running'])
+PASS send mode: the node's packets, about every 20 ms: 42.5
+PASS quiet room: the noise gate holds (smoothed volume under 10): 0.0
+INFO quiet room: raw 0.0..0.0, smoothed 0.0, magnitude up to 0.0, major peak 1 Hz, info ['PDM digital', ' - quiet']
+PASS the 1 kHz tone heard: louder packets, their major peak 900-1100 Hz: 84 of 127 packets louder, 83 at 900-1100 Hz (e.g. 1016 Hz, smoothed 238.8)
+INFO frame rate: 43.0 fps with the FFT running, 43.2 with the usermod off
+PASS the frame rate holds with the FFT running (within 10% of the usermod off): (43.0, 43.2)
+PASS back on: processing running again: ['running']
+PASS the usermod's settings as before: {'enabled': True, 'add-palettes': False, 'digitalmic': {'type': 5, 'pin': [32, 15, -1, -1]}, 'config': {'squelch': 4, 'gain': 60, 'AGC': 2}, 'frequency': {'scale': 3}, 'dynamics': {'limiter': True, 'rise': 80, 'fall': 1400}, 'sync': {'port': 11988, 'mode': 0}}
+ALL PASS

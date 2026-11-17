@@ -1,0 +1,9 @@
+PASS connected at start: no access point: [(5.1, 'wifi: connected to the access point (the built-in network)')]
+PASS always: the access point up, the node on its network: [(1.2, 'wifi: access point "WLED-AP" up (4.3.2.1)'), (5.6, 'wifi: connected to the access point (the built-in network)')]
+PASS always: seen in this PC's Wi-Fi scan
+PASS captive portal: another host is sent to http://4.3.2.1: (302, 'http://4.3.2.1')
+PASS captive portal: not the node's address: (404, None)
+PASS /welcome: WLED's welcome page
+PASS a saved network that is not there: the access point opens only if a failed attempt ends 12 s after the first, closes once connected: ([0.0, 3.6, 7.2], 15.9, [], [])
+Wi-Fi settings back: True
+ALL PASS

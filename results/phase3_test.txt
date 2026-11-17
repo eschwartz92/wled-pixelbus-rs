@@ -1,0 +1,12 @@
+PASS info wifi: BSSID, band, TX power, sleep: {'bssid': '4A:BD:CE:7F:C6:49', 'rssi': -56, 'signal': 88, 'channel': 6, 'band': '2.4GHz', 'ap': False, 'txPower': 78, 'sleep': False}
+PASS info leds.bus: the output's type and frame time: {'t': 36, 'ok': True, 'drv': 0, 'us': 3680, 'sh': 1126, 'shf': 0, 'enc': 338}
+PASS /json/net: a scan's networks on the second request: 10
+PASS /json/pins: the LED pin allocated: {'p': 16, 'c': 0, 'a': True, 'o': 130, 'n': 'LED Digital'}
+PASS the Pins page: 200
+PASS /win&U0=&U1= accepted: 200
+PASS the timer saved: [{'en': 1, 'hour': 23, 'min': 13, 'macro': 50, 'dow': 127, 'start': {'mon': 1, 'day': 1}, 'end': {'mon': 12, 'day': 31}}]
+PASS the timer applied preset 50 at 23:13 (not before): ([0, 0, 255], [0, 0, 255], [255, 0, 0])
+PASS the countdown applied preset 51 when its goal passed (not before): ([0, 0, 255], [0, 255, 0])
+PASS the analog clock overlay draws over the effect (OL=1), gone again (OL=0): 1
+PASS presets.json and the timer settings as before
+ALL PASS

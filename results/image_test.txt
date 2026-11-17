@@ -1,0 +1,7 @@
+PASS a 6 x 5 GIF plays its frames: all red, then all blue, and so on: ['bbbbbb', 'rrrrrr', 'bbbbbb', 'rrrrrr', 'bbbbbb', 'rrrrrr']
+PASS a 3 x 5 GIF on the 6 x 5 matrix: each column twice (rrggbb a row): rrggbbrrggbbrrggbbrrggbbrrggbb
+PASS a name that is not a .gif: nothing drawn: ------------------------------
+PASS a .gif that is not there: nothing drawn: ------------------------------
+PASS speed 0 at half the speed of 128 (frame changes in 4 s): (8, 5)
+PASS files and state as before: set()
+ALL PASS

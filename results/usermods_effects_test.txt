@@ -1,0 +1,9 @@
+PASS "PS Comet" at 142: ['Waterfall', 'Freqpixels', 'PS Comet', 'Noisefire']
+PASS its data string: Falling Speed,Comet Frequency,Large Comet Probability,Comet Length;;!;2;pal=35,sx=128,ix=255,c1=32,c2=128
+PASS its defaults applied (fire palette 35, ix 255): (35, 255, 128)
+PASS comets drawn: lit pixels, frames changing: ([0, 19, 3, 12, 5, 6, 15, 2, 9, 1, 9, 0], 11)
+PASS info "um": the audioreactive usermod and PS_Comet (no getId(): 1), not Artemis (v1): [32, 1]
+PASS GET /config: 30 LEDs in channel 1, 0 in 2-4: {'channels': [{'channel': 1, 'leds': 30}, {'channel': 2, 'leds': 0}, {'channel': 3, 'leds': 0}, {'channel': 4, 'leds': 0}]}
+PASS packets streamed to 1872: shown over the black effect: ['0x40ff', '0x40ff', '0x40ff', '0x40ff', '0x40ff']
+PASS once they stop: the effect again (black): ['0x0', '0x0', '0x0', '0x0', '0x0', '0x0']
+ALL PASS

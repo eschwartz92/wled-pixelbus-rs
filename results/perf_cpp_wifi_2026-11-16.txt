@@ -1,0 +1,6 @@
+cpp  Solid     fps 43 n=184 | fx    94 cmp   117 wait    13 paint   402 send   382 | cpu/frame   995 max 1878
+cpp  Rainbow   fps 43 n=184 | fx   131 cmp   114 wait    13 paint   404 send   332 | cpu/frame   981 max 1930
+cpp  Fire 2012 fps 43 n=184 | fx   183 cmp   122 wait    17 paint   306 send   348 | cpu/frame   959 max 1498
+cpp  Pacifica  fps 43 n=184 | fx   823 cmp   136 wait    13 paint   402 send   345 | cpu/frame  1706 max 2717
+cpp  Aurora    fps 43 n=184 | fx   239 cmp   112 wait    13 paint   397 send   406 | cpu/frame  1154 max 2101
+cpp  Fade      fps 43 n=184 | fx   109 cmp   117 wait    13 paint   394 send   360 | cpu/frame   980 max 1611

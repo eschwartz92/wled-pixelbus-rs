@@ -1,0 +1,9 @@
+PASS button 0 on GPIO26, push, macros 50/51/52: [{'type': 2, 'pin': [26], 'macros': [50, 51, 52]}]
+PASS /test/press answers
+PASS a 30 ms blip is debounced: nothing: [0, 0, 255]
+PASS a short press applies preset 50: [255, 0, 0]
+PASS a press over 600 ms applies preset 51: [0, 255, 0]
+PASS two short presses apply preset 52: [255, 255, 255]
+PASS no macros: a short press toggles the light (off, on): (False, True)
+PASS presets.json and the button settings as before
+ALL PASS

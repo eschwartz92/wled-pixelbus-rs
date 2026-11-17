@@ -1,0 +1,7 @@
+PASS raw RGB from the first LED shown: ['0xff28', '0x8f728', '0x10ef28', '0x18e728']
+PASS info: live, "lm" Hyperion, the sender: (True, 'Hyperion', '10.0.0.134')
+PASS a 2-byte packet ignored (the frame kept)
+PASS after the realtime timeout (2500 ms): the effect (black) again
+PASS "receive direct" off: nothing taken
+PASS the setting and the state put back
+ALL PASS

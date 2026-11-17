@@ -1,0 +1,88 @@
+{
+    "generated_utc":  "2026-11-09T19:43:36.0091555Z",
+    "revision":  "65277a580375e6d6d5614bbf7148b1f86b1977dd",
+    "tracked_changes":  false,
+    "app_slot_bytes":  1572864,
+    "variants":  [
+                     {
+                         "name":  "wifi-default",
+                         "features":  [
+
+                                      ],
+                         "test_hooks":  false,
+                         "ok":  true,
+                         "image_bytes":  1540736,
+                         "slot_free_bytes":  32128,
+                         "target_bytes":  1548000,
+                         "main_stack_bytes":  12560,
+                         "error":  null
+                     },
+                     {
+                         "name":  "wifi-test-hooks",
+                         "features":  [
+
+                                      ],
+                         "test_hooks":  true,
+                         "ok":  true,
+                         "image_bytes":  1550656,
+                         "slot_free_bytes":  22208,
+                         "target_bytes":  1568000,
+                         "main_stack_bytes":  12512,
+                         "error":  null
+                     },
+                     {
+                         "name":  "wifi-dmx-output",
+                         "features":  [
+                                          "dmx-output"
+                                      ],
+                         "test_hooks":  false,
+                         "ok":  true,
+                         "image_bytes":  1556128,
+                         "slot_free_bytes":  16736,
+                         "target_bytes":  1572864,
+                         "main_stack_bytes":  13104,
+                         "error":  null
+                     },
+                     {
+                         "name":  "wifi-dmx-input",
+                         "features":  [
+                                          "dmx-input"
+                                      ],
+                         "test_hooks":  false,
+                         "ok":  true,
+                         "image_bytes":  1548672,
+                         "slot_free_bytes":  24192,
+                         "target_bytes":  1572864,
+                         "main_stack_bytes":  13304,
+                         "error":  null
+                     },
+                     {
+                         "name":  "wifi-dmx",
+                         "features":  [
+                                          "dmx-output",
+                                          "dmx-input"
+                                      ],
+                         "test_hooks":  false,
+                         "ok":  true,
+                         "image_bytes":  1561840,
+                         "slot_free_bytes":  11024,
+                         "target_bytes":  1572864,
+                         "main_stack_bytes":  12896,
+                         "error":  null
+                     },
+                     {
+                         "name":  "wifi-dmx-test-hooks",
+                         "features":  [
+                                          "dmx-output",
+                                          "dmx-input"
+                                      ],
+                         "test_hooks":  true,
+                         "ok":  true,
+                         "image_bytes":  1571456,
+                         "slot_free_bytes":  1408,
+                         "target_bytes":  1572864,
+                         "main_stack_bytes":  12848,
+                         "error":  null
+                     }
+                 ]
+}

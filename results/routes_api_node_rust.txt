@@ -1,0 +1,65 @@
+PASS /skin.css: an empty style sheet: (200, 'text/css', 0)
+PASS /liveview: WLED's page: (200, 1621)
+PASS /liveview2D: WLED's page: (200, 1279)
+PASS /version: the build number (vid): 2607201
+PASS /uptime: milliseconds: 14710
+PASS /freeheap: bytes: 55128
+PASS /teapot: 418: 418
+PASS anything else: WLED's 404 page: (404, 'text/html')
+PASS the main page: banner fix in size(), ETag with the fixes: "17926566051-pixelbus"
+SKIP the shown/not shown checks: this build sends no DDP replies (PIXELBUS_DDP_REPLY)
+Traceback (most recent call last):
+  File "C:\Python311\Lib\urllib\request.py", line 1348, in do_open
+    h.request(req.get_method(), req.selector, req.data, headers,
+  File "C:\Python311\Lib\http\client.py", line 1282, in request
+    self._send_request(method, url, body, headers, encode_chunked)
+  File "C:\Python311\Lib\http\client.py", line 1328, in _send_request
+    self.endheaders(body, encode_chunked=encode_chunked)
+  File "C:\Python311\Lib\http\client.py", line 1277, in endheaders
+    self._send_output(message_body, encode_chunked=encode_chunked)
+  File "C:\Python311\Lib\http\client.py", line 1037, in _send_output
+    self.send(msg)
+  File "C:\Python311\Lib\http\client.py", line 975, in send
+    self.connect()
+  File "C:\Python311\Lib\http\client.py", line 941, in connect
+    self.sock = self._create_connection(
+                ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python311\Lib\socket.py", line 850, in create_connection
+    raise exceptions[0]
+  File "C:\Python311\Lib\socket.py", line 835, in create_connection
+    sock.connect(sa)
+TimeoutError: timed out
+System.Management.Automation.RemoteException
+During handling of the above exception, another exception occurred:
+System.Management.Automation.RemoteException
+Traceback (most recent call last):
+  File "tools\routes_api_test.py", line 105, in <module>
+    check("DDP frames are shown" + (" (a reply each)" if replies else ": realtime mode on"), replies or info()["live"])
+                                                                                                        ^^^^^^
+  File "tools\routes_api_test.py", line 44, in info
+    return js("/json/info")
+           ^^^^^^^^^^^^^^^^
+  File "tools\routes_api_test.py", line 40, in js
+    return json.loads(get(path, data, {"Content-Type": "application/json"})[2])
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "tools\routes_api_test.py", line 29, in get
+    r = urllib.request.urlopen(req, timeout=8)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python311\Lib\urllib\request.py", line 216, in urlopen
+    return opener.open(url, data, timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python311\Lib\urllib\request.py", line 519, in open
+    response = self._open(req, data)
+               ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python311\Lib\urllib\request.py", line 536, in _open
+    result = self._call_chain(self.handle_open, protocol, protocol +
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python311\Lib\urllib\request.py", line 496, in _call_chain
+    result = func(*args)
+             ^^^^^^^^^^^
+  File "C:\Python311\Lib\urllib\request.py", line 1377, in http_open
+    return self.do_open(http.client.HTTPConnection, req)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python311\Lib\urllib\request.py", line 1351, in do_open
+    raise URLError(err)
+urllib.error.URLError: <urlopen error timed out>

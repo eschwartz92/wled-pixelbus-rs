@@ -1,0 +1,34 @@
+{
+    "generated_utc":  "2026-11-11T20:41:06.3407181Z",
+    "revision":  "d2e0017026d3cfba130d5177ab0364c05fe39520",
+    "tracked_changes":  true,
+    "app_slot_bytes":  1572864,
+    "variants":  [
+                     {
+                         "name":  "wifi-default",
+                         "features":  [
+
+                                      ],
+                         "test_hooks":  false,
+                         "ok":  true,
+                         "image_bytes":  1546048,
+                         "slot_free_bytes":  26816,
+                         "target_bytes":  1548000,
+                         "main_stack_bytes":  12536,
+                         "error":  null
+                     },
+                     {
+                         "name":  "wifi-test-hooks",
+                         "features":  [
+
+                                      ],
+                         "test_hooks":  true,
+                         "ok":  true,
+                         "image_bytes":  1556448,
+                         "slot_free_bytes":  16416,
+                         "target_bytes":  1568000,
+                         "main_stack_bytes":  12488,
+                         "error":  null
+                     }
+                 ]
+}

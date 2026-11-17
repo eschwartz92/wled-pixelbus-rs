@@ -1,0 +1,46 @@
+ets Jul 29 2019 12:21:46
+
+rst:0x1 (POWERON_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)
+configsip: 0, SPIWP:0xee
+clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+mode:DIO, clock div:2
+load:0x3fff0030,len:288
+load:0x40078000,len:13400
+load:0x40080400,len:2904
+entry 0x40080554
+pixelbus-node: waiting for an IP address
+wifi: connected to the access point
+pixelbus-node: 10.0.0.12/24 - DDP 4048, E1.31 5568 (unicast), Art-Net 6454
+local pattern 42 frames/s, 0 send errors
+local pattern 42 frames/s, 0 send errors
+local pattern 42 frames/s, 0 send errors
+local pattern 42 frames/s, 0 send errors
+local pattern 42 frames/s, 0 send errors
+local pattern 42 frames/s, 0 send errors
+local pattern 42 frames/s, 0 send errors
+15 frames/s rendered (DDP 15, E1.31 0, Art-Net 0 packets), 0 ignored, 0 Art-Net polls, receive-to-sent 4309 us mean / 4699 max, 0 send errors
+40 frames/s rendered (DDP 40, E1.31 0, Art-Net 0 packets), 0 ignored, 0 Art-Net polls, receive-to-sent 4361 us mean / 5720 max, 0 send errors
+local pattern 26 frames/s, 0 send errors
+81 frames/s rendered (DDP 81, E1.31 0, Art-Net 0 packets), 0 ignored, 0 Art-Net polls, receive-to-sent 4363 us mean / 5839 max, 0 send errors
+40 frames/s rendered (DDP 40, E1.31 0, Art-Net 0 packets), 0 ignored, 0 Art-Net polls, receive-to-sent 4314 us mean / 5590 max, 0 send errors
+41 frames/s rendered (DDP 41, E1.31 0, Art-Net 0 packets), 0 ignored, 0 Art-Net polls, receive-to-sent 4304 us mean / 5725 max, 0 send errors
+81 frames/s rendered (DDP 81, E1.31 0, Art-Net 0 packets), 0 ignored, 0 Art-Net polls, receive-to-sent 4393 us mean / 5897 max, 0 send errors
+41 frames/s rendered (DDP 41, E1.31 0, Art-Net 0 packets), 0 ignored, 0 Art-Net polls, receive-to-sent 4327 us mean / 5612 max, 0 send errors
+77 frames/s rendered (DDP 61, E1.31 16, Art-Net 0 packets), 0 ignored, 0 Art-Net polls, receive-to-sent 4335 us mean / 5931 max, 0 send errors
+41 frames/s rendered (DDP 0, E1.31 41, Art-Net 0 packets), 0 ignored, 0 Art-Net polls, receive-to-sent 4328 us mean / 5555 max, 0 send errors
+40 frames/s rendered (DDP 0, E1.31 40, Art-Net 0 packets), 0 ignored, 0 Art-Net polls, receive-to-sent 4331 us mean / 5731 max, 0 send errors
+41 frames/s rendered (DDP 0, E1.31 41, Art-Net 0 packets), 0 ignored, 0 Art-Net polls, receive-to-sent 4312 us mean / 5682 max, 0 send errors
+41 frames/s rendered (DDP 0, E1.31 41, Art-Net 0 packets), 0 ignored, 0 Art-Net polls, receive-to-sent 4328 us mean / 5976 max, 0 send errors
+41 frames/s rendered (DDP 0, E1.31 41, Art-Net 0 packets), 0 ignored, 0 Art-Net polls, receive-to-sent 4311 us mean / 5692 max, 0 send errors
+41 frames/s rendered (DDP 0, E1.31 41, Art-Net 0 packets), 0 ignored, 0 Art-Net polls, receive-to-sent 4287 us mean / 5740 max, 0 send errors
+121 frames/s rendered (DDP 0, E1.31 121, Art-Net 0 packets), 0 ignored, 0 Art-Net polls, receive-to-sent 4300 us mean / 5905 max, 0 send errors
+35 frames/s rendered (DDP 0, E1.31 18, Art-Net 17 packets), 0 ignored, 0 Art-Net polls, receive-to-sent 4378 us mean / 5912 max, 0 send errors
+81 frames/s rendered (DDP 0, E1.31 0, Art-Net 81 packets), 0 ignored, 0 Art-Net polls, receive-to-sent 4400 us mean / 6079 max, 0 send errors
+40 frames/s rendered (DDP 0, E1.31 0, Art-Net 40 packets), 0 ignored, 0 Art-Net polls, receive-to-sent 4403 us mean / 5870 max, 0 send errors
+81 frames/s rendered (DDP 0, E1.31 0, Art-Net 81 packets), 0 ignored, 0 Art-Net polls, receive-to-sent 4380 us mean / 5974 max, 0 send errors
+40 frames/s rendered (DDP 0, E1.31 0, Art-Net 40 packets), 0 ignored, 0 Art-Net polls, receive-to-sent 4365 us mean / 5786 max, 0 send errors
+81 frames/s rendered (DDP 0, E1.31 0, Art-Net 81 packets), 0 ignored, 0 Art-Net polls, receive-to-sent 4451 us mean / 6568 max, 0 send errors
+40 frames/s rendered (DDP 0, E1.31 0, Art-Net 40 packets), 0 ignored, 0 Art-Net polls, receive-to-sent 4317 us mean / 4483 max, 0 send errors
+local pattern 23 frames/s, 0 send errors
+local pattern 42 frames/s, 0 send errors
+local pattern 42 frames/s, 0 send errors

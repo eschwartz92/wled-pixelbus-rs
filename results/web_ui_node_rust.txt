@@ -1,0 +1,15 @@
+ok   index page: gzipped WLED UI
+     39967 bytes gzipped (124474 unpacked) in 691 ms
+ok   index page: 304 with its ETag
+ok   iro.js
+ok   favicon
+ok   palette names = WLED's
+ok   effect names of the ported effects = WLED's
+ok   other effect ids reserved
+ok   effect slider data of the ported effects = WLED's
+ok   palette previews page 0 = WLED's
+ok   palette previews page 9 = WLED's
+ok   nodes
+ok   version check opted out (no usage-report prompt)
+ok   unknown /json URL -> 501
+ok   UI request POST /json/si -> state and info
