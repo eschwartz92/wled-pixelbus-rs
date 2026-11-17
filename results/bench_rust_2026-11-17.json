@@ -1,157 +1,157 @@
 {
- "label": "second core, IRAM, fx at s, 6 RX buffers",
+ "label": "first core trimmed: overlay skip, IRAM frame loop, DHCP retries",
  "frames": {
   "Solid": {
    "stages_us": {
-    "pre": 194,
-    "trans": 13,
-    "svc": 337,
-    "post": 181,
-    "enc": 86,
-    "submit": 404
+    "pre": 148,
+    "trans": 7,
+    "svc": 320,
+    "post": 47,
+    "enc": 62,
+    "submit": 414
    },
    "core1_fx": [
-    62,
-    300
+    47,
+    272
    ],
    "core1_out": [
-    331,
-    392
+    333,
+    402
    ],
-   "effects_us": 62,
-   "output_us": 331,
-   "comparable_us": 393,
-   "core0_us": 474,
-   "cpu_us": 867,
-   "period_us": 23061
+   "effects_us": 47,
+   "output_us": 333,
+   "comparable_us": 380,
+   "core0_us": 264,
+   "cpu_us": 644,
+   "period_us": 23059
   },
   "Rainbow": {
    "stages_us": {
-    "pre": 182,
-    "trans": 14,
-    "svc": 352,
-    "post": 183,
-    "enc": 83,
-    "submit": 413
+    "pre": 149,
+    "trans": 8,
+    "svc": 332,
+    "post": 47,
+    "enc": 54,
+    "submit": 411
    },
    "core1_fx": [
-    113,
-    309
+    95,
+    287
    ],
    "core1_out": [
-    332,
-    402
+    350,
+    404
    ],
-   "effects_us": 113,
-   "output_us": 332,
+   "effects_us": 95,
+   "output_us": 350,
    "comparable_us": 445,
-   "core0_us": 462,
-   "cpu_us": 907,
-   "period_us": 23064
+   "core0_us": 258,
+   "cpu_us": 703,
+   "period_us": 23069
   },
   "Fire 2012": {
    "stages_us": {
-    "pre": 185,
-    "trans": 20,
-    "svc": 348,
-    "post": 191,
-    "enc": 88,
-    "submit": 396
+    "pre": 147,
+    "trans": 7,
+    "svc": 374,
+    "post": 55,
+    "enc": 64,
+    "submit": 416
    },
    "core1_fx": [
-    151,
-    310
-   ],
-   "core1_out": [
-    330,
-    385
-   ],
-   "effects_us": 151,
-   "output_us": 330,
-   "comparable_us": 481,
-   "core0_us": 484,
-   "cpu_us": 965,
-   "period_us": 23090
-  },
-  "Pacifica": {
-   "stages_us": {
-    "pre": 184,
-    "trans": 18,
-    "svc": 579,
-    "post": 186,
-    "enc": 87,
-    "submit": 444
-   },
-   "core1_fx": [
-    441,
-    542
-   ],
-   "core1_out": [
-    369,
-    433
-   ],
-   "effects_us": 441,
-   "output_us": 369,
-   "comparable_us": 810,
-   "core0_us": 475,
-   "cpu_us": 1285,
-   "period_us": 23065
-  },
-  "Aurora": {
-   "stages_us": {
-    "pre": 185,
-    "trans": 14,
-    "svc": 493,
-    "post": 183,
-    "enc": 82,
-    "submit": 427
-   },
-   "core1_fx": [
-    358,
-    456
-   ],
-   "core1_out": [
-    338,
-    416
-   ],
-   "effects_us": 358,
-   "output_us": 338,
-   "comparable_us": 696,
-   "core0_us": 464,
-   "cpu_us": 1160,
-   "period_us": 23048
-  },
-  "Fade": {
-   "stages_us": {
-    "pre": 183,
-    "trans": 14,
-    "svc": 363,
-    "post": 181,
-    "enc": 82,
-    "submit": 424
-   },
-   "core1_fx": [
-    102,
+    152,
     325
    ],
    "core1_out": [
-    336,
+    345,
+    411
+   ],
+   "effects_us": 152,
+   "output_us": 345,
+   "comparable_us": 497,
+   "core0_us": 273,
+   "cpu_us": 770,
+   "period_us": 23080
+  },
+  "Pacifica": {
+   "stages_us": {
+    "pre": 153,
+    "trans": 8,
+    "svc": 536,
+    "post": 52,
+    "enc": 57,
+    "submit": 420
+   },
+   "core1_fx": [
+    421,
+    495
+   ],
+   "core1_out": [
+    359,
     413
    ],
-   "effects_us": 102,
-   "output_us": 336,
-   "comparable_us": 438,
-   "core0_us": 460,
-   "cpu_us": 898,
+   "effects_us": 421,
+   "output_us": 359,
+   "comparable_us": 780,
+   "core0_us": 270,
+   "cpu_us": 1050,
    "period_us": 23064
+  },
+  "Aurora": {
+   "stages_us": {
+    "pre": 151,
+    "trans": 7,
+    "svc": 453,
+    "post": 52,
+    "enc": 56,
+    "submit": 409
+   },
+   "core1_fx": [
+    316,
+    412
+   ],
+   "core1_out": [
+    347,
+    400
+   ],
+   "effects_us": 316,
+   "output_us": 347,
+   "comparable_us": 663,
+   "core0_us": 266,
+   "cpu_us": 929,
+   "period_us": 23065
+  },
+  "Fade": {
+   "stages_us": {
+    "pre": 146,
+    "trans": 7,
+    "svc": 329,
+    "post": 47,
+    "enc": 58,
+    "submit": 428
+   },
+   "core1_fx": [
+    90,
+    288
+   ],
+   "core1_out": [
+    344,
+    420
+   ],
+   "effects_us": 90,
+   "output_us": 344,
+   "comparable_us": 434,
+   "core0_us": 258,
+   "cpu_us": 692,
+   "period_us": 23059
   }
  },
- "image_bytes": 1454576,
+ "image_bytes": 1453520,
  "date": "2026-11-17",
  "net": {
   "name": "rust",
   "host": "10.0.0.12",
-  "boot_to_http_s": 15.41,
+  "boot_to_http_s": 9.68,
   "version": "17.0.0-pixelbus-rs",
   "leds": 30,
   "idle_heap": [
@@ -162,30 +162,30 @@
    56548
   ],
   "get_state": {
-   "median_ms": 22.2,
-   "p95_ms": 47.8,
+   "median_ms": 23.6,
+   "p95_ms": 48.6,
    "fails": 0,
    "n": 50
   },
   "get_info": {
-   "median_ms": 25.5,
-   "p95_ms": 42.1,
+   "median_ms": 27.3,
+   "p95_ms": 59.5,
    "fails": 0,
    "n": 50
   },
   "post_state": {
-   "median_ms": 22.1,
-   "p95_ms": 50.8,
+   "median_ms": 28.0,
+   "p95_ms": 49.5,
    "fails": 0,
    "n": 30
   },
   "parallel_4x25": {
    "ok": 100,
    "fail": 0,
-   "seconds": 1.37
+   "seconds": 1.76
   },
   "websocket_clients": 12,
-  "heap_low_under_load": 8312,
+  "heap_low_under_load": 8280,
   "heap_after": 55680
  }
 }

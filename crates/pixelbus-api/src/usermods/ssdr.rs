@@ -377,6 +377,7 @@ impl Usermod for Ssdr {
     }
   }
 
+  fn draws_overlay(&self) -> bool { true }
   fn handle_overlay_draw(&mut self, cx: &mut Cx, leds: &mut [u32]) {
     if self.on(TIME) {
       let local = cx.local_time();

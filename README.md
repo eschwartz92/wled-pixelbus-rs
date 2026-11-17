@@ -24,15 +24,15 @@ Same board, same 30 LEDs, both firmwares measured the same way; the full tables,
 |---|---:|---:|---|
 | Frame rate, 30 LEDs | 43 fps | 43 fps | same: both limited by the 3.68 ms the strip takes |
 | All built-in effects at full rate | yes (all 223 at 43 fps) | yes | |
-| Effects, Solid / Pacifica / Aurora | **0.06 / 0.44** / 0.36 ms | 0.21 / 0.96 / 0.35 ms | Rust 50-70% less time; Aurora even |
+| Effects, Solid / Pacifica / Aurora | **0.05 / 0.42 / 0.32 ms** | 0.21 / 0.96 / 0.35 ms | Rust 10-78% less time |
 | Output stage (pixels to LED data, hand-over) | **0.33-0.37 ms** | 0.65-0.80 ms | Rust about 55% less time |
-| CPU per frame, both cores, Solid / Pacifica | **0.87 / 1.29 ms** | 1.00 / 1.71 ms | Rust ahead or even on all six effects measured |
-| JSON API, median: GET state / GET info / POST state | **22 / 26 / 22 ms** | 32 / 44 / 36 ms | Rust 30-42% less time |
+| CPU per frame, both cores, Solid / Pacifica | **0.64 / 1.05 ms** | 1.00 / 1.71 ms | Rust 19-38% less on all six effects measured |
+| JSON API, median: GET state / GET info / POST state | **24 / 27 / 28 ms** | 32 / 44 / 36 ms | Rust 21-38% less time |
 | Four clients at once (100 requests) | **100 answered, 1.5 s** | 88 answered, 3.1 s | |
 | WebSocket clients (12 tried) | 12 | 12 | |
-| Reset to first HTTP answer | 15.4 s | 14.7 s | |
+| Reset to first HTTP answer | **9.7 s** (LEDs lit at 0.4 s) | 14.7 s | |
 | Free heap at idle | 55.7 KB | 98.6 KB | C++ ahead (see Memory) |
-| Lowest free heap, 12 WebSockets plus load | 12-18 KB | 85.5 KB | C++ ahead |
+| Lowest free heap, 12 WebSockets plus load | 12-18 KB (8 KB just after a boot) | 85.5 KB | C++ ahead |
 | Firmware image | 1.45 MB | 1.36 MB | Rust has more in it (new UI, themes, custom effects, weather) |
 | Same output as the C++ | yes: effects, transitions, realtime and LED encoding compared frame by frame (`crates/difftest`) | | |
 <!-- COMPARISON:END -->

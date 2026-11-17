@@ -250,6 +250,8 @@ pub trait Usermod: Send {
   fn connected(&mut self, _cx: &mut Cx) {}
   /// `handleOverlayDraw()`: after the effects, before the frame is shown; `leds` are the strip's colors (0xWWRRGGBB)
   fn handle_overlay_draw(&mut self, _cx: &mut Cx, _leds: &mut [u32]) {}
+  /// whether `handle_overlay_draw` draws anything (not WLED: lets the frame loop skip the call when no usermod does)
+  fn draws_overlay(&self) -> bool { false }
   /// `handleButton(b)`: true when the usermod handled the button (WLED's own handling skipped)
   fn handle_button(&mut self, _b: u8, _io: &mut ButtonCx, _cx: &mut Cx) -> bool { false }
   /// `appendConfigData()`: the Usermods page's script for this usermod
@@ -363,6 +365,8 @@ impl Usermods {
   }
   pub fn connected(&mut self, cx: &mut Cx) { self.mods.iter_mut().for_each(|m| m.connected(cx)) }
   pub fn handle_overlay_draw(&mut self, cx: &mut Cx, leds: &mut [u32]) { self.mods.iter_mut().for_each(|m| m.handle_overlay_draw(cx, leds)) }
+  /// whether any usermod draws an overlay
+  pub fn draws_overlay(&self) -> bool { self.mods.iter().any(|m| m.draws_overlay()) }
   /// every usermod is asked; true if any took it
   pub fn handle_button(&mut self, b: u8, io: &mut ButtonCx, cx: &mut Cx) -> bool {
     self.mods.iter_mut().fold(false, |taken, m| m.handle_button(b, io, cx) | taken)

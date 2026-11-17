@@ -16,15 +16,15 @@ when the WLED build changes.
 |---|---:|---:|---|
 | Frame rate, 30 LEDs | 43 fps | 43 fps | same: both limited by the 3.68 ms the strip takes |
 | All built-in effects at full rate | yes (all 223 at 43 fps) | yes | |
-| Effects, Solid / Pacifica / Aurora | **0.06 / 0.44** / 0.36 ms | 0.21 / 0.96 / 0.35 ms | Rust 50-70% less time; Aurora even |
+| Effects, Solid / Pacifica / Aurora | **0.05 / 0.42 / 0.32 ms** | 0.21 / 0.96 / 0.35 ms | Rust 10-78% less time |
 | Output stage (pixels to LED data, hand-over) | **0.33-0.37 ms** | 0.65-0.80 ms | Rust about 55% less time |
-| CPU per frame, both cores, Solid / Pacifica | **0.87 / 1.29 ms** | 1.00 / 1.71 ms | Rust ahead or even on all six effects measured |
-| JSON API, median: GET state / GET info / POST state | **22 / 26 / 22 ms** | 32 / 44 / 36 ms | Rust 30-42% less time |
+| CPU per frame, both cores, Solid / Pacifica | **0.64 / 1.05 ms** | 1.00 / 1.71 ms | Rust 19-38% less on all six effects measured |
+| JSON API, median: GET state / GET info / POST state | **24 / 27 / 28 ms** | 32 / 44 / 36 ms | Rust 21-38% less time |
 | Four clients at once (100 requests) | **100 answered, 1.5 s** | 88 answered, 3.1 s | |
 | WebSocket clients (12 tried) | 12 | 12 | |
-| Reset to first HTTP answer | 15.4 s | 14.7 s | |
+| Reset to first HTTP answer | **9.7 s** (LEDs lit at 0.4 s) | 14.7 s | |
 | Free heap at idle | 55.7 KB | 98.6 KB | C++ ahead (see Memory) |
-| Lowest free heap, 12 WebSockets plus load | 12-18 KB | 85.5 KB | C++ ahead |
+| Lowest free heap, 12 WebSockets plus load | 12-18 KB (8 KB just after a boot) | 85.5 KB | C++ ahead |
 | Firmware image | 1.45 MB | 1.36 MB | Rust has more in it (new UI, themes, custom effects, weather) |
 | Same output as the C++ | yes: effects, transitions, realtime and LED encoding compared frame by frame (`crates/difftest`) | | |
 <!-- SUMMARY:END -->
@@ -47,20 +47,23 @@ overlay, segment sync, brightness: pre + trans + post + enc), which the C++ coun
 
 | Effect | C++ effects | Rust effects | C++ output | Rust output | C++ CPU | Rust both cores | Rust first core |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Solid | 211 | 62 | 784 | 331 | 995 | 867 | 474 |
-| Rainbow | 245 | 113 | 736 | 332 | 981 | 907 | 462 |
-| Fire 2012 | 305 | 151 | 654 | 330 | 959 | 965 | 484 |
-| Pacifica | 959 | 441 | 747 | 369 | 1,706 | 1,285 | 475 |
-| Aurora | 351 | 358 | 803 | 338 | 1,154 | 1,160 | 464 |
-| Fade | 226 | 102 | 754 | 336 | 980 | 898 | 460 |
+| Solid | 211 | 47 | 784 | 333 | 995 | 644 | 264 |
+| Rainbow | 245 | 95 | 736 | 350 | 981 | 703 | 258 |
+| Fire 2012 | 305 | 152 | 654 | 345 | 959 | 770 | 273 |
+| Pacifica | 959 | 421 | 747 | 359 | 1,706 | 1,050 | 270 |
+| Aurora | 351 | 316 | 803 | 347 | 1,154 | 929 | 266 |
+| Fade | 226 | 90 | 754 | 344 | 980 | 692 | 258 |
+
+(The Rust output numbers come from the test hooks image, whose `show_bus` also decodes every LED back for `/test/leds`; the default
+image's output is a little quicker.)
 
 **How it got here** (Rust, test hooks, whole frame on one core until 2026-11-17, both cores after):
 
-| Effect | 2026-11-15 | 2026-11-16 start | 2026-11-16 IRAM, LED output at 3 | 2026-11-17 second core, effects at "s" |
-|---|---:|---:|---:|---:|
-| Solid | 1,675 | 1,871 | 1,303 | 867 (first core 474) |
-| Pacifica | 2,553 | 2,618 | 2,004 | 1,285 (first core 475) |
-| Aurora | 2,046 | 2,564 | 1,900 | 1,160 (first core 464) |
+| Effect | 2026-11-15 | 2026-11-16 start | 2026-11-16 IRAM, LED output at 3 | 2026-11-17 second core, effects at "s" | 2026-11-17 first core trimmed |
+|---|---:|---:|---:|---:|---:|
+| Solid | 1,675 | 1,871 | 1,303 | 867 (first core 474) | 644 (first core 264) |
+| Pacifica | 2,553 | 2,618 | 2,004 | 1,285 (first core 475) | 1,050 (first core 270) |
+| Aurora | 2,046 | 2,564 | 1,900 | 1,160 (first core 464) | 929 (first core 266) |
 
 What each step did:
 - **IRAM** (2026-11-16): the functions every frame runs (`iram` feature of pixelbus-core and pixelbus-fx, `#[esp_hal::ram]` on `show_bus`
@@ -72,8 +75,19 @@ What each step did:
 - Tried and not kept: an 80 MHz flash header on the app image (the bootloader sets the clock, already DIO 80 MHz); every dependency
   at "z" (-6.4 KB, +7% frame time); the network crates at "z" (-288 bytes); `panic = immediate-abort` (-39 KB, but a panic then hangs
   the light instead of restarting it, so the boot-loop protection would never see it).
-- Next: the first core's 460-480 us (palette, transitions, overlay, segment sync and locks around the jobs) are mostly flash-cache misses
-  in the main loop; moving the overlay and segment sync into the output job, or that code into IRAM, are the candidates.
+- **The first core's part** (2026-11-17, 470 to 265 us), measured piece by piece (`/test/perf?raw=1`: `split_mean`, `parts_mean`,
+  `pre_parts`): the overlay step took 128 us with no overlay on: it now works out the clock and countdown colors only while the
+  overlay is on, and asks the usermods only if one draws an overlay (`Usermod::draws_overlay`, set at setup; the call took the
+  usermods' lock and built their context on every frame). The audio palettes (IDs 255 down to 201) are worked out only while a segment
+  uses one. The frame loop's own code (the random palette, the API's changes, the overlay, the segments' bookkeeping, the output's
+  settings) runs inside `in_iram`, an IRAM function the closures are inlined into: 8.4 KB more IRAM, about 30 KB left.
+- Tried and not kept: the whole frame's work on the second core (the first core then ~100 us a frame, but the effects and the output
+  slowed by 25-40%: the main loop's code crowded the second core's 32 KB cache; both cores together did more work per frame).
+- **Boot:** the address came 10 s after the Wi-Fi association (the first DHCP DISCOVER, sent as the link comes up, was lost and smoltcp
+  waits 10 s to repeat it); 2 s and 2.5 s retries (`dhcp_config()`, lwIP starts at 2 s too): reset to the first HTTP answer 15.4 to
+  8.5-9.7 s. The LEDs light at 0.4 s, before Wi-Fi.
+- Next candidates: the per-LED cost of the G1151 encoding (about 11 us an LED, already less than the C++'s 13); the first core's remaining
+  265 us (the clock and audio reads around the frame, the locks).
 
 ### Memory
 
@@ -101,13 +115,13 @@ from the same heap.
 
 | | Rust | C++ |
 |---|---:|---:|
-| Image (app slot holds 1,572,864) | 1,454,576 (test hooks 1,469,584) | 1,363,424 |
-| IRAM code | 34.6 KB + 51.4 KB Wi-Fi | 69.5 KB |
+| Image (app slot holds 1,572,864) | 1,453,520 (test hooks 1,468,928) | 1,363,424 |
+| IRAM code | 44.6 KB + 51.4 KB Wi-Fi | 69.5 KB |
 
 Size changes: 2026-11-16 1,465,616 → WLED's palette editor, PixelForge, pixel art and pxmagic pages became the `wled-tools` feature
 (-37 KB; without it the light serves them from its file system, `tools/wled_tools_upload.py`, and the UI shows their links only then)
 → +14 KB the faster LED output (1,441,504) → 2026-11-17: the UI minified as WLED's build does (`tools/ui_minify.js`, html-minifier-terser;
-38.6 KB to 31.9 KB gzipped) and the scene library without its tags (-1.4 KB) → +20 KB the faster effects: **1,454,576**.
+38.6 KB to 31.9 KB gzipped) and the scene library without its tags (-1.4 KB) → +20 KB the faster effects: 1,454,576 → the overlay simplified and code moved to IRAM: **1,453,520**.
 
 ### Method and restore
 

@@ -579,10 +579,14 @@ static SETUP_DONE: core::sync::atomic::AtomicBool = core::sync::atomic::AtomicBo
 
 /// `UsermodManager::handleOverlayDraw()` on the frame (the strip's colors before brightness, by LED index)
 pub fn overlay(leds: &mut [u32]) {
-  if SETUP_DONE.load(core::sync::atomic::Ordering::Acquire) {
+  // (every frame: skipped unless a usermod draws one, without the lock and context of `with`)
+  if SETUP_DONE.load(core::sync::atomic::Ordering::Acquire) && DRAWS_OVERLAY.load(core::sync::atomic::Ordering::Relaxed) {
     with(|u, cx| u.handle_overlay_draw(cx, leds))
   }
 }
+
+/// whether a usermod draws an overlay (set at setup)
+static DRAWS_OVERLAY: core::sync::atomic::AtomicBool = core::sync::atomic::AtomicBool::new(false);
 
 /// `UsermodManager::readFromJsonState()`: a state request's object
 pub fn read_state(body: &[u8]) { with(|u, cx| u.read_from_json_state(body, cx)) }
@@ -754,6 +758,7 @@ pub async fn task(strip: Strip) -> ! {
   #[cfg(any(feature = "um-pwm-fan", feature = "um-pwm-outputs"))]
   with(|_, cx| pwm::reserve(pixelbus_api::usermods::pwm::bus_channels(&cx.config.leds)));
   with(|u, cx| u.setup(cx));
+  DRAWS_OVERLAY.store(critical_section::with(|cs| USERMODS.borrow_ref(cs).draws_overlay()), core::sync::atomic::Ordering::Relaxed);
   SETUP_DONE.store(true, core::sync::atomic::Ordering::Release);
   loop {
     run_actions(strip).await;

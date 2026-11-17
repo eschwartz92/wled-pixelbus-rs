@@ -557,6 +557,12 @@ pub(crate) static BUTTON_STATE: [AtomicU16; pixelbus_api::buttons::MAX_BUTTONS] 
 pub(crate) static BUTTON_RAW: [AtomicU16; pixelbus_api::buttons::MAX_BUTTONS] = [const { AtomicU16::new(0) }; pixelbus_api::buttons::MAX_BUTTONS];
 
 /// `BusManager::show()`: the automatic brightness limiter on the frame in the buses, every output, and the
+/// Runs `f` from IRAM: the frame loop's own code (the random palette, the API's changes, the overlay, the segments'
+/// bookkeeping, the output's settings) is inlined into this function, which sits in IRAM, so it no longer waits for the
+/// flash cache that Wi-Fi's code empties between frames
+#[esp_hal::ram]
+fn in_iram<R>(f: impl FnOnce() -> R) -> R { f() }
+
 /// one-wire buses' frames for the second core
 // (in IRAM: run every frame, so it never waits for the flash cache)
 #[esp_hal::ram]
@@ -757,9 +763,19 @@ fn new_stack<D: embassy_net::driver::Driver, const N: usize>(driver: D, config: 
   embassy_net::new(driver, config, resources, seed)
 }
 
+/// DHCP with quicker retries: smoltcp waits 10 s before repeating a DISCOVER and 5 s for a REQUEST, and the first DISCOVER,
+/// sent as the link comes up, is often lost (the address came 10 s after the association); 2 s and 2.5 s (lwIP, which WLED
+/// uses, starts at 2 s too)
+fn dhcp_config() -> embassy_net::DhcpConfig {
+  let mut d = embassy_net::DhcpConfig::default();
+  d.retry_config.discover_timeout /= 5;
+  d.retry_config.initial_request_timeout /= 2;
+  d
+}
+
 fn net_config(wf: pixelbus_api::cfg::Wifi) -> embassy_net::Config {
   if !wf.uses_static_address() {
-    embassy_net::Config::dhcpv4(Default::default())
+    embassy_net::Config::dhcpv4(dhcp_config())
   } else {
     let prefix = u32::from_be_bytes(wf.sn).leading_ones() as u8;
     let mut s = embassy_net::StaticConfigV4 {
@@ -815,7 +831,7 @@ async fn wifi_task(mut wifi: WifiController<'static>, stack: Stack<'static>, bac
     }
     let (ssid, pass, builtin, selected) = network(attempt);
     // a background station must not duplicate Ethernet's configured static IP.
-    stack.set_config_v4(if background { embassy_net::Config::dhcpv4(Default::default()).ipv4 } else { net_config(selected).ipv4 });
+    stack.set_config_v4(if background { embassy_net::Config::dhcpv4(dhcp_config()).ipv4 } else { net_config(selected).ipv4 });
     let auth = match core::str::from_utf8(pass.as_bytes()) {
       Ok("") => AuthenticationMethodConfig::Open,
       Ok(p) => AuthenticationMethodConfig::WpaWpa2Personal(p.try_into().unwrap_or_else(|_| PASS.try_into().expect("password too long"))),
@@ -1584,7 +1600,7 @@ async fn main(spawner: Spawner) -> ! {
       // the optional UDP usermods can hold up to two additional recovery sockets.
       const RECOVERY_SOCKETS: usize = 17 + if cfg!(any(feature = "um-artemis-receiver", feature = "um-project-cars")) { 2 } else { 0 }
         + if cfg!(feature = "um-http-pull") { 1 } else { 0 } + if cfg!(feature = "um-klipper-percentage") { 1 } else { 0 };
-      let (wifi_stack, wifi_runner) = new_stack(station, embassy_net::Config::dhcpv4(Default::default()), alloc::boxed::Box::leak(alloc::boxed::Box::new(StackResources::<RECOVERY_SOCKETS>::new())), seed ^ 0xE711);
+      let (wifi_stack, wifi_runner) = new_stack(station, embassy_net::Config::dhcpv4(dhcp_config()), alloc::boxed::Box::leak(alloc::boxed::Box::new(StackResources::<RECOVERY_SOCKETS>::new())), seed ^ 0xE711);
       spawner.spawn(net_task(wifi_runner).unwrap());
       spawner.spawn(wifi_task(wifi, wifi_stack, true).unwrap());
       let (stack, runner) = new_stack(eth, net_config(wf), resources(), seed);
@@ -2636,50 +2652,59 @@ async fn main(spawner: Spawner) -> ! {
           }
           frame_start = Instant::now();
           let now_ms = frame_start.as_millis() as u32;
-          let (change_seconds, harmonic) = config(|c| (c.random_palette_seconds, c.harmonic_random_palette));
-          let transition_ms = light(|l| l.transition_ms);
-          random_palette.advance(now_ms, change_seconds, harmonic, frame_time, transition_ms, |base, harmonic| {
-            if harmonic { pixelbus_fx::random_palette::generate_harmonic(base, &mut random_byte) }
-            else { pixelbus_fx::random_palette::generate_random(&mut random_byte) }
-          });
-          if TEST_HOOKS { perf::checkpoint(frame_start, 0); }
-          // what the JSON API changed since the last frame, as one request: transitions start here
-          if g != gen {
-            gen = g;
-            let t = light(target_of);
-            // getMainSegmentId(): the segment Copy Segment takes for an invalid source
-            show.main_seg = light(|l| l.main_seg);
-            if t.0 != target.0 || t.1 != target.1 {
-              // (jsonTransitionOnce: this change with its own transition: none for "i", "tt", a notification's)
-              let global = match t.2 {
-                Some(ms) => Global { transition_ms: ms, ..t.1 },
-                None => t.1,
-              };
-              show.apply(&t.0, &global, now_ms, &random_palette.current, pixelbus_fx::Palettes { custom: &custom, usermod: audio::palettes().get() });
-              if global.transition_ms == 0 && (!realtime_main || !config(|c| c.realtime.force_max_bri)) {
-                direct_output = false;
-                bri = show.bri.bri_t;
+          // (the frame loop's own code in IRAM, see `in_iram`)
+          in_iram(|| {
+            let (change_seconds, harmonic) = config(|c| (c.random_palette_seconds, c.harmonic_random_palette));
+            let transition_ms = light(|l| l.transition_ms);
+            random_palette.advance(now_ms, change_seconds, harmonic, frame_time, transition_ms, |base, harmonic| {
+              if harmonic { pixelbus_fx::random_palette::generate_harmonic(base, &mut random_byte) }
+              else { pixelbus_fx::random_palette::generate_random(&mut random_byte) }
+            });
+            if TEST_HOOKS { perf::checkpoint(frame_start, 0); }
+            // what the JSON API changed since the last frame, as one request: transitions start here
+            if g != gen {
+              gen = g;
+              let t = light(target_of);
+              // getMainSegmentId(): the segment Copy Segment takes for an invalid source
+              show.main_seg = light(|l| l.main_seg);
+              if t.0 != target.0 || t.1 != target.1 {
+                // (jsonTransitionOnce: this change with its own transition: none for "i", "tt", a notification's)
+                let global = match t.2 {
+                  Some(ms) => Global { transition_ms: ms, ..t.1 },
+                  None => t.1,
+                };
+                show.apply(&t.0, &global, now_ms, &random_palette.current, pixelbus_fx::Palettes { custom: &custom, usermod: audio::palettes().get() });
+                if global.transition_ms == 0 && (!realtime_main || !config(|c| c.realtime.force_max_bri)) {
+                  direct_output = false;
+                  bri = show.bri.bri_t;
+                }
+              }
+              if t.2.is_some() {
+                light_mut(|l| l.transition_once = None);
+              }
+              target = t;
+            }
+            if TEST_HOOKS { perf::checkpoint(frame_start, 1); }
+            // "i": pixels into the (now frozen) segments
+            for op in critical_section::with(|cs| core::mem::take(&mut *RAW.borrow_ref_mut(cs))) {
+              match op {
+                RawPixels::Begin { uid, clear } => show.raw_begin(uid, clear),
+                RawPixels::Set { uid, start, stop, color } => show.raw_set(uid, start, stop, color),
               }
             }
-            if t.2.is_some() {
-              light_mut(|l| l.transition_once = None);
-            }
-            target = t;
-          }
-          if TEST_HOOKS { perf::checkpoint(frame_start, 1); }
-          // "i": pixels into the (now frozen) segments
-          for op in critical_section::with(|cs| core::mem::take(&mut *RAW.borrow_ref_mut(cs))) {
-            match op {
-              RawPixels::Begin { uid, clear } => show.raw_begin(uid, clear),
-              RawPixels::Set { uid, start, stop, color } => show.raw_set(uid, start, stop, color),
-            }
-          }
-          if TEST_HOOKS { perf::checkpoint(frame_start, 2); }
-          let audio_pals = audio::palettes();
+            if TEST_HOOKS { perf::checkpoint(frame_start, 2); }
+          });
+          let tq = if TEST_HOOKS { Instant::now() } else { frame_start };
+          // (the audio palettes are IDs 255 down to 201: worked out only while a segment uses one)
+          let audio_pals = audio::palettes_if(show.segs.iter().any(|s| s.seg.palette > 200));
+          let tq = if TEST_HOOKS { perf::part(10, tq) } else { tq };
           let audio_link = audio::link();
+          let tq = if TEST_HOOKS { perf::part(11, tq) } else { tq };
           let frame = pixelbus_fx::Frame { now: now_ms, palette_blend: config(|c| c.palette_blend), frametime: frame_time, random_palette: &random_palette.current, palettes: pixelbus_fx::Palettes { custom: &custom, usermod: audio_pals.get() }, image: Some(&images), files: Some(&images), gamma: pixelbus_fx::Gamma8 { fwd: &gamma.t8, inv: &gamma.inv, color: gamma_settings.color }, bri: 0, last_frame: &[], timebase: light(|l| l.timebase) , audio: audio_link.as_ref()}; // (Show fills bri and last_frame)
           // WLED's localTime (before NTP or a client sets the clock it counts the seconds from boot, as from 1970)
+          let tq = if TEST_HOOKS { perf::part(12, tq) } else { tq };
           show.local_time = critical_section::with(|cs| CLOCK.borrow_ref_mut(cs).local_time(now_ms));
+          if TEST_HOOKS { perf::part(13, tq); }
           if realtime_main { sync_realtime_freezes(&mut show); }
           if TEST_HOOKS { perf::checkpoint(frame_start, 3); }
           let t_pre = if TEST_HOOKS { Instant::now() } else { frame_start };
@@ -2720,73 +2745,82 @@ async fn main(spawner: Spawner) -> ! {
               perf::PALETTE_SUM.fetch_add(t.elapsed().as_micros() as u32, Ordering::Relaxed);
             }
           }
-          let (secondary, overlay_solid_black) = light(|l| {
-            (
-              l.segs[l.first_selected()].seg.colors[1],
-              l.segs().iter().filter(|s| s.is_active()).all(|s| s.seg.mode == 0 && s.seg.colors[0] == 0),
-            )
-          });
-          let (overlay, overlay_time, countdown) = critical_section::with(|cs| {
-            let c = CONFIG.borrow_ref(cs);
-            let mut clock = CLOCK.borrow_ref_mut(cs);
-            let now = clock.toki.second(now_ms);
-            let t = c.countdown.display_time(now_ms, &mut clock).unwrap_or(show.local_time);
-            (c.overlay, t, c.countdown.mode.then_some((now, c.countdown.time)))
-          });
-          // handleOverlayDraw(): the usermods' overlays first, then WLED's own
-          usermods::overlay(&mut frame_px);
-          if let Some((now, target)) = countdown {
-            pixelbus_api::overlay::draw_countdown(&mut frame_px, overlay, now, target, secondary, overlay_solid_black);
-          } else {
-            pixelbus_api::overlay::draw(&mut frame_px, overlay, overlay_time, bri_t, overlay_solid_black);
-          }
-          SHOWN_BRI.store(bri_t, Ordering::Relaxed);
-          // AI: below section was generated by an AI
-          OLD_BRI.store(show.bri.bri_old, Ordering::Relaxed);
-          // AI: end
-          for (k, s) in show.segs.iter_mut().enumerate() {
-            if s.rt.error != 0 {
-              // errorFlag for the UI (a 2D particle effect on the strip, effect data used up)
-              let e = core::mem::take(&mut s.rt.error);
-              light_mut(|l| l.error = e);
-            }
-            let fx_seg = s.seg;
-            let Some(tk) = target.0.get_mut(k) else { continue };
-            if tk.uid == s.uid && s.geom.offset != tk.geom.offset {
-              // an effect moved the segment's offset (Halloween Eyes keeps its row there on a matrix): "of" shows it
-              tk.geom.offset = s.geom.offset;
-              let (uid, offset) = (s.uid, s.geom.offset);
-              light_mut(|cur| {
-                let n = cur.nsegs as usize;
-                if let Some(ls) = cur.segs[..n].iter_mut().find(|ls| ls.uid == uid) {
-                  ls.geom.offset = offset;
-                }
+          in_iram(|| {
+            let t_ov = if TEST_HOOKS { Instant::now() } else { frame_start };
+            // handleOverlayDraw(): the usermods' overlays first, then WLED's own (its clock and countdown draw only while the
+            // overlay is on: the colors and times are worked out only then, not on every frame)
+            usermods::overlay(&mut frame_px);
+            let overlay = config(|c| c.overlay);
+            if overlay.current == 1 {
+              let (secondary, overlay_solid_black) = light(|l| {
+                (
+                  l.segs[l.first_selected()].seg.colors[1],
+                  l.segs().iter().filter(|s| s.is_active()).all(|s| s.seg.mode == 0 && s.seg.colors[0] == 0),
+                )
               });
-            }
-            let before = tk.seg;
-            if tk.uid == s.uid && fx_seg != before {
-              // an effect changed its segment, as WLED's do (Scanner Dual turns on "Dual", Slow Transition moves the
-              // CCT, audio effects set their sliders): the light takes over what changed
-              tk.seg = fx_seg;
-              light_mut(|cur| {
-                let n = cur.nsegs as usize;
-                if let Some(ls) = cur.segs[..n].iter_mut().find(|ls| ls.uid == s.uid && ls.seg.mode == fx_seg.mode) {
-                  if fx_seg.check1 != before.check1 {
-                    ls.seg.check1 = fx_seg.check1;
-                  }
-                  if fx_seg.cct != before.cct {
-                    ls.seg.cct = fx_seg.cct;
-                  }
-                  if fx_seg.custom1 != before.custom1 {
-                    ls.seg.custom1 = fx_seg.custom1;
-                  }
-                  if fx_seg.custom2 != before.custom2 {
-                    ls.seg.custom2 = fx_seg.custom2;
-                  }
-                }
+              let (overlay_time, countdown) = critical_section::with(|cs| {
+                let c = CONFIG.borrow_ref(cs);
+                let mut clock = CLOCK.borrow_ref_mut(cs);
+                let now = clock.toki.second(now_ms);
+                let t = c.countdown.display_time(now_ms, &mut clock).unwrap_or(show.local_time);
+                (t, c.countdown.mode.then_some((now, c.countdown.time)))
               });
+              if let Some((now, target)) = countdown {
+                pixelbus_api::overlay::draw_countdown(&mut frame_px, overlay, now, target, secondary, overlay_solid_black);
+              } else {
+                pixelbus_api::overlay::draw(&mut frame_px, overlay, overlay_time, bri_t, overlay_solid_black);
+              }
             }
-          }
+            SHOWN_BRI.store(bri_t, Ordering::Relaxed);
+            // AI: below section was generated by an AI
+            OLD_BRI.store(show.bri.bri_old, Ordering::Relaxed);
+            // AI: end
+            let t_sg = if TEST_HOOKS { perf::part(4, t_ov) } else { frame_start };
+            for (k, s) in show.segs.iter_mut().enumerate() {
+              if s.rt.error != 0 {
+                // errorFlag for the UI (a 2D particle effect on the strip, effect data used up)
+                let e = core::mem::take(&mut s.rt.error);
+                light_mut(|l| l.error = e);
+              }
+              let fx_seg = s.seg;
+              let Some(tk) = target.0.get_mut(k) else { continue };
+              if tk.uid == s.uid && s.geom.offset != tk.geom.offset {
+                // an effect moved the segment's offset (Halloween Eyes keeps its row there on a matrix): "of" shows it
+                tk.geom.offset = s.geom.offset;
+                let (uid, offset) = (s.uid, s.geom.offset);
+                light_mut(|cur| {
+                  let n = cur.nsegs as usize;
+                  if let Some(ls) = cur.segs[..n].iter_mut().find(|ls| ls.uid == uid) {
+                    ls.geom.offset = offset;
+                  }
+                });
+              }
+              let before = tk.seg;
+              if tk.uid == s.uid && fx_seg != before {
+                // an effect changed its segment, as WLED's do (Scanner Dual turns on "Dual", Slow Transition moves the
+                // CCT, audio effects set their sliders): the light takes over what changed
+                tk.seg = fx_seg;
+                light_mut(|cur| {
+                  let n = cur.nsegs as usize;
+                  if let Some(ls) = cur.segs[..n].iter_mut().find(|ls| ls.uid == s.uid && ls.seg.mode == fx_seg.mode) {
+                    if fx_seg.check1 != before.check1 {
+                      ls.seg.check1 = fx_seg.check1;
+                    }
+                    if fx_seg.cct != before.cct {
+                      ls.seg.cct = fx_seg.cct;
+                    }
+                    if fx_seg.custom1 != before.custom1 {
+                      ls.seg.custom1 = fx_seg.custom1;
+                    }
+                    if fx_seg.custom2 != before.custom2 {
+                      ls.seg.custom2 = fx_seg.custom2;
+                    }
+                  }
+                });
+              }
+            }
+            if TEST_HOOKS { perf::part(5, t_sg); }
+          });
           // keep the live brightness and realtime output rules while servicing other segments.
           if realtime_main {
             let realtime = config(|c| c.realtime);
@@ -2802,16 +2836,19 @@ async fn main(spawner: Spawner) -> ! {
           let t_post = if TEST_HOOKS { Instant::now() } else { frame_start };
           if !direct_output { bri = bri_t16; }
           let mut tp = t_post;
-          bus.set_brightness16(bri, Some((&gamma, gamma_settings.value().to_bits())));
-          if TEST_HOOKS { tp = perf::part(0, tp); }
-          critical_section::with(|cs| {
-            let mut live = LIVE.borrow_ref_mut(cs);
-            live.0.copy_from_slice(&frame_px);
-            live.1 = (bri >> 8) as u8;
+          let color_settings = in_iram(|| {
+            bus.set_brightness16(bri, Some((&gamma, gamma_settings.value().to_bits())));
+            if TEST_HOOKS { tp = perf::part(0, tp); }
+            critical_section::with(|cs| {
+              let mut live = LIVE.borrow_ref_mut(cs);
+              live.0.copy_from_slice(&frame_px);
+              live.1 = (bri >> 8) as u8;
+            });
+            let color_settings = output_color_settings();
+            color_settings.apply(&mut gl);
+            if TEST_HOOKS { tp = perf::part(1, tp); }
+            color_settings
           });
-          let color_settings = output_color_settings();
-          color_settings.apply(&mut gl);
-          if TEST_HOOKS { tp = perf::part(1, tp); }
           // the relay before the LED data (it lets the power settle first)
           relay.update(bri).await;
           if TEST_HOOKS { perf::part(3, tp); }

@@ -338,6 +338,7 @@ impl Usermod for SevenSegmentDisplay {
     self.tick(cx.now, local, cx.actions, dev.as_str());
   }
 
+  fn draws_overlay(&self) -> bool { true }
   fn handle_overlay_draw(&mut self, _cx: &mut Cx, leds: &mut [u32]) { self.draw(leds); }
 
   fn on_mqtt_connect(&mut self, cx: &mut Cx) {

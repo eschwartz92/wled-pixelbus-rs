@@ -169,6 +169,7 @@ impl Usermod for AnalogClock {
     self.validate(cx.config.leds.total_len() as i32);
   }
 
+  fn draws_overlay(&self) -> bool { true }
   fn handle_overlay_draw(&mut self, cx: &mut Cx, leds: &mut [u32]) {
     let local = cx.local_time();
     let ms = cx.clock.toki.get_time(cx.now).ms;

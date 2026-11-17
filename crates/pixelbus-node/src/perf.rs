@@ -35,7 +35,7 @@ pub static PALETTE_SUM: core::sync::atomic::AtomicU32 = core::sync::atomic::Atom
 pub static COMPOSE_SUM: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);
 /// the encode and submit stages in parts (microseconds summed over the frames): brightness, the live copy and color
 /// settings, the pixel loop, the relay, show_bus, the hand-over to the second core
-pub static PARTS: [core::sync::atomic::AtomicU32; 10] = [const { core::sync::atomic::AtomicU32::new(0) }; 10];
+pub static PARTS: [core::sync::atomic::AtomicU32; 14] = [const { core::sync::atomic::AtomicU32::new(0) }; 14];
 pub fn part(k: usize, since: embassy_time::Instant) -> embassy_time::Instant {
   let now = embassy_time::Instant::now();
   PARTS[k].fetch_add((now - since).as_micros() as u32, core::sync::atomic::Ordering::Relaxed);
@@ -138,6 +138,7 @@ pub fn write_json(w: &mut dyn Write, reset: bool, raw: bool, wire_us: u32, targe
       // the jobs on the second core: the effects' own time and from posting to the end, the output's the same
       let l = |k: usize| PARTS[k].load(core::sync::atomic::Ordering::Relaxed) / n;
       write!(w, r#","core1_fx":[{},{}],"core1_out":[{},{}]"#, l(8), l(9), l(6), l(7))?;
+      write!(w, r#","pre_parts":[{},{},{},{}]"#, l(10), l(11), l(12), l(13))?;
       write!(w, r#","compose_mean":{},"palette_mean":{}"#, COMPOSE_SUM.load(core::sync::atomic::Ordering::Relaxed) / n, PALETTE_SUM.load(core::sync::atomic::Ordering::Relaxed) / n)?;
       write!(w, r#","split_mean":[{},{},{},{}]"#, SPLIT_SUM[0].load(core::sync::atomic::Ordering::Relaxed) / n, SPLIT_SUM[1].load(core::sync::atomic::Ordering::Relaxed) / n, SPLIT_SUM[2].load(core::sync::atomic::Ordering::Relaxed) / n, SPLIT_SUM[3].load(core::sync::atomic::Ordering::Relaxed) / n)?;
       // the slow frames (pre or svc over 1 ms) in the order they ran, as [frame index, period, pre, trans, svc, post, enc, submit]

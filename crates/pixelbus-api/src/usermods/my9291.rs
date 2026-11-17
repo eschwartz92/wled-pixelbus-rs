@@ -102,6 +102,7 @@ impl Usermod for My9291 {
   }
 
   /// the first pixel as the strip's frame has it, for `loop()`
+  fn draws_overlay(&self) -> bool { true }
   fn handle_overlay_draw(&mut self, _cx: &mut Cx, leds: &mut [u32]) {
     if let Some(&c) = leds.first() {
       self.pixel0 = c;

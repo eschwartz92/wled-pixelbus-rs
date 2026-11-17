@@ -162,6 +162,7 @@ impl Usermod for KlipperPercentage {
       self.percent = percent;
     }
   }
+  fn draws_overlay(&self) -> bool { true }
   fn handle_overlay_draw(&mut self, cx: &mut Cx, leds: &mut [u32]) {
     if self.enabled {
       if !(0..=2).contains(&self.direction) {

@@ -73,6 +73,7 @@ impl Usermod for ArtemisReceiver {
 
   fn on_own_udp(&mut self, payload: &[u8], cx: &mut Cx) { self.packet(payload, cx.config.leds.total_len() as usize) }
 
+  fn draws_overlay(&self) -> bool { true }
   fn handle_overlay_draw(&mut self, _cx: &mut Cx, leds: &mut [u32]) { self.draw(leds) }
 
   fn http_get(&self, path: &str, cx: &InfoCx) -> Option<(&'static str, String)> {

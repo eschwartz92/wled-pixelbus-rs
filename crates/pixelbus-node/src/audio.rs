@@ -108,6 +108,11 @@ pub fn palettes() -> Palettes {
   Palettes(ar::palettes(&fft), 3)
 }
 
+/// The palettes only if a segment uses one (IDs above 200): working them out from the FFT on every frame costs time
+pub fn palettes_if(used: bool) -> Palettes {
+  if used { palettes() } else { Palettes([[0; 16]; 3], 0) }
+}
+
 /// info's "umpalnames"
 pub fn palette_names() -> &'static [&'static str] {
   if palettes_on() {

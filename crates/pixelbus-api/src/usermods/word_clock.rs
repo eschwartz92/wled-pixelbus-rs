@@ -205,6 +205,7 @@ impl Usermod for WordClock {
     self.tick(cx.now, local);
   }
 
+  fn draws_overlay(&self) -> bool { true }
   fn handle_overlay_draw(&mut self, _cx: &mut Cx, leds: &mut [u32]) { self.draw(leds) }
 
   /// (an empty `addToJsonState()`)

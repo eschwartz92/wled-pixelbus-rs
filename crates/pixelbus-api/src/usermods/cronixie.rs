@@ -249,6 +249,7 @@ impl Usermod for Cronixie {
   }
 
   /// `handleOverlayDraw()`: of each tube's ten LEDs all but the lit digit's get the background
+  fn draws_overlay(&self) -> bool { true }
   fn handle_overlay_draw(&mut self, cx: &mut Cx, leds: &mut [u32]) {
     for i in 0..6usize {
       let o = 10 * i;
