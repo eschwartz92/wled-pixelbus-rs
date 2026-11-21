@@ -32,6 +32,7 @@ pub mod id {
   pub const ANIMATED_STAIRCASE: u16 = 14;
   pub const RTC: u16 = 15;
   pub const BH1750: u16 = 20;
+  pub const AHT10: u16 = 51;
   pub const TEMPERATURE: u16 = 3;
   pub const ADS1115: u16 = 35;
   pub const SN_PHOTORESISTOR: u16 = 17;
@@ -117,6 +118,8 @@ pub struct Cx<'a> {
 
 /// The hardware a usermod reads and drives, as the firmware gives it (WLED: Arduino's calls)
 pub trait Hw {
+  /// `WLED_MQTT_CONNECTED`: available without changing every context constructor.
+  fn mqtt_connected(&self) -> bool { false }
   /// LEDC allocation includes its shared timer; refuse an occupied channel or incompatible timer.
   #[cfg(any(feature = "um-pwm-fan", feature = "um-pwm-outputs"))]
   fn pwm_open(&self, _pin: u8, _frequency: u32, _bits: u8, _reserved: u16) -> Option<u8> { None }

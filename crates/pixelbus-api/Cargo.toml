@@ -48,6 +48,7 @@ um-temperature = ["pixelbus-fx/um-temperature"]
 um-staircase = []
 # usermods/BH1750_v2
 um-bh1750 = []
+um-aht10 = []
 # usermods/boblight
 um-boblight = []
 um-buzzer = []

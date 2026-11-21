@@ -53,6 +53,7 @@ fn i2c_code(e: esp_hal::i2c::master::Error) -> u8 {
 }
 
 impl pixelbus_api::usermod::Hw for NodeHw {
+  fn mqtt_connected(&self) -> bool { crate::mqtt::connected() }
   #[cfg(feature = "um-i2c")]
   fn i2c_begin(&self, sda: u8, scl: u8) -> bool {
     use esp_hal::gpio::AnyPin;
@@ -453,6 +454,8 @@ pub fn init() {
     u.add(Box::new(pixelbus_api::usermods::my9291::My9291::new()));
     #[cfg(feature = "um-bh1750")]
     u.add(Box::new(pixelbus_api::usermods::bh1750::Bh1750::new()));
+    #[cfg(feature = "um-aht10")]
+    u.add(Box::new(pixelbus_api::usermods::aht10::Aht10::new()));
     #[cfg(feature = "um-rtc")]
     u.add(Box::new(pixelbus_api::usermods::rtc::Rtc::new()));
     #[cfg(feature = "um-seven-segment-display")]

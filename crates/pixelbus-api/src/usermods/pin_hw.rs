@@ -5,6 +5,7 @@ pub(crate) struct PinHw<'a> {
   pub taken: u64,
 }
 impl crate::usermod::Hw for PinHw<'_> {
+  fn mqtt_connected(&self) -> bool { self.inner.mqtt_connected() }
   #[cfg(any(feature = "um-pwm-fan", feature = "um-pwm-outputs"))]
   fn pwm_open(&self, pin: u8, frequency: u32, bits: u8, reserved: u16) -> Option<u8> { self.inner.pwm_open(pin, frequency, bits, reserved) }
   #[cfg(any(feature = "um-pwm-fan", feature = "um-pwm-outputs"))]

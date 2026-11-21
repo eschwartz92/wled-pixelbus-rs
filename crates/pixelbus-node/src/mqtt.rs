@@ -24,6 +24,8 @@ const SMARTNEST: bool = cfg!(feature = "um-smartnest");
 
 /// Connected to the broker (`WLED_MQTT_CONNECTED`)
 static CONNECTED: AtomicBool = AtomicBool::new(false);
+/// `WLED_MQTT_CONNECTED` for sensor publish thresholds.
+pub fn connected() -> bool { CONNECTED.load(Ordering::Relaxed) }
 /// Messages for the session to publish as they come (button presses, the usermods'): topic, payload, retained
 static OUTBOX: Mutex<RefCell<Vec<(String, String, bool)>>> = Mutex::new(RefCell::new(Vec::new()));
 /// Topics the usermods subscribe to (`onMqttConnect()`), for this session
