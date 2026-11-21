@@ -47,6 +47,8 @@ pub mod sn_photoresistor;
 pub mod ads1115;
 #[cfg(feature = "um-bh1750")]
 pub mod bh1750;
+#[cfg(feature = "um-si7021")]
+pub mod si7021;
 #[cfg(feature = "um-sht")]
 pub mod sht;
 #[cfg(feature = "um-aht10")]
