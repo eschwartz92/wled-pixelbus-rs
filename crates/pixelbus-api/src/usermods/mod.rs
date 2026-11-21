@@ -58,6 +58,8 @@ pub mod seven_segment_display;
 pub mod smartnest;
 #[cfg(feature = "um-sn-photoresistor")]
 pub mod sn_photoresistor;
+#[cfg(feature = "um-max17048")]
+pub mod max17048;
 #[cfg(feature = "um-ina226")]
 pub mod ina226;
 #[cfg(feature = "um-si7021")]
