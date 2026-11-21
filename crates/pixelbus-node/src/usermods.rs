@@ -21,6 +21,9 @@ static ACTIONS: Mutex<RefCell<Vec<Action>>> = Mutex::new(RefCell::new(Vec::new()
 
 /// The chip's hardware for the usermods
 struct NodeHw;
+#[cfg(feature = "um-ld2410")]
+#[path = "usermods_radar.rs"]
+mod radar;
 #[cfg(any(feature = "um-pwm-fan", feature = "um-pwm-outputs"))]
 #[path = "usermods_pwm.rs"]
 mod pwm;
@@ -54,6 +57,10 @@ fn i2c_code(e: esp_hal::i2c::master::Error) -> u8 {
 
 impl pixelbus_api::usermod::Hw for NodeHw {
   fn mqtt_connected(&self) -> bool { crate::mqtt::connected() }
+  #[cfg(feature = "um-ld2410")]
+  fn radar_begin(&self, rx: u8, tx: u8) -> bool { radar::begin(rx, tx) }
+  #[cfg(feature = "um-ld2410")]
+  fn radar_read(&self, buf: &mut [u8]) -> usize { radar::read(buf) }
   #[cfg(feature = "um-i2c")]
   fn i2c_begin(&self, sda: u8, scl: u8) -> bool {
     use esp_hal::gpio::AnyPin;
@@ -460,6 +467,8 @@ pub fn init() {
     u.add(Box::new(pixelbus_api::usermods::sht::Sht::new()));
     #[cfg(feature = "um-aht10")]
     u.add(Box::new(pixelbus_api::usermods::aht10::Aht10::new()));
+    #[cfg(feature = "um-ld2410")]
+    u.add(Box::new(pixelbus_api::usermods::ld2410::Ld2410::new()));
     #[cfg(feature = "um-rtc")]
     u.add(Box::new(pixelbus_api::usermods::rtc::Rtc::new()));
     #[cfg(feature = "um-seven-segment-display")]

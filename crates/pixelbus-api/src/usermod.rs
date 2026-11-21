@@ -35,6 +35,7 @@ pub mod id {
   pub const SI7021_MQTT_HA: u16 = 29;
   pub const SHT: u16 = 39;
   pub const AHT10: u16 = 51;
+  pub const LD2410: u16 = 52;
   pub const TEMPERATURE: u16 = 3;
   pub const ADS1115: u16 = 35;
   pub const SN_PHOTORESISTOR: u16 = 17;
@@ -122,6 +123,11 @@ pub struct Cx<'a> {
 pub trait Hw {
   /// `WLED_MQTT_CONNECTED`: available without changing every context constructor.
   fn mqtt_connected(&self) -> bool { false }
+  /// UART1, 256000 baud, 8N1 for `LD2410Usermod::setup()`.
+  #[cfg(feature = "um-ld2410")]
+  fn radar_begin(&self, _rx: u8, _tx: u8) -> bool { false }
+  #[cfg(feature = "um-ld2410")]
+  fn radar_read(&self, _buf: &mut [u8]) -> usize { 0 }
   /// LEDC allocation includes its shared timer; refuse an occupied channel or incompatible timer.
   #[cfg(any(feature = "um-pwm-fan", feature = "um-pwm-outputs"))]
   fn pwm_open(&self, _pin: u8, _frequency: u32, _bits: u8, _reserved: u16) -> Option<u8> { None }
@@ -345,26 +351,58 @@ impl Usermods {
   /// `lookup(id)`
   pub fn lookup(&mut self, id: u16) -> Option<&mut Box<dyn Usermod>> { self.mods.iter_mut().find(|m| m.id() == id) }
 
-  #[cfg(not(any(feature = "um-pir-sensor-switch", feature = "um-buzzer", feature = "um-pwm-fan", feature = "um-pwm-outputs")))]
+  #[cfg(not(any(
+    feature = "um-pir-sensor-switch",
+    feature = "um-buzzer",
+    feature = "um-pwm-fan",
+    feature = "um-pwm-outputs",
+    feature = "um-ld2410"
+  )))]
   pub fn setup(&mut self, cx: &mut Cx) { self.mods.iter_mut().for_each(|m| m.setup(cx)) }
-  #[cfg(not(any(feature = "um-pir-sensor-switch", feature = "um-buzzer", feature = "um-pwm-fan", feature = "um-pwm-outputs")))]
+  #[cfg(not(any(
+    feature = "um-pir-sensor-switch",
+    feature = "um-buzzer",
+    feature = "um-pwm-fan",
+    feature = "um-pwm-outputs",
+    feature = "um-ld2410"
+  )))]
   pub fn loop_(&mut self, cx: &mut Cx) { self.mods.iter_mut().for_each(|m| m.loop_(cx)) }
-  #[cfg(any(feature = "um-pir-sensor-switch", feature = "um-buzzer", feature = "um-pwm-fan", feature = "um-pwm-outputs"))]
+  #[cfg(any(feature = "um-pir-sensor-switch", feature = "um-buzzer", feature = "um-pwm-fan", feature = "um-pwm-outputs", feature = "um-ld2410"))]
   pub fn setup(&mut self, cx: &mut Cx) { self.pin_calls(cx, true); }
-  #[cfg(any(feature = "um-pir-sensor-switch", feature = "um-buzzer", feature = "um-pwm-fan", feature = "um-pwm-outputs"))]
+  #[cfg(any(feature = "um-pir-sensor-switch", feature = "um-buzzer", feature = "um-pwm-fan", feature = "um-pwm-outputs", feature = "um-ld2410"))]
   pub fn loop_(&mut self, cx: &mut Cx) { self.pin_calls(cx, false); }
   /// Include other usermods' allocations in `pin_taken`, without borrowing the manager inside a hardware call.
-  #[cfg(any(feature = "um-pir-sensor-switch", feature = "um-buzzer", feature = "um-pwm-fan", feature = "um-pwm-outputs"))]
+  #[cfg(any(feature = "um-pir-sensor-switch", feature = "um-buzzer", feature = "um-pwm-fan", feature = "um-pwm-outputs", feature = "um-ld2410"))]
   fn pin_calls(&mut self, cx: &mut Cx, setup: bool) {
     for i in 0..self.mods.len() {
       let mut taken = 0u64;
       for (j, m) in self.mods.iter().enumerate() {
-        if j != i { for p in 0..40 { if m.owns_pin(p) { taken |= 1u64 << p; } } }
+        if j != i {
+          for p in 0..40 {
+            if m.owns_pin(p) {
+              taken |= 1u64 << p;
+            }
+          }
+        }
       }
       let hw = crate::usermods::pin_hw::PinHw { inner: cx.hw, taken };
-      let mut call = Cx { now: cx.now, light: cx.light, config: cx.config, clock: cx.clock, actions: cx.actions,
-        network: cx.network, net: cx.net, playlist: cx.playlist, hw: &hw, user_vars: cx.user_vars };
-      if setup { self.mods[i].setup(&mut call); } else { self.mods[i].loop_(&mut call); }
+      let mut call = Cx {
+        now: cx.now,
+        light: cx.light,
+        config: cx.config,
+        clock: cx.clock,
+        actions: cx.actions,
+        network: cx.network,
+        net: cx.net,
+        playlist: cx.playlist,
+        hw: &hw,
+        user_vars: cx.user_vars,
+      };
+      if setup {
+        self.mods[i].setup(&mut call);
+      } else {
+        self.mods[i].loop_(&mut call);
+      }
       cx.user_vars = call.user_vars;
     }
   }
@@ -403,10 +441,18 @@ impl Usermods {
   }
   /// The first usermod TCP port (the node serves one)
   pub fn tcp_ports(&self) -> Vec<u16> { self.mods.iter().filter_map(|m| m.tcp_port()).collect() }
-  pub fn on_tcp_open(&mut self, port: u16, cx: &mut Cx) -> bool { self.mods.iter_mut().filter(|m| m.tcp_port() == Some(port)).fold(true, |a, m| m.on_tcp_open(cx) && a) }
-  pub fn on_tcp_data(&mut self, port: u16, data: &[u8], cx: &mut Cx) { self.mods.iter_mut().filter(|m| m.tcp_port() == Some(port)).for_each(|m| m.on_tcp_data(data, cx)) }
-  pub fn tcp_poll(&mut self, port: u16, cx: &mut Cx, out: &mut Vec<u8>) -> bool { self.mods.iter_mut().filter(|m| m.tcp_port() == Some(port)).fold(true, |a, m| m.tcp_poll(cx, out) && a) }
-  pub fn on_tcp_close(&mut self, port: u16, cx: &mut Cx) { self.mods.iter_mut().filter(|m| m.tcp_port() == Some(port)).for_each(|m| m.on_tcp_close(cx)) }
+  pub fn on_tcp_open(&mut self, port: u16, cx: &mut Cx) -> bool {
+    self.mods.iter_mut().filter(|m| m.tcp_port() == Some(port)).fold(true, |a, m| m.on_tcp_open(cx) && a)
+  }
+  pub fn on_tcp_data(&mut self, port: u16, data: &[u8], cx: &mut Cx) {
+    self.mods.iter_mut().filter(|m| m.tcp_port() == Some(port)).for_each(|m| m.on_tcp_data(data, cx))
+  }
+  pub fn tcp_poll(&mut self, port: u16, cx: &mut Cx, out: &mut Vec<u8>) -> bool {
+    self.mods.iter_mut().filter(|m| m.tcp_port() == Some(port)).fold(true, |a, m| m.tcp_poll(cx, out) && a)
+  }
+  pub fn on_tcp_close(&mut self, port: u16, cx: &mut Cx) {
+    self.mods.iter_mut().filter(|m| m.tcp_port() == Some(port)).for_each(|m| m.on_tcp_close(cx))
+  }
   /// A packet on a usermod's own port, to the usermods with that port
   pub fn on_own_udp(&mut self, port: u16, payload: &[u8], cx: &mut Cx) {
     self.mods.iter_mut().filter(|m| m.udp_port() == Some(port)).for_each(|m| m.on_own_udp(payload, cx))

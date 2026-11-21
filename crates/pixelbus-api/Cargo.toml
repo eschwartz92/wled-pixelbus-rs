@@ -51,6 +51,7 @@ um-bh1750 = []
 um-si7021 = []
 um-sht = []
 um-aht10 = []
+um-ld2410 = []
 # usermods/boblight
 um-boblight = []
 um-buzzer = []

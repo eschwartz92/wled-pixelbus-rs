@@ -3469,6 +3469,23 @@ Default `scenes`: **1,453,552 bytes**; with test hooks: **1,468,912 bytes**.
 The sandbox denied linker access; the same offline build succeeded outside it.
 No Windows security policy changed. Not board-tested, no sensor fitted; no board
 or network requests, flashing, or board scripts run.
+### LD2410_v2 (`um-ld2410`, 2026-11-21)
+
+Ported `setup`, `loop`, config, info, `publishMqtt`, MQTT connect/discovery and id 52. UART1 uses
+`um-pins`, 256000 baud and 8N1; occupied pins/controllers are refused (the board default relay occupies GPIO18).
+Kept the C++ quirks: presence is reported as stationary, enabled is saved but not read, and saved UART pins are
+always 19/18 even when different pins were loaded. The missing library is replaced with Hi-Link report parsing;
+passive discovery, one-second connection expiry, and omitted command/firmware queries make this **Partial**.
+
+Verification: `cargo test --release -p pixelbus-api --features um-ld2410`: **342 passed**, including **4** new model
+tests for fragmented/corrupt reports, absence, readings/transitions, heartbeat, discovery, config and info.
+`cargo test --release --workspace` was attempted; the existing difftest C++ harness cannot compile against this
+reference tree (`gapOnes`, `setBrightness16`, and MSVC variable-length-array errors). No Windows policy block.
+Firmware `scenes,um-ld2410`: **1,465,040 bytes**, **107,824 bytes free**. The initial sandbox linker path error was
+resolved by the authorized offline build outside the sandbox. Default `scenes`: **1,454,800** bytes without hooks,
+**1,470,256 bytes** with hooks. Images use placeholder Wi-Fi credentials; esptool 4.11.0 from PlatformIO's Python
+was used because the default Python has no esptool. Generated the ignored UI copy with `patch_wled_ui.py`.
+**Not board-tested, no sensor fitted**; no board or network access, no flashing. Build logs/images remain ignored.
 <!-- AI: end -->
 
 

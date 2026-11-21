@@ -6,6 +6,10 @@ pub(crate) struct PinHw<'a> {
 }
 impl crate::usermod::Hw for PinHw<'_> {
   fn mqtt_connected(&self) -> bool { self.inner.mqtt_connected() }
+  #[cfg(feature = "um-ld2410")]
+  fn radar_begin(&self, rx: u8, tx: u8) -> bool { self.inner.radar_begin(rx, tx) }
+  #[cfg(feature = "um-ld2410")]
+  fn radar_read(&self, buf: &mut [u8]) -> usize { self.inner.radar_read(buf) }
   #[cfg(any(feature = "um-pwm-fan", feature = "um-pwm-outputs"))]
   fn pwm_open(&self, pin: u8, frequency: u32, bits: u8, reserved: u16) -> Option<u8> { self.inner.pwm_open(pin, frequency, bits, reserved) }
   #[cfg(any(feature = "um-pwm-fan", feature = "um-pwm-outputs"))]
