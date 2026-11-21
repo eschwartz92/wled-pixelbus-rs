@@ -130,6 +130,9 @@ input[type=file]::file-selector-button { font: inherit; color: inherit; backgrou
 #setlist .slider.bool > input { order: -1; }
 #setlist .slider.bool > .sub { grid-column: 2; }
 @media (max-width: 520px) { #savebar { flex-wrap: wrap; justify-content: flex-end; } #savebar #setnote { flex: 1 1 100%; } }
+/* AI: (the theme tabs wrap instead of scrolling sideways: on a phone most of them were off screen, unseen) */
+#looktabs { flex-wrap: wrap; overflow: visible; }
+#looktabs .tab { min-height: 38px; padding: 6px 14px; }
 /* Home is the library; the look's controls are in the sheet on a phone and a column beside the library on a wide screen */
 @media (max-width: 899px) { main > #p-look, main > #p-mods { display: none; } }
 @media (min-width: 900px) {
