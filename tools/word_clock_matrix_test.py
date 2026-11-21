@@ -7,6 +7,10 @@ The usermod expects ten segments (with fewer, `getSegment()` gives the main one)
 next minute and compares the segments that fall on the board's 30 LEDs with `displayTime()` for the node's local
 time. It avoids minute 0 (the hour chime saves preset 13). The light and presets.json are put back at the end.
 
+Before flashing a um-word-clock-matrix image, save presets.json: the usermod's hour chime saves the light as preset 13
+at minute 0, and until NTP sets the clock the time counts from boot (00:00), so it overwrites preset 13 right after
+the image boots (as WLED's does), before this check can save anything (2026-11-21).
+
 usage: python tools/word_clock_matrix_test.py [host]
 """
 import json, sys, time, urllib.request

@@ -2706,6 +2706,8 @@ async fn main(spawner: Spawner) -> ! {
           let audio_pals = audio::palettes_if(show.segs.iter().any(|s| s.seg.palette > 200));
           let tq = if TEST_HOOKS { perf::part(10, tq) } else { tq };
           let audio_link = audio::link();
+          // AI: (the GIF decoder freed when its segment's effect changed: `resetIfRequired()` -> `endImagePlayback()`)
+          images.release_unused(|k| show.segs.iter().any(|s| s.rt.seg_index as u32 == k && s.is_active() && s.seg.mode == pixelbus_fx::fx::IMAGE));
           let tq = if TEST_HOOKS { perf::part(11, tq) } else { tq };
           let frame = pixelbus_fx::Frame { now: now_ms, palette_blend: config(|c| c.palette_blend), frametime: frame_time, random_palette: &random_palette.current, palettes: pixelbus_fx::Palettes { custom: &custom, usermod: audio_pals.get() }, image: Some(&images), files: Some(&images), gamma: pixelbus_fx::Gamma8 { fwd: &gamma.t8, inv: &gamma.inv, color: gamma_settings.color }, bri: 0, last_frame: &[], timebase: light(|l| l.timebase) , audio: audio_link.as_ref()}; // (Show fills bri and last_frame)
           // WLED's localTime (before NTP or a client sets the clock it counts the seconds from boot, as from 1970)
