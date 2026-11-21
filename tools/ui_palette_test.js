@@ -23,13 +23,13 @@ const check = (n, c, d = "") => { if (!c) fails++; console.log((c ? "PASS " : "F
     const grey = await p.$$eval("#palopts .palsw", (e) => e.filter((x) => x.style.background.includes("68, 68, 68")).length);
     check("each with its colors (none left grey)", grey === 0, grey + " grey");
     check("the current one is marked", (await p.getAttribute('#palopts [aria-selected="true"]', "data-pal")) === String(zr.pal), "");
-    await p.locator("#pallist").screenshot({ path: OUT + "/pal_open.png" });
+    await p.locator("#paldialog").screenshot({ path: OUT + "/pal_open.png" });
     await p.fill("#palq", "ocean"); await sleep(200);
     const found = await p.$$eval("#palopts .palopt", (e) => e.map((x) => x.textContent));
     check("search narrows the list", found.length >= 1 && found.every((t) => /ocean/i.test(t)), JSON.stringify(found));
     await p.locator("#palopts .palopt").first().click(); await sleep(1200);
     const want = pals.indexOf(found[0]), now = (await (await fetch(H + "/json/state")).json()).seg[0].pal;
-    check("a tap sets the palette on the light and closes the list", now === want && (await p.isHidden("#pallist")), now + " / " + want);
+    check("a tap sets the palette on the light and closes the list", now === want && (await p.isHidden("#paldialog")), now + " / " + want);
     check("the button follows", (await p.textContent("#palbtnname")) === found[0], await p.textContent("#palbtnname"));
     await p.locator("#p-look").screenshot({ path: OUT + "/pal_closed.png" });
     check("no script errors", errs.length === 0, errs.join(" | "));

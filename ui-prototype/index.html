@@ -135,28 +135,39 @@ input[type=file]::file-selector-button { font: inherit; color: inherit; backgrou
 .palbtn svg { width: 20px; height: 20px; color: var(--muted); }
 .palbtn[aria-expanded="true"] svg { transform: rotate(180deg); }
 .palsw { flex: none; width: 96px; height: 20px; border-radius: 6px; border: 1px solid var(--line); }
-.pallist { display: grid; gap: 8px; border: 1px solid var(--line); border-radius: 12px; padding: 8px; background: var(--panel2); }
-.pallist input { min-height: 40px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); padding: 0 10px; }
-.palopts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; max-height: 46vh; overflow-y: auto; }
+.palopts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+/* a dialog: from the bottom on a phone, centered on a wide screen; the page behind does not scroll */
+.scrim.top { z-index: 9; }
+.dialog { position: fixed; left: 0; right: 0; bottom: 0; top: 8dvh; z-index: 10; display: grid; grid-template-rows: auto auto minmax(0, 1fr);
+  background: var(--bg); border: 1px solid var(--line); border-bottom: 0; border-radius: 18px 18px 0 0; box-shadow: 0 -12px 40px rgba(0, 0, 0, .5); }
+.dialog:not([hidden]) { animation: sheetup .18s ease-out; }
+@media (prefers-reduced-motion: reduce) { .dialog:not([hidden]) { animation: none; } }
+.dialogsearch { padding: 10px 12px 0; }
+.dialogsearch input { width: 100%; min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); padding: 0 12px; }
+.dialogbody { overflow-y: auto; overscroll-behavior: contain; padding: 10px 12px calc(16px + env(safe-area-inset-bottom)); }
+html.modal, html.modal body { overflow: hidden; }
+@media (min-width: 900px) { .dialog { top: 10dvh; bottom: 10dvh; left: 50%; right: auto; width: min(720px, 90vw); transform: translateX(-50%); border-radius: 18px; border-bottom: 1px solid var(--line); }
+  .dialog:not([hidden]) { animation: none; } }
 .palopt { display: grid; gap: 6px; padding: 8px; border: 1px solid transparent; border-radius: 10px; background: var(--panel); text-align: left; font-size: .9rem; }
 .palopt .palsw { width: 100%; height: 22px; }
 .palopt[aria-selected="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 /* (2026-11-21, design critique: one place for the look, one signal for "applied", settings that show what is unsaved) */
-:root { --navh: calc(57px + env(safe-area-inset-bottom)); --nowh: 64px; }
+:root { --navh: calc(57px + env(safe-area-inset-bottom)); --nowh: 78px; }
 main { padding-bottom: calc(var(--nowh) + 24px); }
 .nowbar { position: fixed; left: 0; right: 0; bottom: var(--navh); z-index: 6; padding: 0 8px 6px; pointer-events: none; }
-.nbmain { pointer-events: auto; width: 100%; max-width: 760px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) auto 22px; align-items: center; gap: 12px;
+.nbmain { pointer-events: auto; width: 100%; max-width: 760px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) 22px; grid-template-rows: auto auto; align-items: center; column-gap: 12px; row-gap: 8px;
   background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 10px 12px; text-align: left; box-shadow: 0 -6px 24px rgba(0, 0, 0, .35); overflow: hidden; }
-.nbmain svg { width: 22px; height: 22px; color: var(--muted); }
+.nbmain svg { width: 22px; height: 22px; color: var(--muted); grid-column: 2; grid-row: 1 / 3; }
 .nbmain[aria-expanded="true"] svg { transform: rotate(180deg); }
 .strip { position: relative; display: block; height: 18px; min-width: 0; }
 .strip canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 9px; display: block; }
 #preview { background: #000; }
 /* the strip's own light, spilling around it */
-#previewglow { filter: blur(9px) saturate(1.5); opacity: .6; transform: scale(1.04, 2.2); }
-.nbtext { display: grid; min-width: 0; max-width: 46vw; text-align: right; }
+#previewglow { filter: blur(8px) saturate(1.5); opacity: .5; transform: scale(1.03, 1.5); }
+.strip { grid-column: 1; grid-row: 1; }
+.nbtext { grid-column: 1; grid-row: 2; min-width: 0; text-align: left; line-height: 1.3; }
 #nbsub.on { color: var(--accent); }
-.nbtext b { font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nbtext b { font-weight: 650; }
 .scrim { position: fixed; inset: 0; z-index: 7; background: rgba(0, 0, 0, .45); }
 .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 8; max-height: 82dvh; display: grid; grid-template-rows: auto minmax(0, 1fr); max-width: 760px; margin: 0 auto;
   background: var(--bg); border: 1px solid var(--line); border-bottom: 0; border-radius: 18px 18px 0 0; box-shadow: 0 -12px 40px rgba(0, 0, 0, .5); }
@@ -224,11 +235,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
       <div id="sliders" class="list"></div>
       <div class="palpick"><label class="sub" for="pal">Palette</label><select id="pal" class="sr-only" tabindex="-1" aria-hidden="true"></select>
         <!-- AI: below section was generated by an AI -->
-        <button class="palbtn" id="palbtn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="pallist"><span class="palsw" id="palbtnsw"></span><span class="grow" id="palbtnname">-</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
-        <div class="pallist" id="pallist" hidden>
-          <input type="search" id="palq" placeholder="Search palettes" aria-label="Search palettes">
-          <div class="palopts" id="palopts" role="listbox" aria-label="Palettes"></div>
-        </div>
+        <button class="palbtn" id="palbtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="paldialog"><span class="palsw" id="palbtnsw"></span><span class="grow" id="palbtnname">-</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
         <!-- AI: end -->
       </div>
       <div class="chips" id="colors"></div>
@@ -393,7 +400,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 <div class="nowbar" id="nowbar">
   <button class="nbmain" id="nbopen" type="button" aria-expanded="false" aria-controls="sheet">
     <span class="strip"><canvas id="previewglow" aria-hidden="true"></canvas><canvas id="preview" aria-label="Live preview of the lights"></canvas></span>
-    <span class="nbtext"><b id="nbname">-</b><span class="sub" id="nbsub">Adjust</span></span>
+    <span class="nbtext"><b id="nbname">-</b> <span class="sub" id="nbsub">Adjust</span></span>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>
   </button>
 </div>
@@ -401,6 +408,15 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheettitle" hidden>
   <div class="sheethead"><b id="sheettitle">Adjust the look</b><button class="tab" id="sheetclose" type="button">Done</button></div>
   <div class="sheetbody" id="sheetbody"></div>
+</div>
+<!-- AI: end -->
+<!-- AI: below section was generated by an AI -->
+<!-- the palette chooser: a dialog over everything (the look card may itself be in the adjust sheet) -->
+<div class="scrim top" id="palscrim" hidden></div>
+<div class="dialog" id="paldialog" role="dialog" aria-modal="true" aria-labelledby="paltitle" hidden>
+  <div class="sheethead"><b id="paltitle">Choose a palette</b><button class="tab" id="palclose" type="button">Done</button></div>
+  <div class="dialogsearch"><input type="search" id="palq" placeholder="Search palettes" aria-label="Search palettes"></div>
+  <div class="dialogbody"><div class="palopts" id="palopts" role="listbox" aria-label="Palettes"></div></div>
 </div>
 <!-- AI: end -->
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -548,7 +564,7 @@ function render() {
   if (document.activeElement !== $("pal")) $("pal").value = s.pal ?? 0;
   // AI: (the palette button shows the palette as its colors; the open list follows a change made elsewhere)
   $("palbtnname").textContent = PAL[s.pal ?? 0] || "-"; $("palbtnsw").style.background = palSwatch(s.pal ?? 0, s);
-  if (!$("pallist").hidden) markPal();
+  if (!$("paldialog").hidden) markPal();
   const cols = $("colors"), cs = s.col || [];
   // AI: below section was generated by an AI
   // the palettes made from the colors (2 "* Color 1", 3 "* Colors 1&2", 4 "* Color Gradient", 5 "* Colors Only") use 1, 2 or 3 of them
@@ -732,9 +748,11 @@ function buildStatic() {
   PAL.forEach((n, i) => { const o = document.createElement("option"); o.value = i; o.textContent = n; sel.appendChild(o); });
   sel.addEventListener("change", () => sendSeg({ pal: +sel.value }));
   // AI: below section was generated by an AI
-  $("palbtn").addEventListener("click", () => ($("pallist").hidden ? openPal() : closePal()));
+  $("palbtn").addEventListener("click", openPal);
   $("palq").addEventListener("input", buildPalList);
-  $("pallist").addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); closePal(); $("palbtn").focus(); } });
+  $("palclose").addEventListener("click", () => { closePal(); $("palbtn").focus(); });
+  $("palscrim").addEventListener("click", () => { closePal(); $("palbtn").focus(); });
+  $("paldialog").addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); closePal(); $("palbtn").focus(); } });
   // AI: end
 }
 // AI: below section was generated by an AI
@@ -764,10 +782,15 @@ function buildPalList() {
 }
 function markPal() { const cur = String(seg().pal ?? 0); $("palopts").querySelectorAll(".palopt").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.pal === cur))); }
 function openPal() {
-  $("palq").value = ""; buildPalList(); $("pallist").hidden = false; $("palbtn").setAttribute("aria-expanded", "true");
-  const cur = $("palopts").querySelector('[aria-selected="true"]'); if (cur) cur.scrollIntoView({ block: "nearest" });
+  $("palq").value = ""; buildPalList(); $("paldialog").hidden = false; $("palscrim").hidden = false; $("palbtn").setAttribute("aria-expanded", "true");
+  document.documentElement.classList.add("modal");
+  const cur = $("palopts").querySelector('[aria-selected="true"]'); if (cur) cur.scrollIntoView({ block: "center" });
+  (cur || $("palclose")).focus({ preventScroll: true });
 }
-function closePal() { $("pallist").hidden = true; $("palbtn").setAttribute("aria-expanded", "false"); }
+function closePal() {
+  $("paldialog").hidden = true; $("palscrim").hidden = true; $("palbtn").setAttribute("aria-expanded", "false");
+  document.documentElement.classList.remove("modal");
+}
 // AI: end
 /* favorites: the presets pinned on Home (kept in this browser; none pinned: all of them) */
 function favs() { try { return JSON.parse(localStorage.getItem("fav") || "[]"); } catch (e) { return []; } }
@@ -1762,7 +1785,7 @@ async function boot() {
   render(); page((location.hash || "#home").slice(1) || "home");
   window.addEventListener("hashchange", () => { const p = location.hash.slice(1); if (["home", "looks", "zones", "schedule", "more", "settings", "setup"].includes(p)) page(p); });
   // palette previews, a page at a time, for the scene cards
-  for (let p = 0; p < 12; p++) { try { const r = await api("/json/palx?page=" + p); Object.assign(PALX, r.p); render(); if (!$("pallist").hidden) buildPalList(); if (p >= r.m) break; if (!$("scenepane").classList.contains("hidden")) buildScenes(); } catch (e) { break; } }
+  for (let p = 0; p < 12; p++) { try { const r = await api("/json/palx?page=" + p); Object.assign(PALX, r.p); render(); if (!$("paldialog").hidden) buildPalList(); if (p >= r.m) break; if (!$("scenepane").classList.contains("hidden")) buildScenes(); } catch (e) { break; } }
   paintLive();
   setInterval(async () => { if (document.hidden) return; try { const si2 = await api("/json/si"); if (!pending && !sending) { S = si2.state; INFO = si2.info; render(); } } catch (e) { /* offline */ } }, 2500);
 }
