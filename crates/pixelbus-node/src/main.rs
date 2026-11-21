@@ -1349,9 +1349,10 @@ async fn main(spawner: Spawner) -> ! {
   // went to it, a 12,496-byte stack; at 8,400 bytes, preset loads and saves overran it.
   // (2026-11-17: the second core's stack moved to the heap, its 4 KB of static memory came here too)
   esp_alloc::heap_allocator!(size: 71 * 1024 + 512);
-  // (heap_trace.rs's table takes about 2 KB of static memory)
+  // (heap_trace.rs's table takes about 2 KB of static memory, so its heap is 2 KB smaller; AI: it was 2 KB larger, and
+  // the trace image overran the main stack at boot, 2026-11-21)
   #[cfg(all(feature = "heap-trace", not(feature = "ethernet-primary")))]
-  esp_alloc::heap_allocator!(size: 73 * 1024 + 512);
+  esp_alloc::heap_allocator!(size: 69 * 1024 + 512);
   // reserve static RAM for Ethernet DMA descriptors and packet buffers.
   #[cfg(all(not(feature = "heap-trace"), feature = "ethernet-primary"))]
   esp_alloc::heap_allocator!(size: 56 * 1024);
