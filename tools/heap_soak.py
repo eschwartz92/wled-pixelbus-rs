@@ -32,10 +32,11 @@ ap.add_argument("--reconnect", type=int, default=0, metavar="N", help="heap-trac
 ap.add_argument("--scan", action="store_true", help="also run a /json/net scan every 5 cycles")
 ap.add_argument("--trace", action="store_true", help="heap-trace builds: also log /test/heap (live allocations by size)")
 ap.add_argument("--label", default="")
+ap.add_argument("--slot", type=int, default=250, help="the preset slot saved and deleted (must be free; auto_save uses 250)")
 ap.add_argument("--out", default="results/heap_soak.txt")
 args = ap.parse_args()
 HOST = args.host
-SLOT = 250
+SLOT = args.slot
 
 
 def http(path, body=None, ctype="application/json", timeout=15):
