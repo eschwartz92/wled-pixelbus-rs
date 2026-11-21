@@ -415,7 +415,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       const b = "----ui", body = `--${b}\r\nContent-Disposition: form-data; name="data"; filename="/presets.json"\r\n\r\n${presets0}\r\n--${b}--\r\n`;
       await fetch(BASE + "/upload", { method: "POST", headers: { "Content-Type": "multipart/form-data; boundary=" + b }, body }); await sleep(1500);
     }
-    await api("/json/state", { on: state0.on, bri: state0.bri, transition: state0.transition, seg: state0.seg.map((s) => ({ id: s.id, fx: s.fx, sx: s.sx, ix: s.ix, pal: s.pal, col: s.col, frz: false, mod: { blink: 0, breathe: 0, sparkle: 0, trail: 0, hue: 0 } })) });
+    await api("/json/state", { on: state0.on, bri: state0.bri, transition: state0.transition, seg: state0.seg.map((s) => ({ id: s.id, fx: s.fx, sx: s.sx, ix: s.ix, c1: s.c1, c2: s.c2, c3: s.c3, o1: !!s.o1, o2: !!s.o2, o3: !!s.o3, pal: s.pal, col: s.col, frz: false, mod: Object.assign({ blink: 0, breathe: 0, sparkle: 0, trail: 0, hue: 0 }, s.mod || {}) })) }); // AI: (the whole look, its modifiers too)
     const after = await api("/json/cfg");
     check("settings and timers put back", after.light.tr.dur === cfg0.light.tr.dur && JSON.stringify(after.timers.ins) === JSON.stringify(cfg0.timers.ins) && after.id.name === cfg0.id.name);
     check("presets.json put back", (await (await tryFetch(BASE + "/presets.json")).text()) === presets0);
