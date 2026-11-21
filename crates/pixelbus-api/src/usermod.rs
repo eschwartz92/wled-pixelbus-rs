@@ -32,6 +32,7 @@ pub mod id {
   pub const ANIMATED_STAIRCASE: u16 = 14;
   pub const RTC: u16 = 15;
   pub const BH1750: u16 = 20;
+  pub const BME280: u16 = 30;
   pub const MAX17048: u16 = 48;
   pub const INA226: u16 = 50;
   pub const SI7021_MQTT_HA: u16 = 29;
