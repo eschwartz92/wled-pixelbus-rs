@@ -129,14 +129,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
     // Create: build an effect of two layers in the editor, save it (a file on the light), run it, delete it
     await page.click('nav button[data-p="home"]'); await sleep(400); await page.click('#looktabs button:has-text("Create")'); await sleep(1500);
-    await page.selectOption("#edlist select", { label: "Campfire" }); await sleep(300);
+    await page.locator('#scenes .scene[data-create="Campfire"]').click(); await sleep(600); // AI: (Create: cards; a card opens the editor dialog)
     check("Create: an example fills the form (Campfire: two layers, three sliders)", (await page.inputValue("#edname")) === "Campfire" && (await page.locator("#edlayers > div").count()) === 2 && (await page.locator('#edsliders input[type=checkbox]:checked').count()) === 3, await page.inputValue("#edname"));
     const snap = () => page.evaluate(() => { const c = document.getElementById("edpreview"), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2]; return s; });
     await sleep(800); const pv1 = await snap(); await sleep(700); const pv2 = await snap();
     check("Create: the preview (the engine as WebAssembly) draws Campfire and it moves", pv1 > 0 && pv1 !== pv2, `${pv1} ${pv2}`);
     await page.fill("#edname", "bad;name"); await sleep(500);
     check("Create: an invalid effect says why in the preview note", (await page.locator("#edprevnote").textContent()).includes("Not valid"), await page.locator("#edprevnote").textContent());
-    await page.click('#edlist button:has-text("New effect")'); await sleep(300);
+    await page.click("#edclose"); await sleep(300); await page.locator('#scenes .scene[data-create="New effect"]').click(); await sleep(400);
     // "Describe it": a language model service (faked here) answers first with a file the engine refuses, then with a valid one
     {
       const http = require("http"), seen = [];
@@ -157,14 +157,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       check("Describe it: the form shows the effect (name, two layers, a trail)", (await page.inputValue("#edname")) === "Ocean wave test" && (await page.locator("#edlayers > div").count()) === 2, await page.inputValue("#edname"));
       check("Describe it: the system prompt carries the format and the built-in effect names", seen[0].body.system.includes("Pacifica") && seen[0].body.system.includes('"layers"') && seen[0].body.model === "claude-sonnet-5-5");
       svc.close(); await page.evaluate(() => { localStorage.removeItem("aikey"); localStorage.removeItem("aiurl"); localStorage.removeItem("aimodel"); });
-      await page.click('#edlist button:has-text("New effect")'); await sleep(300);
+      await page.click("#edclose"); await sleep(300); await page.locator('#scenes .scene[data-create="New effect"]').click(); await sleep(400);
     }
     await page.fill("#edname", "UI test fx");
     await page.locator("#edlayers select").first().selectOption("Fire 2012"); await sleep(200);
     await page.click("#edaddlayer"); await sleep(300);
     const layerSel = page.locator("#edlayers > div").nth(1).locator("select").first();
     await layerSel.selectOption("Twinkle"); await sleep(200);
-    await page.locator("#edlayers > div").nth(1).locator("select").nth(7).selectOption("add"); await sleep(200);
+    await page.locator('#edlayers select[aria-label="Layer 2 blend"]').selectOption("add"); await sleep(200);
     await page.click("#edsave"); await sleep(4000);
     const effNow = await api("/json/eff");
     check("Create: Save puts the effect in the list", effNow.includes("UI test fx"), (await page.locator("#edstat").textContent()));
@@ -177,8 +177,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     }
     const fo = JSON.parse(f0);
     check("Create: the file has the two layers with the chosen effects and blend", fo.name === "UI test fx" && fo.layers.length === 2 && fo.layers[0].fx === "Fire 2012" && fo.layers[1].fx === "Twinkle" && fo.layers[1].blend === "add", f0.slice(0, 200));
-    await page.click("#looktabs button:has-text('Create')"); await sleep(1500);
-    await page.locator('#edlist button:has-text("UI test fx")').click(); await sleep(300);
+    await page.click("#edclose"); await sleep(1500);
+    await page.locator('#scenes .scene[data-create="UI test fx"]').click(); await sleep(400);
     await page.click("#eddelete"); await sleep(3500);
     check("Create: Delete removes it", !(await api("/json/eff")).includes("UI test fx"));
     check("Create: and the strip shows a built-in effect again", (await api("/json/state")).seg[0].fx < 221);

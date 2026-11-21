@@ -54,9 +54,6 @@ select { background: var(--panel2); border: 1px solid var(--line); border-radius
 main > .card { min-width: 0; }
 #p-backup input[type=file] { width: 100%; min-width: 0; }
 #p-backup .fx { flex: 1 1 8rem; min-width: 0; }
-#editorpane .row select, #editorpane .row input[type=text], #editorpane .row input[type=number] { width: auto; flex: 1 1 6.5rem; min-width: 0; max-width: 100%; }
-#editorpane input:not([type=checkbox]) { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 8px; min-height: 40px; color-scheme: dark; }
-#editorpane .scene { padding: 10px; }
 .tabs { display: flex; gap: 8px; overflow-x: auto; }
 .tab { border: 1px solid var(--line); background: var(--panel2); border-radius: 999px; padding: 8px 16px; min-height: 40px; white-space: nowrap; }
 .tab[aria-selected="true"] { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
@@ -149,6 +146,27 @@ input[type=file]::file-selector-button { font: inherit; color: inherit; backgrou
 html.sheeted .nowbar { z-index: 9; }
 html.sheeted .sheet { border-radius: 18px; border-bottom: 1px solid var(--line); left: 8px; right: 8px; }
 @media (min-width: 900px) { html.sheeted .sheet { left: 208px; } }
+/* the effect editor dialog: preview pinned at the top of the scrolling body, the actions at the bottom */
+#eddialog { grid-template-rows: auto minmax(0, 1fr) auto; }
+#eddialog .dialogbody { display: grid; gap: 12px; align-content: start; padding-top: 0; }
+.edpreviewbox { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 10px 0 6px; display: grid; gap: 4px; }
+#edpreview { width: 100%; height: 44px; border-radius: 10px; background: #000; border: 1px solid var(--line); display: block; }
+.edhead { margin: 8px 0 0; font-size: 1rem; font-weight: 650; }
+.edlayer { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.edlayer .row { flex-wrap: nowrap; }
+.edlayer select { min-width: 0; }
+.edlayer details summary, .edmore summary { cursor: pointer; color: var(--accent); min-height: 36px; display: flex; align-items: center; }
+.edlayer details .row { flex-wrap: wrap; }
+.edmore { border-top: 1px solid var(--line); padding-top: 8px; display: grid; gap: 8px; }
+.edmore[open] { padding-bottom: 4px; }
+#edsliders .row { flex-wrap: nowrap; }
+#edsliders input[type=text], #edsliders input[type=number], #edlayers input[type=number] { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 8px; min-height: 40px; min-width: 0; }
+#edsliders input[type=text] { flex: 1; }
+#edname, #aibox input, #aibox textarea { width: 100%; background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 10px; min-height: 44px; color: inherit; font: inherit; }
+#edjson { width: 100%; background: var(--panel2); color: inherit; border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+.edfoot { display: grid; gap: 8px; padding: 10px 12px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--bg); }
+.edfoot .danger { color: var(--bad); }
+.newsw { display: grid; place-items: center; font-size: 2rem; color: var(--accent); background: var(--panel); }
 /* the presets dialog: one row a preset, its colors, what it is, its actions */
 .prow { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 6px 12px; align-items: center; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
 .prow[aria-current="true"] { border-color: var(--accent); }
@@ -281,28 +299,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
       <!-- AI: end -->
       <div class="tabs" role="tablist" id="looktabs"></div>
       <div id="scenepane"><div class="sub hidden" id="todaynote" style="margin-bottom:8px"></div><div class="cards" id="scenes"></div></div>
-      <div id="editorpane" class="hidden">
-        <div class="sub">Make your own effect from layers of the built-in ones: each layer has its own settings, colors and blend. Saved on the light as a file; it then shows up in the effect list.</div>
-        <canvas id="edpreview" aria-label="Preview of the effect" style="width:100%;height:44px;border-radius:10px;background:#000;border:1px solid var(--line)"></canvas>
-        <div class="sub" id="edprevnote"></div>
-        <details id="aibox"><summary class="sub">Describe it, let an AI model make it (optional, needs your own API key)</summary>
-          <div class="slider"><label for="aitext"><span>What should it look like?</span></label><textarea id="aitext" rows="3" maxlength="600" placeholder="A slow ocean wave in blues with white sparkles on the crests" style="width:100%;background:var(--panel2);color:inherit;border:1px solid var(--line);border-radius:10px;padding:10px"></textarea></div>
-          <div class="slider"><label for="aikey"><span>API key</span></label><input id="aikey" type="password" autocomplete="off" placeholder="kept in this browser only, sent only to the address below"></div>
-          <div class="slider"><label for="aiurl"><span>Address and model</span></label><input id="aiurl" type="text" value="https://api.anthropic.com/v1/messages"><input id="aimodel" type="text" value="claude-sonnet-5-5" aria-label="Model"></div>
-          <div class="row"><button class="tab" id="aimake">Make it</button><span class="sub" id="aistat"></span></div>
-        </details>
-        <div class="row" id="edlist"></div>
-        <div class="slider"><label for="edname"><span>Name</span></label><input id="edname" type="text" maxlength="32"></div>
-        <h3 class="sub" style="margin:10px 0 4px">Sliders it shows</h3>
-        <div id="edsliders" class="list"></div>
-        <h3 class="sub" style="margin:10px 0 4px">Layers</h3>
-        <div id="edlayers" class="list"></div>
-        <div class="row"><button class="tab" id="edaddlayer">Add a layer</button></div>
-        <h3 class="sub" style="margin:10px 0 4px">On top of all layers (0 is off)</h3>
-        <div id="edmods" class="list"></div>
-        <div class="row"><button class="tab" id="edsave">Save and try</button><button class="tab" id="eddelete">Delete</button><button class="tab" id="edexport">Export</button><button class="tab" id="edimport">Import</button><span class="sub" id="edstat"></span></div>
-        <textarea id="edjson" class="hidden" rows="8" style="width:100%;background:var(--panel2);color:inherit;border:1px solid var(--line);border-radius:10px;padding:10px" aria-label="Effect file"></textarea>
-      </div>
     </section>
 
     <section class="card wide hidden" id="p-zones" data-page="zones"><h2>Zones</h2>
@@ -448,6 +444,39 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   <div class="sheethead"><b id="pretitle">Your presets</b><button class="tab" id="preclose" type="button">Done</button></div>
   <div class="dialogsearch"><button class="tab primary" id="presave" type="button">Save the current look as a new preset</button></div>
   <div class="dialogbody"><div class="list" id="prelist"></div></div>
+</div>
+<!-- AI: end -->
+<!-- AI: below section was generated by an AI -->
+<!-- the effect editor (Home > Create, a card): a dialog with the preview pinned at the top and Save pinned at the bottom -->
+<div class="scrim top" id="edscrim" hidden></div>
+<div class="dialog" id="eddialog" role="dialog" aria-modal="true" aria-labelledby="edtitle" hidden>
+  <div class="sheethead"><b id="edtitle">New effect</b><button class="tab" id="edclose" type="button">Done</button></div>
+  <div class="dialogbody" id="editorpane">
+    <div class="edpreviewbox"><canvas id="edpreview" aria-label="Preview of the effect"></canvas><div class="sub" id="edprevnote"></div></div>
+    <div class="slider"><label for="edname"><span>Name</span></label><input id="edname" type="text" maxlength="32"></div>
+    <h3 class="edhead">Layers</h3>
+    <div class="sub">Built-in effects stacked from the bottom up; each one blends with the layers under it.</div>
+    <div id="edlayers" class="list"></div>
+    <div class="row"><button class="tab" id="edaddlayer" type="button">Add a layer</button></div>
+    <h3 class="edhead">On top of all layers</h3>
+    <div id="edmods" class="list"></div>
+    <details class="edmore"><summary>Sliders this effect shows</summary>
+      <div class="sub">The sliders people get for this effect in the look's controls: which ones, their names and where they start.</div>
+      <div id="edsliders" class="list"></div>
+    </details>
+    <details id="aibox" class="edmore"><summary>Describe it and let an AI model make it</summary>
+      <div class="sub">Optional. Needs your own API key, which stays in this browser.</div>
+          <div class="slider"><label for="aitext"><span>What should it look like?</span></label><textarea id="aitext" rows="3" maxlength="600" placeholder="A slow ocean wave in blues with white sparkles on the crests" style="width:100%;background:var(--panel2);color:inherit;border:1px solid var(--line);border-radius:10px;padding:10px"></textarea></div>
+          <div class="slider"><label for="aikey"><span>API key</span></label><input id="aikey" type="password" autocomplete="off" placeholder="kept in this browser only, sent only to the address below"></div>
+          <div class="slider"><label for="aiurl"><span>Address and model</span></label><input id="aiurl" type="text" value="https://api.anthropic.com/v1/messages"><input id="aimodel" type="text" value="claude-sonnet-5-5" aria-label="Model"></div>
+          <div class="row"><button class="tab" id="aimake">Make it</button><span class="sub" id="aistat"></span></div>
+    </details>
+    <textarea id="edjson" class="hidden" rows="8" aria-label="The effect as text"></textarea>
+  </div>
+  <div class="edfoot">
+    <div class="row"><button class="tab primary" id="edsave" type="button">Save and show on the lights</button><span class="sub grow" id="edstat"></span></div>
+    <div class="row"><button class="tab" id="edexport" type="button">Copy as text</button><button class="tab" id="edimport" type="button">Paste text</button><button class="tab danger" id="eddelete" type="button">Delete</button></div>
+  </div>
 </div>
 <!-- AI: end -->
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -941,7 +970,7 @@ function loadWasm() {
 }
 function wasmText(n) { return new TextDecoder().decode(new Uint8Array(WASM.memory.buffer, WASM.buf_ptr(), n)); }
 function edPreviewTick(ts) {
-  if (lookTab !== "Create" || $("editorpane").classList.contains("hidden")) { EDPREVRAF = 0; return; }
+  if ($("eddialog").hidden) { EDPREVRAF = 0; return; }
   EDPREVRAF = requestAnimationFrame(edPreviewTick);
   if (!WASM || !ED) return;
   const key = JSON.stringify(ED), c = $("edpreview"), ctx = c.getContext("2d"), w = c.clientWidth, h = c.clientHeight, dpr = devicePixelRatio || 1;
@@ -991,7 +1020,7 @@ async function aiMake() {
         const f = new TextEncoder().encode(JSON.stringify(obj)), p = WASM.alloc(f.length); new Uint8Array(WASM.memory.buffer).set(f, p);
         const rc = WASM.set_custom_json(p, f.length); WASM.dealloc(p, f.length); if (rc !== 0) why = wasmText(rc); else WASM.clear_custom();
       }
-      if (obj && !why) { ED = obj; EDSLOT = -1; EDPREVKEY = ""; drawEditor(); $("aistat").textContent = "Done: look at the preview, change what you like, then Save and try."; return; }
+      if (obj && !why) { ED = obj; EDSLOT = -1; EDPREVKEY = ""; drawEditor(); $("aistat").textContent = "Done. Check the preview, change what you like, then save it."; return; }
       messages.push({ role: "assistant", content: out }, { role: "user", content: "The light refused that file: " + why + ". Answer again with the corrected JSON only." });
     }
     $("aistat").textContent = "The model could not make a valid file for that description; try describing it differently.";
@@ -1011,21 +1040,57 @@ const ED_MODS = [["blink", "Blink"], ["breathe", "Breathe"], ["sparkle", "Sparkl
 let ED = null, EDSLOT = -1, EDFILES = {};
 const edBlank = () => ({ v: 1, name: "My effect", sliders: { speed: { label: "Speed", default: 128 }, intensity: { label: "Intensity", default: 128 } }, layers: [{ fx: "Rainbow", params: { speed: "@speed", intensity: "@intensity" } }], mods: {} });
 function edBuiltin() { const mine = new Set(Object.values(EDFILES).map((f) => f.name)); return FX.filter((n) => n && !/^RSVD/.test(n) && !mine.has(n)); }
+// AI: below section was generated by an AI
+/* Home > Create: cards like the other sections (a new effect, the ones saved on the light, the examples); a card opens
+   the editor in its dialog */
+let EDSNAP = "";
 async function buildEditorList() {
   EDFILES = {};
   try { const l = await api("/edit?func=list"); for (const f of l) { const m = /^\/?fx(\d+)\.json$/.exec(f.name); if (m && +m[1] < 16) { try { EDFILES[+m[1]] = await api("/edit?func=download&path=/" + f.name.replace(/^\//, "")); } catch (e) { /* unreadable */ } } } } catch (e) { /* no list */ }
-  const box = $("edlist"); box.textContent = "";
-  const ex = document.createElement("select"); ex.setAttribute("aria-label", "Start from an example"); const o0 = document.createElement("option"); o0.value = ""; o0.textContent = "Start from an example..."; ex.appendChild(o0);
-  STARTERS.forEach((e, i) => { const o = document.createElement("option"); o.value = i; o.textContent = e.name; ex.appendChild(o); });
-  ex.addEventListener("change", () => { if (ex.value === "") return; ED = JSON.parse(JSON.stringify(STARTERS[+ex.value])); EDSLOT = -1; drawEditor(); });
-  const nw = document.createElement("button"); nw.className = "tab"; nw.textContent = "New effect";
-  box.appendChild(ex); nw.addEventListener("click", () => { ED = edBlank(); EDSLOT = -1; drawEditor(); }); box.appendChild(nw);
-  for (const [n, f] of Object.entries(EDFILES)) { const b = document.createElement("button"); b.className = "tab"; b.textContent = f.name; b.addEventListener("click", () => { ED = JSON.parse(JSON.stringify(f)); EDSLOT = +n; drawEditor(); }); box.appendChild(b); }
-  if (!ED) { ED = edBlank(); EDSLOT = -1; }
-  drawEditor();
+  if (!(PAGE === "home" && lookTab === "Create" && !($("libq").value || "").trim())) return;
+  const grid = $("scenes"); grid.textContent = "";
+  const card = (name, sub, bg, open) => {
+    const b = document.createElement("button"); b.className = "scene"; b.dataset.create = name;
+    b.innerHTML = `<div class="sw"></div><div class="t"><b></b><span></span></div>`; b.querySelector("b").textContent = name; b.querySelector("span").textContent = sub;
+    if (bg === "+") { b.firstChild.classList.add("newsw"); b.firstChild.textContent = "+"; } else b.firstChild.style.background = bg;
+    b.addEventListener("click", open); grid.appendChild(b);
+  };
+  const swatch = (obj) => { const L = (obj.layers || [])[0] || {}, id = FX.indexOf(L.fx); return palGradient(typeof L.palette === "number" ? L.palette : fxDefaultPal(id >= 0 ? id : 0)); };
+  card("New effect", "Start from scratch", "+", () => openEditor(edBlank(), -1));
+  for (const [n, f] of Object.entries(EDFILES)) card(f.name, "Yours", swatch(f), () => openEditor(JSON.parse(JSON.stringify(f)), +n));
+  // (an example you already saved under its name shows once, as yours)
+  const mine = new Set(Object.values(EDFILES).map((f) => f.name));
+  for (const e of STARTERS.filter((x) => !mine.has(x.name))) card(e.name, "Example to start from", swatch(e), () => openEditor(JSON.parse(JSON.stringify(e)), -1));
 }
+function openEditor(obj, slot) {
+  ED = obj; EDSLOT = slot; EDSNAP = JSON.stringify(ED); EDPREVKEY = "";
+  $("edtitle").textContent = slot >= 0 ? "Edit " + (ED.name || "effect") : STARTERS.some((e) => e.name === ED.name) ? "New effect from " + ED.name : "New effect";
+  $("edstat").textContent = ""; $("edjson").classList.add("hidden");
+  drawEditor();
+  $("eddialog").hidden = false; $("edscrim").hidden = false; document.documentElement.classList.add("modal");
+  $("editorpane").scrollTop = 0; $("edname").focus({ preventScroll: true });
+  startEdPreview();
+}
+function closeEditor(force) {
+  if (!force && ED && JSON.stringify(ED) !== EDSNAP && !confirm("Close without saving your changes to this effect?")) return;
+  $("eddialog").hidden = true; $("edscrim").hidden = true; document.documentElement.classList.remove("modal");
+}
+// AI: end
 function edSelect(options, value, on, label) { const e = document.createElement("select"); if (label) e.setAttribute("aria-label", label); options.forEach(([v, t]) => { const o = document.createElement("option"); o.value = v; o.textContent = t; e.appendChild(o); }); e.value = value; e.addEventListener("change", () => on(e.value)); return e; }
 function edNum(value, min, max, on, label) { const e = document.createElement("input"); e.type = "number"; e.min = min; e.max = max; e.value = value; e.style.maxWidth = "6rem"; e.setAttribute("aria-label", label); e.addEventListener("change", () => on(Math.max(min, Math.min(max, +e.value || 0)))); return e; }
+// AI: below section was generated by an AI
+/* the blend modes in plain words (the file keeps WLED's names) */
+const ED_BLEND_NAMES = { top: "On top", bottom: "Behind", add: "Add (brighter)", subtract: "Subtract", difference: "Difference", average: "Average",
+  multiply: "Multiply (darker)", divide: "Divide", lighten: "Lighten", darken: "Darken", screen: "Screen (brighter)", overlay: "Overlay",
+  hardlight: "Hard light", softlight: "Soft light", dodge: "Dodge", burn: "Burn", overlap: "Overlap" };
+function edRange(value, max, label, show, on) {
+  const d = document.createElement("div"); d.className = "slider";
+  d.innerHTML = `<label><span></span><output></output></label><input type="range" min="0" max="${max}">`;
+  d.querySelector("span").textContent = label; const r = d.querySelector("input"), o = d.querySelector("output");
+  r.value = value; r.setAttribute("aria-label", label); o.textContent = show(value);
+  r.addEventListener("input", () => { o.textContent = show(+r.value); on(+r.value); });
+  return d;
+}
 function drawEditor() {
   $("edname").value = ED.name || ""; $("edname").oninput = () => { ED.name = $("edname").value; };
   const sl = $("edsliders"); sl.textContent = "";
@@ -1040,36 +1105,41 @@ function drawEditor() {
   }
   const ly = $("edlayers"); ly.textContent = ""; const fxs = edBuiltin();
   ED.layers.forEach((L, i) => {
-    const card = document.createElement("div"); card.className = "scene"; card.style.display = "block";
+    const n = i + 1, card = document.createElement("div"); card.className = "edlayer";
     const head = document.createElement("div"); head.className = "row";
-    head.appendChild(edSelect(fxs.map((n) => [n, n]), L.fx, (v) => { L.fx = v; }, "Layer " + (i + 1) + " effect"));
-    const del = document.createElement("button"); del.className = "tab"; del.textContent = "Remove"; del.disabled = ED.layers.length < 2; del.addEventListener("click", () => { ED.layers.splice(i, 1); drawEditor(); });
+    const t = document.createElement("b"); t.textContent = n === 1 ? "Layer 1 (bottom)" : "Layer " + n; t.className = "grow"; head.appendChild(t);
+    const del = document.createElement("button"); del.className = "tab"; del.type = "button"; del.textContent = "Remove"; del.hidden = ED.layers.length < 2;
+    del.setAttribute("aria-label", "Remove layer " + n); del.addEventListener("click", () => { ED.layers.splice(i, 1); drawEditor(); });
     head.appendChild(del); card.appendChild(head);
+    card.appendChild(edSelect(fxs.map((x) => [x, x]), L.fx, (v) => { L.fx = v; }, "Layer " + n + " effect"));
+    const two = document.createElement("div"); two.className = "row";
+    two.appendChild(edSelect(ED_BLENDS.map((b) => [b, ED_BLEND_NAMES[b] || b]), L.blend || "top", (v) => { if (v === "top") delete L.blend; else L.blend = v; }, "Layer " + n + " blend"));
+    two.appendChild(edSelect([["segment", "The zone's palette"]].concat(PAL.map((x, j) => [String(j), x])), L.palette === undefined || L.palette === "segment" ? "segment" : String(L.palette), (v) => { if (v === "segment") delete L.palette; else L.palette = +v; }, "Layer " + n + " palette"));
+    card.appendChild(two);
+    card.appendChild(edRange(L.opacity === undefined ? 255 : L.opacity, 255, "Opacity", (v) => Math.round(v / 2.55) + "%", (v) => { if (v === 255) delete L.opacity; else L.opacity = v; }));
     L.params = L.params || {};
+    const more = document.createElement("details"); more.innerHTML = "<summary>Which sliders move what</summary>";
     for (const [k, def] of ED_SLIDERS) {
       const row = document.createElement("div"); row.className = "row"; const p = L.params[k];
       const kind = p === undefined ? "default" : typeof p === "number" ? "number" : typeof p === "string" ? "slider" : "range";
       const sliderNames = ED_SLIDERS.map(([a, b]) => ["@" + a, b]);
-      const t = document.createElement("span"); t.className = "sub"; t.textContent = def; t.style.minWidth = "5.5rem"; row.appendChild(t);
-      row.appendChild(edSelect([["default", "effect's own"], ["number", "a number"], ["slider", "follows a slider"], ["range", "slider in a range"]], kind, (v) => {
+      const lt = document.createElement("span"); lt.className = "sub"; lt.textContent = def; lt.style.minWidth = "5.5rem"; row.appendChild(lt);
+      row.appendChild(edSelect([["default", "the effect's own"], ["number", "a fixed number"], ["slider", "follows a slider"], ["range", "a slider, in a range"]], kind, (v) => {
         if (v === "default") delete L.params[k]; else if (v === "number") L.params[k] = 128; else if (v === "slider") L.params[k] = "@" + k; else L.params[k] = { from: "@" + k, range: [0, 255] }; drawEditor();
-      }, def + " source"));
+      }, "Layer " + n + " " + def + " source"));
       if (kind === "number") row.appendChild(edNum(p, 0, k === "c3" ? 31 : 255, (v) => { L.params[k] = v; }, def + " value"));
       if (kind === "slider") row.appendChild(edSelect(sliderNames, p, (v) => { L.params[k] = v; }, def + " slider"));
       if (kind === "range") { row.appendChild(edSelect(sliderNames, p.from, (v) => { p.from = v; }, def + " slider")); row.appendChild(edNum(p.range[0], 0, 255, (v) => { p.range[0] = v; }, def + " low")); row.appendChild(edNum(p.range[1], 0, 255, (v) => { p.range[1] = v; }, def + " high")); }
-      card.appendChild(row);
+      more.appendChild(row);
     }
-    const extra = document.createElement("div"); extra.className = "row";
-    extra.appendChild(edSelect([["segment", "segment's palette"]].concat(PAL.map((n, j) => [String(j), n])), L.palette === undefined || L.palette === "segment" ? "segment" : String(L.palette), (v) => { if (v === "segment") delete L.palette; else L.palette = +v; }, "Palette"));
-    extra.appendChild(edSelect(ED_BLENDS.map((b) => [b, b]), L.blend || "top", (v) => { if (v === "top") delete L.blend; else L.blend = v; }, "Blend"));
-    extra.appendChild(edNum(L.opacity === undefined ? 255 : L.opacity, 0, 255, (v) => { if (v === 255) delete L.opacity; else L.opacity = v; }, "Opacity"));
-    card.appendChild(extra); ly.appendChild(card);
+    card.appendChild(more); ly.appendChild(card);
   });
-  $("edaddlayer").disabled = ED.layers.length >= 4;
+  $("edaddlayer").disabled = ED.layers.length >= 4; $("edaddlayer").textContent = ED.layers.length >= 4 ? "Four layers is the most" : "Add a layer";
   const md = $("edmods"); md.textContent = ""; ED.mods = ED.mods || {};
-  for (const [k, label] of ED_MODS) { const row = document.createElement("div"); row.className = "row"; const t = document.createElement("span"); t.className = "sub"; t.textContent = label; t.style.minWidth = "5.5rem"; row.appendChild(t); row.appendChild(edNum(ED.mods[k] || 0, 0, 255, (v) => { if (v) ED.mods[k] = v; else delete ED.mods[k]; }, label)); md.appendChild(row); }
-  $("eddelete").disabled = EDSLOT < 0;
+  for (const [k, label] of ED_MODS) md.appendChild(edRange(ED.mods[k] || 0, 255, label, modPct, (v) => { if (v) ED.mods[k] = v; else delete ED.mods[k]; }));
+  $("eddelete").hidden = EDSLOT < 0;
 }
+// AI: end
 async function edUpload(slot, obj) {
   const data = JSON.stringify(obj), b = "----ed", body = `--${b}\r\nContent-Disposition: form-data; name="data"; filename="/fx${slot}.json"\r\n\r\n${data}\r\n--${b}--\r\n`;
   const r = await fetch("/upload", { method: "POST", headers: { "Content-Type": "multipart/form-data; boundary=" + b }, body }); if (!r.ok) throw new Error("upload");
@@ -1078,6 +1148,11 @@ async function edUpload(slot, obj) {
 async function reloadEffects() { FX = await api("/json/eff"); FXD = await api("/json/fxdata"); buildEffects(); }
 {
   $("edaddlayer").addEventListener("click", () => { ED.layers.push({ fx: "Solid" }); drawEditor(); });
+  // AI: below section was generated by an AI
+  $("edclose").addEventListener("click", () => closeEditor(false));
+  $("edscrim").addEventListener("click", () => closeEditor(false));
+  $("eddialog").addEventListener("keydown", (e) => { if (e.key === "Escape" && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) { e.stopPropagation(); closeEditor(false); } });
+  // AI: end
   $("edsave").addEventListener("click", async () => {
     if (JSON.stringify(ED).length > 2000) return ($("edstat").textContent = "Too big: the file is limited to 2 KB.");
     let slot = EDSLOT; if (slot < 0) { slot = 0; while (EDFILES[slot] && slot < 16) slot++; if (slot >= 16) return ($("edstat").textContent = "16 custom effects is the most."); }
@@ -1087,18 +1162,19 @@ async function reloadEffects() { FX = await api("/json/eff"); FXD = await api("/
     if (id < 0) { let why = ""; try { why = ((await api("/json/fxerrors")) || []).join(" / "); } catch (e) { /* none */ } $("edstat").textContent = "The light refused it: " + (why || "unknown reason"); return; }
     EDSLOT = slot; EDFILES[slot] = JSON.parse(JSON.stringify(ED));
     const sl = ED.sliders || {}; const o = { fx: id, fxdef: true };
-    send({ on: true, seg: [{ id: seg().id ?? 0, fx: id, fxdef: true }] }); $("edstat").textContent = "Saved and running."; buildEditorList();
+    send({ on: true, seg: [{ id: seg().id ?? 0, fx: id, fxdef: true }] }); $("edstat").textContent = "Saved. It is on the lights now.";
+    EDSNAP = JSON.stringify(ED); $("edtitle").textContent = "Edit " + ED.name; $("eddelete").hidden = false; buildEditorList(); // AI
   });
   $("eddelete").addEventListener("click", async () => {
-    if (EDSLOT < 0 || !confirm("Delete " + ED.name + "?")) return;
+    if (EDSLOT < 0 || !confirm(`Delete "${ED.name}"? It is removed from the light.`)) return;
     await fetch("/edit?func=delete&path=/fx" + EDSLOT + ".json"); await new Promise((r) => setTimeout(r, 1200));
-    ED = null; EDSLOT = -1; await reloadEffects(); try { S = (await api("/json/state")); } catch (e) { /* */ } buildEditorList();
+    const gone = ED.name; ED = null; EDSLOT = -1; closeEditor(true); toast("Deleted " + gone); await reloadEffects(); try { S = (await api("/json/state")); } catch (e) { /* */ } buildEditorList();
   });
-  $("edexport").addEventListener("click", () => { const t = $("edjson"); t.classList.remove("hidden"); t.value = JSON.stringify(ED, null, 1); t.select(); $("edstat").textContent = "Copy this text, or it is in the box to save as a .json file."; });
+  $("edexport").addEventListener("click", () => { const t = $("edjson"); t.classList.remove("hidden"); t.value = JSON.stringify(ED, null, 1); t.select(); try { navigator.clipboard.writeText(t.value); $("edstat").textContent = "Copied. The text is also in the box below."; } catch (e) { $("edstat").textContent = "Copy the text in the box below."; } t.scrollIntoView({ block: "nearest" }); });
   $("edimport").addEventListener("click", () => {
     const t = $("edjson");
-    if (t.classList.contains("hidden") || !t.value.trim()) { t.classList.remove("hidden"); t.value = ""; t.focus(); $("edstat").textContent = "Paste an effect file here, then press Import again."; return; }
-    try { const o = JSON.parse(t.value); if (!o || !Array.isArray(o.layers)) throw new Error("not an effect file"); ED = o; EDSLOT = -1; drawEditor(); t.classList.add("hidden"); $("edstat").textContent = "Imported: press Save and try."; } catch (e) { $("edstat").textContent = "That is not an effect file: " + e.message; }
+    if (t.classList.contains("hidden") || !t.value.trim()) { t.classList.remove("hidden"); t.value = ""; t.focus(); $("edstat").textContent = "Paste an effect's text in the box, then press Paste text again."; t.scrollIntoView({ block: "nearest" }); return; }
+    try { const o = JSON.parse(t.value); if (!o || !Array.isArray(o.layers)) throw new Error("not an effect file"); ED = o; EDSLOT = -1; drawEditor(); t.classList.add("hidden"); $("edstat").textContent = "Pasted. Save it to keep it on the light."; } catch (e) { $("edstat").textContent = "That text is not an effect (" + e.message + "). Copy it again from Copy as text."; }
   });
 }
 
@@ -1160,10 +1236,8 @@ function buildScenes() {
     b.addEventListener("click", () => { lookTab = t; $("libq").value = ""; buildScenes(); });
     lt.appendChild(b);
   }
-  const showEd = !q && lookTab === "Create";
-  $("scenepane").classList.toggle("hidden", showEd); $("editorpane").classList.toggle("hidden", !showEd);
-  if (showEd) { buildEditorList(); startEdPreview(); return; }
   const grid = $("scenes"); grid.textContent = ""; SCENEANIM = [];
+  if (!q && lookTab === "Create") { $("todaynote").classList.add("hidden"); buildEditorList(); return; } // AI: (Create: cards, the editor in its dialog)
   $("todaynote").classList.add("hidden"); // AI: (the Today note belongs to Today only; it stayed on the presets tab)
   if (!q && lookTab === "Presets") { buildMine(grid); return; }
   const today = !q && lookTab === "Today" ? todayPicks(new Date()) : null;
