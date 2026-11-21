@@ -27,6 +27,8 @@ pub mod klipper_percentage;
 pub mod ld2410;
 pub mod ldr_dusk_dawn;
 pub mod lux;
+#[cfg(feature = "um-mpu6050")]
+pub mod mpu6050;
 pub mod multi_relay;
 #[cfg(feature = "um-my9291")]
 pub mod my9291;

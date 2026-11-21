@@ -40,6 +40,7 @@ pub mod id {
   pub const AHT10: u16 = 51;
   pub const LD2410: u16 = 52;
   pub const VL53L0X: u16 = 12;
+  pub const IMU: u16 = 6;
   pub const TEMPERATURE: u16 = 3;
   pub const ADS1115: u16 = 35;
   pub const SN_PHOTORESISTOR: u16 = 17;
@@ -255,6 +256,9 @@ pub struct InfoCx<'a> {
 
 /// fcn_declare.h `class Usermod`: every call but `getId()` has WLED's default (nothing)
 pub trait Usermod: Send {
+  /// `MPU6050Driver::getUMData()`: the nine typed measurements when the DMP is ready.
+  #[cfg(feature = "um-mpu6050")]
+  fn imu_data(&self) -> Option<&crate::usermods::mpu6050::ImuData> { None }
   /// `getId()`
   fn id(&self) -> u16;
   /// `setup()`: once at start, after cfg.json was read (`readFromConfig()`)
@@ -469,6 +473,10 @@ impl Usermods {
   }
   /// `PinManager::getPinOwner()` for the usermods: the id of the usermod holding the pin
   pub fn pin_owner(&self, pin: u8) -> Option<u16> { self.mods.iter().find(|m| m.owns_pin(pin)).map(|m| m.id()) }
+
+  /// `UsermodManager::getUMData(..., USERMOD_ID_IMU)`.
+  #[cfg(feature = "um-mpu6050")]
+  pub fn imu_data(&self) -> Option<&crate::usermods::mpu6050::ImuData> { self.mods.iter().find(|m| m.id() == id::IMU).and_then(|m| m.imu_data()) }
 
   /// `addToJsonState()`: the members, each with its comma, for the state object (after "ledmap")
   pub fn state_json(&self, c: &Config) -> String {

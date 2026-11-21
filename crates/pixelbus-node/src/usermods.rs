@@ -477,6 +477,8 @@ pub fn init() {
     u.add(Box::new(pixelbus_api::usermods::ld2410::Ld2410::new()));
     #[cfg(feature = "um-vl53l0x")]
     u.add(Box::new(pixelbus_api::usermods::vl53l0x::Vl53l0x::new()));
+    #[cfg(feature = "um-mpu6050")]
+    u.add(Box::new(pixelbus_api::usermods::mpu6050::Mpu6050::new()));
     #[cfg(feature = "um-rtc")]
     u.add(Box::new(pixelbus_api::usermods::rtc::Rtc::new()));
     #[cfg(feature = "um-seven-segment-display")]

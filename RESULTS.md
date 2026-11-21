@@ -3594,6 +3594,27 @@ Default `scenes`: **1,453,552 bytes**; with test hooks: **1,468,912 bytes**.
 The sandbox denied linker access; the same offline build succeeded outside it.
 No Windows security policy changed. Not board-tested, no sensor fitted; no board
 or network requests, flashing, or board scripts run.
+### mpu6050_imu (`um-mpu6050`, 2026-11-21)
+
+Ported `MPU6050Driver` config/info, id 6, runtime reconfiguration, FIFO overflow/packet loop and typed
+`getUMData` access (nine measurements). Preserved the upstream always-false `readFromConfig` result
+(`configComplete = top.isNull()`), missing-key defaults and nested info arrays, including when disabled.
+The register access is from the MPU-6000/6050 register map, not the absent electroniccats library.
+**Partial:** MotionApps firmware upload and initialization/calibration are missing; a cold sensor never
+claims DMP readiness. The FIFO receiver requires an already running MotionApps 2.0 42-byte DMP stream.
+Only polling mode works; nonnegative `interrupt_pin` is saved but refused, without claiming/driving the pin.
+The shared I2C bus stays at 100 kHz instead of WLED setup requesting 400 kHz.
+Quaternion/derived-vector decoding replaces library calls and has not been compared against that library.
+No MQTT or HA code exists in WLED's class. **Not board-tested, no sensor fitted.**
+
+`cargo test --release -p pixelbus-api --features um-mpu6050`: **343 passed**, including **5** new chip-model
+and config/info tests. Plain workspace tests attempted: same existing difftest C++/MSVC compilation errors.
+The additional workspace run excluding difftest reached six LittleFS C interop failures because
+`target/lfsref/lfsref` is absent; no source was fetched (network access is prohibited).
+Firmware `scenes,um-mpu6050`: **1,468,384 bytes**, **104,480 bytes free**; offline build passed with the
+installed linker outside the sandbox. No Application Control block. Default `scenes` rebuilt after this
+change: **1,455,056 bytes** without hooks, **1,470,496 bytes** with hooks; the new feature is off by default. Placeholder credentials, no board/network access, no flashing.
+
 ### VL53L0X_gestures (`um-vl53l0x`, 2026-11-21)
 
 Ported `setup`, `loop`, `getId` (12), short button-zero actions (macro/toggle and MQTT), strict gesture
