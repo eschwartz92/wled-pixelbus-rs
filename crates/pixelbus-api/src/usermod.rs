@@ -37,6 +37,7 @@ pub mod id {
   pub const SHT: u16 = 39;
   pub const AHT10: u16 = 51;
   pub const LD2410: u16 = 52;
+  pub const VL53L0X: u16 = 12;
   pub const TEMPERATURE: u16 = 3;
   pub const ADS1115: u16 = 35;
   pub const SN_PHOTORESISTOR: u16 = 17;

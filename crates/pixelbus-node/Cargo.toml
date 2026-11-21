@@ -100,6 +100,7 @@ um-si7021 = ["um-i2c", "pixelbus-api/um-si7021"]
 um-sht = ["um-i2c", "pixelbus-api/um-sht"]
 um-aht10 = ["um-i2c", "pixelbus-api/um-aht10"]
 um-ld2410 = ["um-pins", "pixelbus-api/um-ld2410"]
+um-vl53l0x = ["um-i2c", "pixelbus-api/um-vl53l0x"]
 um-smartnest = []
 um-stairway-wipe = []
 # (STAIRCASE_WIPE_OFF: off by a wipe back)

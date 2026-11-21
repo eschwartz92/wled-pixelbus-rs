@@ -3501,6 +3501,22 @@ Default `scenes`: **1,453,552 bytes**; with test hooks: **1,468,912 bytes**.
 The sandbox denied linker access; the same offline build succeeded outside it.
 No Windows security policy changed. Not board-tested, no sensor fitted; no board
 or network requests, flashing, or board scripts run.
+### VL53L0X_gestures (`um-vl53l0x`, 2026-11-21)
+
+Ported `setup`, `loop`, `getId` (12), short button-zero actions (macro/toggle and MQTT), strict gesture
+thresholds and integer hold brightness. WLED does not override config, info or discovery. The I2C register
+transport is from the datasheet, not Pololu's absent library. **Partial:** no SPAD setup, tuning/calibration,
+20 ms timing-budget programming or private single-shot preamble; requires an already initialized sensor.
+Reads use cooperative 150 ms polling rather than blocking. **Not board-tested, no sensor fitted.**
+
+`cargo test --release -p pixelbus-api --features um-vl53l0x`: **341 passed**, including **3** new model tests
+(probe/absence, millimeter decoding, thresholds, macros, timeout, and the inherited config/info no-ops).
+Plain workspace tests attempted: existing difftest C++ errors (`gapOnes`, `setBrightness16`, MSVC VLAs).
+Firmware `scenes,um-vl53l0x`: **1,464,240 bytes**, **108,624 bytes free**. Offline build passed outside the
+sandbox after its linker path-access error; no Application Control block. Placeholder credentials only.
+Default `scenes` baseline from the preceding LD2410 verification: **1,454,800 bytes** without hooks,
+**1,470,256 bytes** with hooks; this feature is off by default. No board/network access or flashing.
+
 ### LD2410_v2 (`um-ld2410`, 2026-11-21)
 
 Ported `setup`, `loop`, config, info, `publishMqtt`, MQTT connect/discovery and id 52. UART1 uses

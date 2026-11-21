@@ -76,6 +76,8 @@ pub mod tetris_ai;
 pub mod udp_name_sync;
 #[cfg(feature = "um-user-fx")]
 pub mod user_fx;
+#[cfg(feature = "um-vl53l0x")]
+pub mod vl53l0x;
 pub mod word_clock;
 pub mod word_clock_matrix;
 // AI: end
