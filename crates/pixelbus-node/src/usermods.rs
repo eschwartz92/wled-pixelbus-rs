@@ -275,7 +275,7 @@ impl pixelbus_api::usermod::Hw for NodeHw {
     core::mem::forget(line);
   }
   /// `delayMicroseconds()`
-  #[cfg(feature = "um-my9291")]
+  #[cfg(any(feature = "um-my9291", feature = "um-sensors-to-mqtt"))]
   fn delay_us(&self, us: u32) { esp_hal::delay::Delay::new().delay_micros(us); }
   /// `pinMode(pin, INPUT_PULLUP)` (no pull on the input-only GPIO34-39)
   #[cfg(any(feature = "um-staircase", feature = "um-rotary-brightness-color", feature = "um-rotary-encoder-ui"))]
@@ -479,6 +479,8 @@ pub fn init() {
     u.add(Box::new(pixelbus_api::usermods::vl53l0x::Vl53l0x::new()));
     #[cfg(feature = "um-mpu6050")]
     u.add(Box::new(pixelbus_api::usermods::mpu6050::Mpu6050::new()));
+    #[cfg(feature = "um-sensors-to-mqtt")]
+    u.add(Box::new(pixelbus_api::usermods::sensors_to_mqtt::SensorsToMqtt::new()));
     #[cfg(feature = "um-rtc")]
     u.add(Box::new(pixelbus_api::usermods::rtc::Rtc::new()));
     #[cfg(feature = "um-seven-segment-display")]

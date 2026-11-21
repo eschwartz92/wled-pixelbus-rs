@@ -57,6 +57,7 @@ um-aht10 = []
 um-ld2410 = []
 um-vl53l0x = []
 um-mpu6050 = []
+um-sensors-to-mqtt = []
 # usermods/boblight
 um-boblight = []
 um-buzzer = []

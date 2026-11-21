@@ -56,6 +56,8 @@ pub mod rotary_brightness_color;
 pub mod rotary_encoder_ui;
 #[cfg(feature = "um-rtc")]
 pub mod rtc;
+#[cfg(feature = "um-sensors-to-mqtt")]
+pub mod sensors_to_mqtt;
 pub mod seven_segment_display;
 pub mod smartnest;
 #[cfg(feature = "um-sn-photoresistor")]

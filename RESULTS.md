@@ -3594,6 +3594,37 @@ Default `scenes`: **1,453,552 bytes**; with test hooks: **1,468,912 bytes**.
 The sandbox denied linker access; the same offline build succeeded outside it.
 No Windows security policy changed. Not board-tested, no sensor fitted; no board
 or network requests, flashing, or board scripts run.
+### sensors_to_mqtt (`um-sensors-to-mqtt`, 2026-11-21)
+
+Ported `UserMod_SensorsToMQTT::setup`, `connected`, `loop`, `_initialize`, `_mqttInitialize`,
+`_createMqttSensor`, `_updateSensorData` and `_getIaqIndex`. All three sensors must initialize;
+retries use the same 60-second schedule, Wi-Fi connection delays measurement by five seconds,
+and the strict unsigned `>` timer comparison is retained. Six retained readings and six retained
+Home Assistant discovery messages preserve topics, units, classes, IDs, expiry and IAQ thresholds
+(including "Unhealty"). WLED inherits unspecified id 1 and no-op config/info hooks; no settings or
+sensor-status info fields are invented. Discovery identifies the node's product/version.
+
+BMP280 (0x76), Si7021 (0x40) and CCS811 (0x5a) use datasheet register sequences through `Hw`,
+not the absent Adafruit libraries. Bosch integer compensation is checked against its worked example;
+Si7021 reset/ID/humidity conversion and CCS811 application start/10-second mode/environmental encoding
+are modelled. The node now enables the existing delay hook for this feature. **Partial:** read failures
+suppress that cycle's publications instead of reproducing library error values; configured, reserved
+I2C pins are required instead of falling back to Arduino default pins. Integer BMP temperature
+compensation quantizes to 0.01 degrees; library-equivalent rounding/error behavior is not verified.
+Initialization and humidity-conversion waits are synchronous (260 ms and 25 ms respectively).
+**Not board-tested, no sensor fitted.** No board, broker, network or flashing operations were performed.
+
+`cargo test --release -p pixelbus-api --features um-sensors-to-mqtt`: **346 passed**, including **8** new
+model tests for all-three-required/absence/retry, Bosch example 25.08 C and 1006.53 hPa, humidity/gas
+decoding, delay/pin requirements, cached gas readings, MQTT discovery/reconnect/timing, IAQ boundaries
+and the inherited config/info contract. Plain workspace tests attempted again: existing difftest
+C++/MSVC errors (`gapOnes`, `setBrightness16`, VLAs). The earlier run excluding difftest also found
+six LittleFS C interop tests blocked by absent `target/lfsref/lfsref`; no network fetch was attempted.
+Firmware `scenes,um-sensors-to-mqtt`: **1,468,656 bytes**, **104,208 bytes free**; offline build and
+local esptool conversion passed, using the installed linker outside the sandbox. No Application Control
+block. Default `scenes` rebuilt after this change: **1,455,056 bytes** without hooks and
+**1,470,496 bytes** with hooks. Images contain placeholder credentials and remain in ignored target directories.
+
 ### mpu6050_imu (`um-mpu6050`, 2026-11-21)
 
 Ported `MPU6050Driver` config/info, id 6, runtime reconfiguration, FIFO overflow/packet loop and typed
