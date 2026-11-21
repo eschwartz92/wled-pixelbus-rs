@@ -48,6 +48,7 @@ um-temperature = ["pixelbus-fx/um-temperature"]
 um-staircase = []
 # usermods/BH1750_v2
 um-bh1750 = []
+um-ina226 = []
 um-si7021 = []
 um-sht = []
 um-aht10 = []

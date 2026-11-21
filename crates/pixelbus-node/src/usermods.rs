@@ -461,6 +461,8 @@ pub fn init() {
     u.add(Box::new(pixelbus_api::usermods::my9291::My9291::new()));
     #[cfg(feature = "um-bh1750")]
     u.add(Box::new(pixelbus_api::usermods::bh1750::Bh1750::new()));
+    #[cfg(feature = "um-ina226")]
+    u.add(Box::new(pixelbus_api::usermods::ina226::Ina226::new()));
     #[cfg(feature = "um-si7021")]
     u.add(Box::new(pixelbus_api::usermods::si7021::Si7021::new()));
     #[cfg(feature = "um-sht")]
