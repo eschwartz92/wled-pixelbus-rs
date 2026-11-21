@@ -15,8 +15,9 @@ const check = (n, c, d = "") => { if (!c) fails++; console.log((c ? "PASS " : "F
   try {
     await fetch(H + "/json/state", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ seg: [{ id: 0, fx: 9 }] }) });
     const zr = (await (await fetch(H + "/json/state")).json()).seg[0]; // (the state the page shows: the effect switch may set its palette)
-    await p.goto(H + "/" + PAGE + "#home"); await p.waitForSelector("#modlist input", { timeout: 20000 }); await sleep(6000); // (the palette colors load in the background)
+    await p.goto(H + "/" + PAGE + "#home"); await p.waitForSelector("#modlist input", { state: "attached", timeout: 20000 }); await sleep(6000); // (the palette colors load in the background)
     check("the button names the palette", (await p.textContent("#palbtnname")) === pals[zr.pal], await p.textContent("#palbtnname"));
+    await p.click("#nbopen"); await sleep(400); // (the look card is in the adjust sheet on a phone)
     await p.click("#palbtn"); await sleep(400);
     const n = await p.locator("#palopts .palopt").count();
     check("the list shows every palette", n === pals.length, n + " of " + pals.length);

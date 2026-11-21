@@ -76,7 +76,7 @@ main > .card { min-width: 0; }
 .fx small { color: var(--muted); }
 header { grid-row: 1; }
 main { grid-row: 2; }
-nav { grid-row: 3; position: sticky; bottom: 0; background: var(--panel); border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(5, 1fr); padding-bottom: env(safe-area-inset-bottom); }
+nav { grid-row: 3; position: sticky; bottom: 0; background: var(--panel); border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(4, 1fr); padding-bottom: env(safe-area-inset-bottom); }
 nav button { background: none; border: 0; padding: 10px 4px 8px; display: grid; justify-items: center; gap: 2px; font-size: .75rem; color: var(--muted); min-height: 56px; }
 nav button[aria-current="page"] { color: var(--accent); font-weight: 650; }
 nav svg { width: 22px; height: 22px; }
@@ -130,6 +130,14 @@ input[type=file]::file-selector-button { font: inherit; color: inherit; backgrou
 #setlist .slider.bool > input { order: -1; }
 #setlist .slider.bool > .sub { grid-column: 2; }
 @media (max-width: 520px) { #savebar { flex-wrap: wrap; justify-content: flex-end; } #savebar #setnote { flex: 1 1 100%; } }
+/* Home is the library; the look's controls are in the sheet on a phone and a column beside the library on a wide screen */
+@media (max-width: 899px) { main > #p-look, main > #p-mods { display: none; } }
+@media (min-width: 900px) {
+  main.home { grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); align-items: start; }
+  main.home > #p-look { grid-column: 1; grid-row: 1; }
+  main.home > #p-mods { grid-column: 1; grid-row: 2; }
+  main.home > #p-looks { grid-column: 2; grid-row: 1 / span 3; }
+}
 /* the sheet, attached above the now-playing bar (which stays above the dimmed page) */
 html.sheeted .nowbar { z-index: 9; }
 html.sheeted .sheet { border-radius: 18px; border-bottom: 1px solid var(--line); left: 8px; right: 8px; }
@@ -230,7 +238,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   </header>
   <nav id="nav" aria-label="Main">
     <button data-p="home" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11l8-7 8 7v9H4z"/></svg>Home</button>
-    <button data-p="looks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Looks</button>
     <button data-p="zones"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8h18M3 16h18M9 4v16"/></svg>Zones</button>
     <button data-p="schedule"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Schedule</button>
     <button data-p="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>More</button>
@@ -264,7 +271,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     </section>
 
 
-    <section class="card wide" id="p-looks" data-page="looks"><h2>Looks</h2>
+    <section class="card wide" id="p-looks" data-page="home"><h2>Looks</h2>
       <div class="tabs" role="tablist" id="looktabs"></div>
       <div id="scenepane"><div class="sub hidden" id="todaynote" style="margin-bottom:8px"></div><div class="cards" id="scenes"></div></div>
       <div id="editorpane" class="hidden">
@@ -902,7 +909,7 @@ function favs() { try { return JSON.parse(localStorage.getItem("fav") || "[]"); 
 function setFavs(f) { try { localStorage.setItem("fav", JSON.stringify(f)); } catch (e) { /* private mode */ } }
 // AI: (there is no presets card on Home any more: what showed presets there now refreshes Looks > Presets and the dialog)
 function buildHomePresets() {
-  if (lookTab === "Presets" && PAGE === "looks") buildScenes();
+  if (lookTab === "Presets" && PAGE === "home") buildScenes();
   if ($("presetdialog") && !$("presetdialog").hidden) buildPresetList();
 }
 /* the editor's preview: the effect engine as WebAssembly (/fxprev.wasm on the light's file system, crates/pixelbus-wasm), run in the page */
@@ -1645,7 +1652,7 @@ function buildTest() {
   $("setupdone").addEventListener("click", async () => {
     const name = $("devnameinput").value.trim();
     if (name && name !== SETUPCFG.id.name) { try { await api("/json/cfg", { id: { name } }); } catch (e) { return toast("Could not save the name"); } }
-    toast("Setup done"); lookTab = SCENES.length ? "Today" : "Effects"; page("looks");
+    toast("Setup done"); lookTab = SCENES.length ? "Today" : "Effects"; page("home");
   });
 }
 
@@ -1803,7 +1810,8 @@ function noteChanges() {
 /* the adjust sheet: the Current look and Effects on top cards, moved in from Home (their handlers move with them) */
 let PAGE = "home";
 function openSheet() {
-  if (PAGE === "home") { closeSheet(); $("p-look").scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+  // (a wide Home shows the look's controls beside the library: no sheet there)
+  if (PAGE === "home" && matchMedia("(min-width: 900px)").matches) { closeSheet(); $("p-look").scrollIntoView({ behavior: "smooth", block: "start" }); return; }
   const body = $("sheetbody");
   for (const id of ["p-look", "p-mods"]) { const c = $(id); c.classList.remove("hidden"); body.appendChild(c); }
   $("sheet").hidden = false; $("scrim").hidden = false; $("nbopen").setAttribute("aria-expanded", "true");
@@ -1824,15 +1832,17 @@ function placeSheet() {
   $("sheet").style.bottom = Math.max(0, innerHeight - top) + "px"; $("sheet").style.maxHeight = Math.max(200, top - 24) + "px";
 }
 function page(p) {
+  if (p === "looks") p = "home"; // AI: (Looks is part of Home since 2026-11-21; old links still land there)
   if (PAGE === "settings" && p !== "settings" && Object.keys(setChanges).length && !confirm("Your settings changes are not saved. Leave without saving?")) { location.hash = "settings"; return; }
   closeSheet(); PAGE = p;
   const navp = p === "settings" || p === "setup" ? "more" : p;
   document.querySelectorAll("nav button").forEach((b) => b.setAttribute("aria-current", b.dataset.p === navp ? "page" : "false"));
   document.querySelectorAll("[data-page]").forEach((s) => s.classList.toggle("hidden", s.dataset.page !== p));
   $("nowbar").classList.toggle("hidden", p === "settings" || p === "setup");
+  $("main").classList.toggle("home", p === "home");
   window.scrollTo(0, 0);
 // AI: end
-  if (p === "looks") buildScenes();
+  if (p === "home") buildScenes();
   if (p === "zones" && S) { renderZones(); buildPaint(); }
   if (p === "settings") loadSettings();
   if (p === "setup") loadSetup();

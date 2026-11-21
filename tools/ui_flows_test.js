@@ -10,11 +10,11 @@ const check = (n, c, d = "") => { if (!c) fails++; console.log((c ? "PASS " : "F
   const b = await chromium.launch({ channel: "msedge" });
   const p = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
   const errors = []; p.on("pageerror", (e) => errors.push(e.message)); p.on("dialog", (d) => d.dismiss());
-  await p.goto(BASE + "/#home"); await p.waitForSelector("#modlist input", { timeout: 20000 }); await sleep(1500);
+  await p.goto(BASE + "/#home"); await p.waitForSelector("#modlist input", { state: "attached", timeout: 20000 }); await sleep(1500);
   await p.screenshot({ path: OUT + "/n_home.png" });
   check("now bar names the look", (await p.textContent("#nbname")).trim().length > 1, await p.textContent("#nbname"));
   // Looks: the sheet brings the look's controls here
-  await p.click('nav button[data-p="looks"]'); await sleep(1200);
+  await p.click('nav button[data-p="home"]'); await sleep(1200);
   await p.click("#nbopen"); await sleep(600);
   check("sheet opens on Looks with the look's sliders", await p.isVisible("#sheet #sliders input"), "");
   await p.screenshot({ path: OUT + "/n_looks_sheet.png" });
@@ -47,7 +47,7 @@ const check = (n, c, d = "") => { if (!c) fails++; console.log((c ? "PASS " : "F
   await p.click("#p-settings .back"); await sleep(1000);
   check("Back goes to More", (await p.evaluate(() => location.hash)) === "#more", "");
   // desktop
-  await p.setViewportSize({ width: 1440, height: 900 }); await p.click('nav button[data-p="looks"]'); await sleep(1200);
+  await p.setViewportSize({ width: 1440, height: 900 }); await p.click('nav button[data-p="home"]'); await sleep(1200);
   await p.screenshot({ path: OUT + "/n_desktop_looks.png" });
   check("no script errors", errors.length === 0, errors.join(" | "));
   await b.close();

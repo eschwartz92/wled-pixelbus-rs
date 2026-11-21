@@ -24,21 +24,23 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const errors = []; page.on("pageerror", (e) => errors.push(e.message + " @ " + String(e.stack || "").split(String.fromCharCode(10)).slice(1, 3).join(" ")));
   page.on("dialog", (d) => d.accept("UI test look"));
   try {
-    await page.goto(BASE + PAGE + "#home"); await page.waitForSelector("#modlist input", { timeout: 15000 }); await sleep(800);
+    await page.goto(BASE + PAGE + "#home"); await page.waitForSelector("#modlist input", { state: "attached", timeout: 15000 }); await sleep(800);
     await api("/json/state", { on: true, bri: 128, transition: 0, seg: [{ id: 0, fx: 9, mod: { blink: 0, breathe: 0, sparkle: 0, trail: 0, hue: 0 } }] }); await sleep(800);
 
-    // Home: a modifier slider
+    // Home: a modifier slider (in the adjust sheet, from the now-playing bar, on a phone)
+    await page.click("#nbopen"); await sleep(500);
     await page.locator("#mod_sparkle").fill("120"); await sleep(1800);
     check("Home: the Sparkle slider sets the segment's modifier", (await api("/json/state")).seg[0].mod?.sparkle === 120, JSON.stringify((await api("/json/state")).seg[0].mod));
     await page.locator("#mod_sparkle").fill("0"); await sleep(600);
     check("Home: back to 0 leaves no modifier in the state", !(await api("/json/state")).seg[0].mod);
+    await page.click("#sheetclose"); await sleep(300);
     await page.click("#power"); await sleep(800);
     check("Home: the power button turns the light off", (await api("/json/state")).on === false);
     await page.click("#power"); await sleep(800);
     check("Home: and on again", (await api("/json/state")).on === true);
 
     // Looks: a scene, the groups, the search
-    await page.click('nav button[data-p="looks"]'); await sleep(600);
+    await page.click('nav button[data-p="home"]'); await sleep(600);
     await page.click('#looktabs button:has-text("Nature")'); await sleep(300);
     await sleep(1500);
     const cvs = await page.locator("#scenes canvas.sw").count();
@@ -64,7 +66,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await page.locator('#scenes .scene:has-text("Outside now")').click(); await sleep(1500);
     let st = (await api("/json/state")).seg[0];
     check("Looks: Outside now runs Outside with live weather and stars", eff[st.fx] === "Outside" && st.o1 === true && st.o2 === true && st.sx === 0, JSON.stringify({ fx: eff[st.fx], o1: st.o1, o2: st.o2 }));
-    await page.click('nav button[data-p="home"]'); await sleep(1500);
+    await page.click("#nbopen"); await sleep(1500);
     const wxl = await page.textContent("#wxline");
     check("Home: Outside shows the weather line", !(await page.locator("#outside").isHidden()) && wxl.length > 10 && !wxl.startsWith("Reading"), wxl);
     await page.route("https://geocoding-api.open-meteo.com/**", (route) => route.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify({ results: [{ name: "Testville", admin1: "Somewhere", country: "Nowhere", latitude: 51.50744, longitude: -0.12776 }] }) }));
@@ -75,7 +77,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     check("Home: a town from the search is saved as the light's location", Math.abs(ntp.lt - 51.5074) < 0.0002 && Math.abs(ntp.ln + 0.1278) < 0.0002, JSON.stringify(ntp));
     await page.unroute("https://geocoding-api.open-meteo.com/**");
     await api("/json/cfg", { if: { ntp: { lt: cfg0.if.ntp.lt, ln: cfg0.if.ntp.ln } } }); await sleep(1200);
-    await page.click('nav button[data-p="looks"]'); await sleep(600);
+    await page.click("#sheetclose"); await sleep(300); // (the weather line is in the adjust sheet; its dimmed page covers the navigation)
+    await page.click('nav button[data-p="home"]'); await sleep(600);
     await page.click('#looktabs button:has-text("Effects")'); await sleep(400);
     await page.selectOption("#dimsel", "Sound"); await sleep(300);
     const soundFx = await page.locator("#fxlist .fx span").allTextContents();
@@ -125,7 +128,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     try { await page.evaluate(() => localStorage.removeItem("fav")); } catch (e) { /* none */ }
 
     // Create: build an effect of two layers in the editor, save it (a file on the light), run it, delete it
-    await page.click('nav button[data-p="looks"]'); await sleep(400); await page.click('#looktabs button:has-text("Create")'); await sleep(1500);
+    await page.click('nav button[data-p="home"]'); await sleep(400); await page.click('#looktabs button:has-text("Create")'); await sleep(1500);
     await page.selectOption("#edlist select", { label: "Campfire" }); await sleep(300);
     check("Create: an example fills the form (Campfire: two layers, three sliders)", (await page.inputValue("#edname")) === "Campfire" && (await page.locator("#edlayers > div").count()) === 2 && (await page.locator('#edsliders input[type=checkbox]:checked').count()) === 3, await page.inputValue("#edname"));
     const snap = () => page.evaluate(() => { const c = document.getElementById("edpreview"), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2]; return s; });
@@ -339,7 +342,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await page.click('#testbtns button:has-text("Off")'); await sleep(1000);
     check("Setup: Off turns the light off", (await api("/json/state")).on === false);
     await page.click("#setupdone"); await sleep(600);
-    check("Setup: Done goes on to Looks", await page.locator("#p-looks").isVisible());
+    check("Setup: Done goes on to Home (the looks)", await page.locator("#p-looks").isVisible());
 
     // no sideways scrolling at phone, tablet and desktop widths, on every place
     for (const w of [320, 360, 420, 820, 1440]) {

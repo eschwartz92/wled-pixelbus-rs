@@ -26,11 +26,13 @@ const check = (n, c, d = "") => { if (!c) fails++; console.log((c ? "PASS " : "F
   check("tapping the bar closes the sheet", await p.isHidden("#sheet"), "");
   await p.click('nav button[data-p="home"]'); await sleep(800);
   check("Home has no presets card", (await p.$("#p-fav")) === null, "");
+  await p.click("#nbopen"); await sleep(400); // (the look card is in the adjust sheet on a phone)
   await p.click("#managepresets"); await sleep(500);
   const nDialog = await p.locator("#prelist .prow").count();
   check("the look card's Your presets opens the presets dialog", (await p.isVisible("#presetdialog")) && nDialog > 0, nDialog + " presets");
   await p.click("#preclose"); await sleep(300);
-  await p.click('nav button[data-p="looks"]'); await sleep(600); await p.click('#looktabs button:has-text("Presets")'); await sleep(800);
+  await p.click("#sheetclose"); await sleep(300); // (the sheet's dimmed page covers the navigation while it is open)
+  await p.click('nav button[data-p="home"]'); await sleep(600); await p.click('#looktabs button:has-text("Presets")'); await sleep(800);
   check("Looks > Presets lists them as the dialog does", (await p.locator("#scenes .prow").count()) === nDialog && (await p.isVisible('#scenes button:has-text("Save the current look")')), "");
   await p.screenshot({ path: OUT + "/looks_presets.png" });
   check("no script errors", errs.length === 0, errs.join(" | "));

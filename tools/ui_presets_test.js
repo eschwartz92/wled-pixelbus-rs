@@ -18,7 +18,8 @@ const idOf = (ps, n) => Object.keys(ps).find((k) => ps[k] && ps[k].n === n);
   const errs = []; p.on("pageerror", (e) => errs.push(e.message));
   let answer = NAME; p.on("dialog", (d) => (d.type() === "prompt" ? d.accept(answer) : d.accept()));
   try {
-    await p.goto(H + "/" + PAGE + "#home"); await p.waitForSelector("#modlist input", { timeout: 20000 }); await sleep(8000);
+    await p.goto(H + "/" + PAGE + "#home"); await p.waitForSelector("#modlist input", { state: "attached", timeout: 20000 }); await sleep(8000);
+    await p.click("#nbopen"); await sleep(400); // (the look card is in the adjust sheet on a phone)
     await p.click("#managepresets"); await sleep(500);
     const rows0 = await p.locator("#prelist .prow").count();
     check("Manage presets opens the dialog with every preset", (await p.isVisible("#presetdialog")) && rows0 === Object.keys(p0).filter((k) => k !== "0" && p0[k] && p0[k].n).length, rows0 + " rows");
@@ -40,7 +41,7 @@ const idOf = (ps, n) => Object.keys(ps).find((k) => ps[k] && ps[k].n === n);
     check("Update to current look stores the look on now, keeping the name", ps[id] && ps[id].n === NAME2 && ps[id].seg && ps[id].seg[0].fx === 0, ps[id] && JSON.stringify(ps[id].seg && ps[id].seg[0].fx));
     // pin and unpin (this browser)
     await row().locator('[data-a="pin"]').click(); await sleep(300);
-    check("Pin shows it on Home", (await p.locator(`#presets [data-preset="${id}"]`).count()) === 1 && /pinned/.test(await row().locator(".sub").textContent()), "");
+    check("Pin to top puts it first", (await p.locator("#prelist .prow").first().getAttribute("data-preset")) === id && /pinned/.test(await row().locator(".sub").textContent()), "");
     await row().locator('[data-a="pin"]').click(); await sleep(300);
     // delete, undo, delete
     await row().locator('[data-a="delete"]').click(); await sleep(2500);

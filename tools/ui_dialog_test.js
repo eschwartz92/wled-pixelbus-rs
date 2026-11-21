@@ -11,7 +11,7 @@ const check = (n, c, d = "") => { if (!c) fails++; console.log((c ? "PASS " : "F
   const b = await chromium.launch({ channel: "msedge" });
   const p = await b.newPage({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 2.625 });
   const errs = []; p.on("pageerror", (e) => errs.push(e.message));
-  await p.goto(H + "/" + PAGE + "#home"); await p.waitForSelector("#modlist input", { timeout: 20000 }); await sleep(5000);
+  await p.goto(H + "/" + PAGE + "#home"); await p.waitForSelector("#modlist input", { state: "attached", timeout: 20000 }); await sleep(5000);
   // the strip: its width with no effects on top and with all five
   const stripW = () => p.$eval("#nowbar .strip", (e) => Math.round(e.getBoundingClientRect().width));
   await p.evaluate(() => { seg().mod = {}; render(); }); const w0 = await stripW();
@@ -19,8 +19,9 @@ const check = (n, c, d = "") => { if (!c) fails++; console.log((c ? "PASS " : "F
   check("the strip keeps its width with five effects on top", w0 === w1 && w0 > 250, w0 + " / " + w1 + " px");
   check("the effects are listed under it", /Blink 20%.*Color shift 17%/.test(await p.textContent("#nbsub")), await p.textContent("#nbsub"));
   await p.locator("#nowbar").screenshot({ path: OUT + "/nb_many.png" });
-  await p.evaluate(() => { location.reload(); }); await p.waitForSelector("#modlist input"); await sleep(5000);
+  await p.evaluate(() => { location.reload(); }); await p.waitForSelector("#modlist input", { state: "attached" }); await sleep(5000);
   // the palette dialog
+  await p.click("#nbopen"); await sleep(400); // (the look card is in the adjust sheet on a phone)
   await p.locator("#palbtn").scrollIntoViewIfNeeded(); const y0 = await p.evaluate(() => scrollY);
   await p.click("#palbtn"); await sleep(500);
   check("the button opens a dialog with every palette", (await p.isVisible("#paldialog")) && (await p.locator("#palopts .palopt").count()) > 50, "");

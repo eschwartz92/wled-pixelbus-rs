@@ -22,16 +22,16 @@ const check = (n, c, d = "") => { if (!c) fails++; console.log((c ? "PASS " : "F
       [{ fx: 0, pal: 0 }, ["Main"], "Solid: Main only"], [{ fx: 62, pal: 0 }, ["Main", "Background", "Third"], "Oscillate (no data): three"],
       [{ fx: 28, pal: 0 }, ["Main", "Background", "Third"], "Theater: its three slots"],
     ];
-    await p.goto(H + "/" + PAGE + "#home"); await p.waitForSelector("#modlist input", { timeout: 20000 });
+    await p.goto(H + "/" + PAGE + "#home"); await p.waitForSelector("#modlist input", { state: "attached", timeout: 20000 });
     for (const [o, want, name] of cases) {
-      await post({ seg: [Object.assign({ id: 0 }, o)] }); await p.reload(); await p.waitForSelector("#modlist input"); await sleep(1500);
+      await post({ seg: [Object.assign({ id: 0 }, o)] }); await p.reload(); await p.waitForSelector("#modlist input", { state: "attached" }); await sleep(1500);
       const got = await shown();
       check(name, JSON.stringify(got) === JSON.stringify(want), JSON.stringify(got) + (want.length ? "" : " / " + (await note())));
-      if (!want.length) await p.locator("#p-look").screenshot({ path: OUT + "/c_nocolors.png" });
+      if (!want.length) { await p.click("#nbopen"); await sleep(400); await p.locator("#p-look").screenshot({ path: OUT + "/c_nocolors.png" }); await p.click("#sheetclose"); await sleep(300); }
     }
     // Solid: a square sets the light's main color
-    await post({ seg: [{ id: 0, fx: 0, pal: 0 }] }); await p.reload(); await p.waitForSelector("#modlist input"); await sleep(1500);
-    await p.locator("#p-look").screenshot({ path: OUT + "/c_solid.png" });
+    await post({ seg: [{ id: 0, fx: 0, pal: 0 }] }); await p.reload(); await p.waitForSelector("#modlist input", { state: "attached" }); await sleep(1500);
+    await p.click("#nbopen"); await sleep(400); await p.locator("#p-look").screenshot({ path: OUT + "/c_solid.png" }); await p.click("#sheetclose"); await sleep(300);
     await p.$eval('#colors input[data-i="0"]', (e) => { e.value = "#00ff40"; e.dispatchEvent(new Event("input", { bubbles: true })); }); await sleep(1200);
     const c = (await (await fetch(H + "/json/state")).json()).seg[0].col[0];
     check("Solid: the Main square sets the light's color", c[0] === 0 && c[1] === 255 && c[2] === 64, JSON.stringify(c));
