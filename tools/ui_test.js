@@ -167,7 +167,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     check("Create: Save puts the effect in the list", effNow.includes("UI test fx"), (await page.locator("#edstat").textContent()));
     const fxid = effNow.indexOf("UI test fx");
     check("Create: and runs it on the strip", (await api("/json/state")).seg[0].fx === fxid && (await api("/json/state")).seg[0].fxn === "UI test fx", JSON.stringify((await api("/json/state")).seg[0]).slice(0, 120));
-    const f0 = await (await tryFetch(BASE + "/edit?func=download&path=/fx0.json")).text();
+    // AI: (the light may hold the owner's own effects already: the test's file is the one with its name)
+    let f0 = "{}";
+    for (const f of (await api("/edit?func=list")).map((x) => x.name).filter((n) => /^fx\d+\.json$/.test(n))) {
+      const t = await (await tryFetch(BASE + "/edit?func=download&path=/" + f)).text(); if (t.includes('"UI test fx"')) { f0 = t; break; }
+    }
     const fo = JSON.parse(f0);
     check("Create: the file has the two layers with the chosen effects and blend", fo.name === "UI test fx" && fo.layers.length === 2 && fo.layers[0].fx === "Fire 2012" && fo.layers[1].fx === "Twinkle" && fo.layers[1].blend === "add", f0.slice(0, 200));
     await page.click("#looktabs button:has-text('Create')"); await sleep(1500);
@@ -309,7 +313,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await page.click("#opensettings"); await page.waitForSelector("#setlist input", { timeout: 10000 });
     await page.fill("#setq", "transition time"); await sleep(400);
     const dur = page.locator("#set_light_tr_dur"); await dur.fill("11"); await sleep(300);
-    check("Settings: a change enables Save and says one change", (await page.locator("#setsave").isEnabled()) && (await page.locator("#setnote").textContent()).startsWith("1 change"), await page.locator("#setnote").textContent());
+    check("Settings: a change enables Save and says one change", (await page.locator("#setsave").isEnabled()) && (await page.locator("#setnote").textContent()).startsWith("1 unsaved change"), await page.locator("#setnote").textContent());
     await page.click("#setsave"); await sleep(1800);
     check("Settings: Save writes the value", (await api("/json/cfg")).light.tr.dur === 11, (await api("/json/cfg")).light.tr.dur);
     await page.fill("#setq", "device name"); await sleep(300);
@@ -353,7 +357,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await page.fill("#setq", ""); await page.click('#settabs button:has-text("Lights")'); await sleep(500);
     check("Settings: the LED outputs are one card with the type, count and pin", (await page.locator("#setlist .scene").count()) === cfg0.hw.led.ins.length && (await page.locator("#setlist .scene select").first().inputValue()) === String(cfg0.hw.led.ins[0].type), await page.locator("#setlist .scene").count());
     await page.locator('#setlist button:has-text("Add")').click(); await sleep(400);
-    check("Settings: Add gives a second output after the first", (await page.locator("#setlist .scene").count()) === cfg0.hw.led.ins.length + 1 && (await page.locator("#setnote").textContent()).startsWith("1 change"));
+    check("Settings: Add gives a second output after the first", (await page.locator("#setlist .scene").count()) === cfg0.hw.led.ins.length + 1 && (await page.locator("#setnote").textContent()).startsWith("1 unsaved change"));
     let posted = null;
     await page.route("**/json/cfg", async (route) => { if (route.request().method() === "POST") { posted = route.request().postData(); await route.abort(); } else await route.continue(); });
     page.removeAllListeners("dialog"); page.on("dialog", (d) => d.accept());
