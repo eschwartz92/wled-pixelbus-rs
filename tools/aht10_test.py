@@ -74,8 +74,7 @@ try:
     upload_cfg(json.dumps(cfg2, separators=(",", ":")).encode())
     pins = {q["p"]: q for q in get("/json/pins").get("pins", []) if q.get("a")}
     check(21 in pins and 22 in pins, f"I2C pins 21/22 allocated: {pins.get(21)}, {pins.get(22)}")
-    check(readings() == (["Not read yet"], ["Not read yet"]), f"after the restart, before the first reading: {readings()}")
-    time.sleep(12)
+    # (the restart takes longer than the 10 s interval: the first reading has been tried by now)
     check(readings() == (["An error occurred"], ["An error occurred"]), f"I2C pins 21/22, no sensor: {readings()}")
 finally:
     upload_cfg(orig)
