@@ -32,6 +32,7 @@ pub mod id {
   pub const ANIMATED_STAIRCASE: u16 = 14;
   pub const RTC: u16 = 15;
   pub const BH1750: u16 = 20;
+  pub const SHT: u16 = 39;
   pub const AHT10: u16 = 51;
   pub const TEMPERATURE: u16 = 3;
   pub const ADS1115: u16 = 35;
