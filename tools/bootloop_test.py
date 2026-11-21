@@ -102,7 +102,9 @@ try:
     hook("/test/hang")
     time.sleep(12)
     up()
-    check("a stalled loop: the watchdog restarts the node (a crash)", lines(t, "reasons 7") or lines(t, "reasons 8"), lines(t, "bootloop:"))
+    # (WLED's loop watchdog, PIXELBUS_WATCHDOG_S, resets with reason 7/8; without it the system watchdog, wdog.rs, panics
+    # after 5 s: a software reset marked as a crash)
+    check("a stalled loop: the watchdog restarts the node (a crash)", lines(t, "reasons 7") or lines(t, "reasons 8") or lines(t, "start after Crash"), lines(t, "bootloop:"))
 finally:
     js("/json/cfg", {"id": {"name": name0}})
     time.sleep(1)

@@ -232,7 +232,9 @@ network, flash, tasks). Results: RESULTS.md.
   the firmware slot, as WLED's `handleBootLoop()`); a panic restarts the node (it halted); ERR_SYS_REBOOT /
   ERR_SYS_BROWNOUT after a crash or brownout.
 - **Done (Phase 1):** the main loop's watchdog as a build option (`PIXELBUS_WATCHDOG_S`, off by default as WLED's
-  `WLED_WATCHDOG_TIMEOUT`); the reset reasons logged at start.
+  `WLED_WATCHDOG_TIMEOUT`); the reset reasons logged at start. Always on (2026-11-21): the system watchdog that
+  ESP-IDF gives WLED's builds (task watchdog with a panic at 5 s, interrupt watchdog on both cores), as the RTC
+  watchdog fed by a task of the first core plus a check of the second core's loop (`wdog.rs`).
 - **Done (Phase 1):** the relay follows the light (on with its delay before the first frame with light, off 600 ms
   after the light), off at start.
 - **Partial:** pin checks (output list only).
