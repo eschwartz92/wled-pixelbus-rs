@@ -590,12 +590,12 @@ fn rmt_channels(rmt: RmtChannels, cfgs: &[(u8, usize)], tc: &esp_hal::rmt::TxCha
   for (k, &(pin, di)) in cfgs.iter().enumerate() {
     let pin = pad(pin);
     // channel 0; with two outputs channels 0 and 2 (2 blocks each); with more 0..3
-    let ch = match (n, k) {
-      (_, 0) => c0.take().map(|c| c.configure_tx(tc)),
-      (2, 1) => c2.take().map(|c| c.configure_tx(tc)),
-      (_, 1) => c1.take().map(|c| c.configure_tx(tc)),
-      (_, 2) => c2.take().map(|c| c.configure_tx(tc)),
-      _ => c3.take().map(|c| c.configure_tx(tc)),
+    let (index, ch) = match (n, k) {
+      (_, 0) => (0, c0.take().map(|c| c.configure_tx(tc))),
+      (2, 1) => (2, c2.take().map(|c| c.configure_tx(tc))),
+      (_, 1) => (1, c1.take().map(|c| c.configure_tx(tc))),
+      (_, 2) => (2, c2.take().map(|c| c.configure_tx(tc))),
+      _ => (3, c3.take().map(|c| c.configure_tx(tc))),
     };
     let Some(Ok(ch)) = ch else {
       println!("leds: RMT channel for bus {di} failed");
@@ -615,6 +615,8 @@ fn rmt_channels(rmt: RmtChannels, cfgs: &[(u8, usize)], tc: &esp_hal::rmt::TxCha
       continue;
     };
     // the budget is only an estimate; fragmented heap can still reject this allocation.
+    // AI: (a single output makes its codes as it sends them, `RmtOutput::show_direct`: no buffer)
+    let code_len = if n == 1 { 0 } else { code_len };
     let mut code_buffer = Vec::new();
     if code_buffer.try_reserve_exact(code_len).is_err() {
       println!("leds: RMT code allocation failed for bus {di}");
@@ -622,7 +624,7 @@ fn rmt_channels(rmt: RmtChannels, cfgs: &[(u8, usize)], tc: &esp_hal::rmt::TxCha
       continue;
     }
     code_buffer.resize(code_len, PulseCode::end_marker());
-    parts.outs.push(RmtOutput::new(ch.with_pin(pin), &timing));
+    parts.outs.push(RmtOutput::new(ch.with_pin(pin), &timing).with_index(index));
     parts.codes.push(code_buffer.leak());
     parts.lens.push(len);
   }

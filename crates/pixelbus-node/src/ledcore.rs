@@ -145,7 +145,8 @@ fn run(outs: &mut [RmtOutput<'static>], codes: &mut [&'static mut [PulseCode]], 
       }
       pixelbus_esp32::show_many(outs, &parts[..outs.len().min(pixelbus_esp32::MAX_PARALLEL)], codes)
     } else {
-      let (out, codes) = (&mut outs[0], &mut *codes[0]);
+      // (one output: its codes made while it is sent, no code buffer; AI: show_direct, 2026-11-21)
+      let out = &mut outs[0];
       match rx.take() {
       Some(ch) if count % 3 == 0 => {
         // read a window of the wire back from a point that moves over the frame (300 CPU cycles per bit)
@@ -153,7 +154,7 @@ fn run(outs: &mut [RmtOutput<'static>], codes: &mut [&'static mut [PulseCode]], 
         let buf = unsafe { &mut *addr_of_mut!(RX_PROBE) };
         buf.fill(PulseCode::end_marker());
         let mut txn = None;
-        let r = out.show_probe(frame, codes, start_bit as u32 * 300, || {
+        let r = out.show_probe_direct(frame, start_bit as u32 * 300, || {
           txn = Some(ch.receive(buf));
         });
         *rx = match txn {
@@ -174,7 +175,7 @@ fn run(outs: &mut [RmtOutput<'static>], codes: &mut [&'static mut [PulseCode]], 
       }
       ch => {
         *rx = ch;
-        out.show(frame, codes)
+        out.show_direct(frame)
       }
       }
     };
