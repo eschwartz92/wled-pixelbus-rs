@@ -108,7 +108,7 @@ pub extern "C" fn set_custom_json(ptr: *const u8, len: usize) -> i32 {
 #[no_mangle]
 pub extern "C" fn clear_custom() { custom::set_custom(Vec::new()) }
 
-/// The segment: effect, sliders, palette, three colors (0xRRGGBB) and the five modifiers. Changing the effect starts it afresh.
+/// The segment: effect, sliders, palette, three colors (0xRRGGBB) and five of the modifiers (strobe off: the page shows the light's own pixels for the look). Changing the effect starts it afresh.
 #[no_mangle]
 #[allow(clippy::too_many_arguments)]
 pub extern "C" fn set_segment(mode: u32, speed: u32, intensity: u32, c1: u32, c2: u32, c3: u32, palette: u32, col0: u32, col1: u32, col2: u32, blink: u32, breathe: u32, sparkle: u32, trail: u32, hue: u32) {
@@ -129,7 +129,7 @@ pub extern "C" fn set_segment_n(slot: u32, mode: u32, speed: u32, intensity: u32
     custom3: (c3 as u8).min(31),
     palette: palette as u8,
     colors: [col0 & 0xFF_FFFF, col1 & 0xFF_FFFF, col2 & 0xFF_FFFF],
-    mods: [blink as u8, breathe as u8, sparkle as u8, trail as u8, hue as u8],
+    mods: [blink as u8, breathe as u8, sparkle as u8, trail as u8, hue as u8, 0],
     // the effect's own default options (Outside's live weather and stars); `set_checks_n` changes them
     check1: pixelbus_fx::extract_mode_default(mode as u8, "o1") > 0,
     check2: pixelbus_fx::extract_mode_default(mode as u8, "o2") > 0,

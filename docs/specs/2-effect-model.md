@@ -52,6 +52,8 @@ An effect a segment runs is three things:
    - `sparkle` (random white or color-2 pixels over the output; today's Glitter / Solid Glitter),
    - `trail` (fade towards the last frame instead of overwrite; today's blur and fade-out calls),
    - `hue shift` (rotate the output's hue over time; turns any effect into its "rainbow" variant),
+   - `strobe` (a 25 ms flash per cycle, the cycle from the amount as Strobe's from its speed; added 2026-11-21 as its own
+     modifier, JSON key `"strobe"`, so Strobe is Solid + strobe),
    - `mirror`, `reverse`, `grouping` stay segment options, as now.
 
 ## Families (each becomes one base with options)

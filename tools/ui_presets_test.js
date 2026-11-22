@@ -66,7 +66,7 @@ const idOf = (ps, n) => Object.keys(ps).find((k) => ps[k] && ps[k].n === n);
     const p2 = await presets();
     console.log("owner's presets as before:", JSON.stringify(Object.keys(p0).sort().map((k) => [k, p0[k]])) === JSON.stringify(Object.keys(p2).sort().map((k) => [k, p2[k]])), same ? "(untouched)" : "(put back from the copy)");
     const z = s0.seg[0];
-    await fetch(H + "/json/state", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ on: s0.on, bri: s0.bri, seg: [{ id: 0, fx: z.fx, sx: z.sx, ix: z.ix, pal: z.pal, col: z.col, mod: Object.assign({ blink: 0, breathe: 0, sparkle: 0, trail: 0, hue: 0 }, z.mod || {}) }] }) });
+    await fetch(H + "/json/state", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ on: s0.on, bri: s0.bri, seg: [{ id: 0, fx: z.fx, sx: z.sx, ix: z.ix, pal: z.pal, col: z.col, mod: Object.assign({ blink: 0, breathe: 0, sparkle: 0, trail: 0, hue: 0, strobe: 0 }, z.mod || {}) }] }) });
     await b.close();
   }
   console.log(fails ? fails + " FAILED" : "ALL PASSED");

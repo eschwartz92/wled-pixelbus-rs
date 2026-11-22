@@ -25,7 +25,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   page.on("dialog", (d) => d.accept("UI test look"));
   try {
     await page.goto(BASE + PAGE + "#home"); await page.waitForSelector("#modlist input", { state: "attached", timeout: 15000 }); await sleep(800);
-    await api("/json/state", { on: true, bri: 128, transition: 0, seg: [{ id: 0, fx: 9, mod: { blink: 0, breathe: 0, sparkle: 0, trail: 0, hue: 0 } }] }); await sleep(800);
+    await api("/json/state", { on: true, bri: 128, transition: 0, seg: [{ id: 0, fx: 9, mod: { blink: 0, breathe: 0, sparkle: 0, trail: 0, hue: 0, strobe: 0 } }] }); await sleep(800);
 
     // Home: a modifier slider (in the adjust sheet, from the now-playing bar, on a phone)
     await page.click("#nbopen"); await sleep(500);
@@ -79,12 +79,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await api("/json/cfg", { if: { ntp: { lt: cfg0.if.ntp.lt, ln: cfg0.if.ntp.ln } } }); await sleep(1200);
     await page.click("#sheetclose"); await sleep(300); // (the weather line is in the adjust sheet; its dimmed page covers the navigation)
     await page.click('nav button[data-p="home"]'); await sleep(600);
-    // AI: (the effects are in the library's sections since 2026-11-21: Sound lists its scenes, then its other effects; one search finds any)
+    // AI: (the effects are in the library's sections since 2026-11-21: Sound lists its scenes, then its other effects (not
+    // Gravcenter, which its scene runs); one search finds any)
     await page.click('#looktabs button:has-text("Sound")'); await sleep(600);
     const soundFx = await page.locator("#scenes .scene[data-effect] b").allTextContents();
-    check("Looks: the Sound section lists sound effects after its scenes", soundFx.length > 5 && soundFx.includes("Gravcenter") && !soundFx.includes("Rainbow"), soundFx.length + " effects");
+    check("Looks: the Sound section lists sound effects after its scenes", soundFx.length > 5 && soundFx.includes("Gravcentric") && !soundFx.includes("Gravcenter") && !soundFx.includes("Rainbow"), soundFx.length + " effects");
     await page.fill("#libq", "pacifica"); await sleep(400);
-    await page.locator("#scenes .scene[data-effect]").first().click(); await sleep(1000);
+    // AI: (the Ocean scene runs Pacifica, so the search shows it rather than a Pacifica card of its own)
+    await page.locator("#scenes .scene").first().click(); await sleep(1000);
     check("Looks: search and tap sets Pacifica", eff[(await api("/json/state")).seg[0].fx] === "Pacifica");
     await page.fill("#libq", ""); await sleep(300);
 
@@ -415,7 +417,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       const b = "----ui", body = `--${b}\r\nContent-Disposition: form-data; name="data"; filename="/presets.json"\r\n\r\n${presets0}\r\n--${b}--\r\n`;
       await fetch(BASE + "/upload", { method: "POST", headers: { "Content-Type": "multipart/form-data; boundary=" + b }, body }); await sleep(1500);
     }
-    await api("/json/state", { on: state0.on, bri: state0.bri, transition: state0.transition, seg: state0.seg.map((s) => ({ id: s.id, fx: s.fx, sx: s.sx, ix: s.ix, c1: s.c1, c2: s.c2, c3: s.c3, o1: !!s.o1, o2: !!s.o2, o3: !!s.o3, pal: s.pal, col: s.col, frz: false, mod: Object.assign({ blink: 0, breathe: 0, sparkle: 0, trail: 0, hue: 0 }, s.mod || {}) })) }); // AI: (the whole look, its modifiers too)
+    await api("/json/state", { on: state0.on, bri: state0.bri, transition: state0.transition, seg: state0.seg.map((s) => ({ id: s.id, fx: s.fx, sx: s.sx, ix: s.ix, c1: s.c1, c2: s.c2, c3: s.c3, o1: !!s.o1, o2: !!s.o2, o3: !!s.o3, pal: s.pal, col: s.col, frz: false, mod: Object.assign({ blink: 0, breathe: 0, sparkle: 0, trail: 0, hue: 0, strobe: 0 }, s.mod || {}) })) }); // AI: (the whole look, its modifiers too)
     const after = await api("/json/cfg");
     check("settings and timers put back", after.light.tr.dur === cfg0.light.tr.dur && JSON.stringify(after.timers.ins) === JSON.stringify(cfg0.timers.ins) && after.id.name === cfg0.id.name);
     check("presets.json put back", (await (await tryFetch(BASE + "/presets.json")).text()) === presets0);

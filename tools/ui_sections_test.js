@@ -5,7 +5,7 @@
 const { chromium } = require("playwright");
 const H = "http://" + (process.argv[2] || process.env.PIXELBUS_HOST || "4.3.2.1"), PAGE = process.argv[3] || "", OUT = process.argv[4] || ".";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const LAYER_FX = ["Blink", "Breathe", "Colorloop", "Blink Rainbow", "Sparkle", "Solid Glitter", "Glitter"];
+const LAYER_FX = ["Blink", "Breathe", "Colorloop", "Blink Rainbow", "Sparkle", "Solid Glitter", "Glitter", "Strobe"];
 let fails = 0;
 const check = (n, c, d = "") => { if (!c) fails++; console.log((c ? "PASS " : "FAIL ") + n + (d !== "" ? ": " + d : "")); };
 (async () => {
@@ -16,18 +16,23 @@ const check = (n, c, d = "") => { if (!c) fails++; console.log((c ? "PASS " : "F
   await p.goto(H + "/" + PAGE + "#home"); await p.waitForSelector("#modlist input", { state: "attached", timeout: 20000 }); await sleep(2500);
   const tabs = await p.$$eval("#looktabs .tab", (e) => e.map((x) => x.textContent));
   check("no Effects tab; the new sections are there", !tabs.includes("Effects") && ["Motion", "Twinkle", "Particles", "More"].every((t) => tabs.includes(t)), tabs.join(", "));
-  const seen = {}, counts = {};
+  const seen = {}, counts = {}, byScene = new Set(), repeated = [];
   for (const t of tabs) {
     if (["Today", "Presets", "Create"].includes(t)) continue;
     await p.click(`#looktabs .tab:text-is("${t}")`); await sleep(300);
     const fx = await p.$$eval("#scenes .scene[data-effect] b", (e) => e.map((x) => x.textContent));
-    counts[t] = (await p.locator("#scenes .scene:not([data-effect])").count()) + " scenes, " + fx.length + " effects";
+    // (the effect a scene runs is its card's second line; such an effect gets no card of its own in that section)
+    const scFx = await p.$$eval("#scenes .scene:not([data-effect]) .t span", (e) => e.map((x) => x.textContent));
+    scFx.forEach((n) => byScene.add(n));
+    repeated.push(...fx.filter((n) => scFx.includes(n)).map((n) => t + ": " + n));
+    counts[t] = scFx.length + " scenes, " + fx.length + " effects";
     for (const n of fx) (seen[n] = seen[n] || []).push(t);
     if (t === "Party") await p.screenshot({ path: OUT + "/sections_party.png" });
   }
   console.log("     " + Object.entries(counts).map(([t, c]) => t + ": " + c).join(" | "));
-  const missing = eff.filter((n) => !seen[n]), twice = Object.entries(seen).filter(([, t]) => t.length > 1);
-  check("every effect is in a section", missing.length === 0, missing.join(", "));
+  check("no effect card repeats a scene of its section (Outside now is the Outside effect)", repeated.length === 0, repeated.join(", "));
+  const missing = eff.filter((n) => !seen[n] && !byScene.has(n)), twice = Object.entries(seen).filter(([, t]) => t.length > 1);
+  check("every effect is in a section, as a card or as a scene's effect", missing.length === 0, missing.join(", "));
   check("and in one only", twice.length === 0, twice.map(([n, t]) => n + ": " + t.join("+")).join(", "));
   check("no layer effect is listed", !LAYER_FX.some((n) => seen[n]), "");
   await p.click('#looktabs .tab:text-is("Motion")'); await sleep(2500);
@@ -36,11 +41,20 @@ const check = (n, c, d = "") => { if (!c) fails++; console.log((c ? "PASS " : "F
   await p.screenshot({ path: OUT + "/sections_motion.png" });
   await p.fill("#libq", "fire"); await sleep(400);
   const sc = await p.$$eval("#scenes .scene:not([data-effect]) b", (e) => e.map((x) => x.textContent)), fx = await p.$$eval("#scenes .scene[data-effect] b", (e) => e.map((x) => x.textContent));
-  check("one search finds scenes and effects of every section", sc.some((n) => /Campfire|Fireworks/.test(n)) && fx.includes("Fire 2012") && fx.some((n) => /^PS /.test(n)), sc.length + " scenes, " + fx.length + " effects");
+  check("one search finds scenes and effects of every section", sc.some((n) => /Campfire|Fireworks/.test(n)) && fx.concat(await p.$$eval("#scenes .scene:not([data-effect]) .t span", (e) => e.map((x) => x.textContent))).includes("Fire 2012") && fx.some((n) => /^PS /.test(n)), sc.length + " scenes, " + fx.length + " effects");
   await p.fill("#libq", "zzzz"); await sleep(300);
   check("no match says so", /Nothing matches/.test(await p.textContent("#scenes")), "");
   await p.fill("#libq", ""); await sleep(300);
   check("clearing the search goes back to the section", (await p.locator('#looktabs .tab[aria-selected="true"]').count()) === 1, "");
+  // AI: (one card marked for what runs: the scene, not also the effect card of the same effect)
+  check("one card is marked in each section", (await (async () => {
+    for (const t of tabs) {
+      if (["Today", "Presets", "Create"].includes(t)) continue;
+      await p.click(`#looktabs .tab:text-is("${t}")`); await sleep(200);
+      if ((await p.locator('#scenes .scene[aria-current="true"]').count()) > 1) return false;
+    }
+    return true;
+  })()), "");
   check("no script errors", errs.length === 0, errs.join(" | "));
   await b.close();
   console.log(fails ? fails + " FAILED" : "ALL PASSED");

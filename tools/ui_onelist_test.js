@@ -17,7 +17,7 @@ const check = (n, c, d = "") => { if (!c) fails++; console.log((c ? "PASS " : "F
   const errs = []; p.on("pageerror", (e) => errs.push(e.message));
   const labels = () => p.$$eval("#p-look .slider:not(.hidden) > label > span", (e) => e.filter((x) => x.offsetParent).map((x) => x.textContent));
   try {
-    await post({ seg: [{ id: 0, fx: meteor, mod: { blink: 0, breathe: 0, sparkle: 0, trail: 0, hue: 0 } }] }); await sleep(600);
+    await post({ seg: [{ id: 0, fx: meteor, mod: { blink: 0, breathe: 0, sparkle: 0, trail: 0, hue: 0, strobe: 0 } }] }); await sleep(600);
     await p.goto(H + "/" + PAGE + "#home"); await p.waitForSelector("#modlist input", { state: "attached", timeout: 20000 }); await sleep(3000);
     await p.click("#nbopen"); await sleep(600);
     const order = await p.evaluate(() => { const y = (sel) => document.querySelector(sel).getBoundingClientRect().top; return { pal: y("#palbtn"), colors: y("#colors"), sliders: y("#sliders"), mods: y("#modlist") }; });
@@ -32,7 +32,7 @@ const check = (n, c, d = "") => { if (!c) fails++; console.log((c ? "PASS " : "F
     check("a Trail on top that is on shows as Trail (on top), beside Meteor's own", l.includes("Trail") && l.includes("Trail (on top)"), l.join(", "));
     check("no script errors", errs.length === 0, errs.join(" | "));
   } finally {
-    await post({ on: s0.on, bri: s0.bri, seg: [{ id: 0, fx: z.fx, sx: z.sx, ix: z.ix, pal: z.pal, col: z.col, o1: !!z.o1, o2: !!z.o2, o3: !!z.o3, mod: Object.assign({ blink: 0, breathe: 0, sparkle: 0, trail: 0, hue: 0 }, z.mod || {}) }] });
+    await post({ on: s0.on, bri: s0.bri, seg: [{ id: 0, fx: z.fx, sx: z.sx, ix: z.ix, pal: z.pal, col: z.col, o1: !!z.o1, o2: !!z.o2, o3: !!z.o3, mod: Object.assign({ blink: 0, breathe: 0, sparkle: 0, trail: 0, hue: 0, strobe: 0 }, z.mod || {}) }] });
     await sleep(500); const n = (await (await fetch(H + "/json/state")).json()).seg[0];
     console.log("look put back:", n.fx === z.fx && n.pal === z.pal && n.sx === z.sx && !n.mod === !z.mod);
     await b.close();

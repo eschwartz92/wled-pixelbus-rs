@@ -2304,15 +2304,17 @@ mod tests {
     // none on: WLED's own segment output, no "mod"
     assert!(!st(&l).contains("\"mod\""));
     apply(&mut l, r#"{"seg":{"id":0,"mod":{"blink":10,"trail":200,"hue":255}}}"#).unwrap();
-    assert_eq!(l.segs[0].seg.mods, [10, 0, 0, 200, 255]);
+    assert_eq!(l.segs[0].seg.mods, [10, 0, 0, 200, 255, 0]);
     let o = st(&l);
-    assert!(o.contains(r#""bm":0,"mod":{"blink":10,"breathe":0,"sparkle":0,"trail":200,"hue":255}}]"#), "{o}");
+    assert!(o.contains(r#""bm":0,"mod":{"blink":10,"breathe":0,"sparkle":0,"trail":200,"hue":255,"strobe":0}}]"#), "{o}");
     // a request without "mod" keeps them; one value changes only that one; back to zero: gone from the output
     apply(&mut l, r#"{"seg":{"id":0,"fx":9}}"#).unwrap();
-    assert_eq!(l.segs[0].seg.mods, [10, 0, 0, 200, 255]);
+    assert_eq!(l.segs[0].seg.mods, [10, 0, 0, 200, 255, 0]);
     apply(&mut l, r#"{"seg":{"id":0,"mod":{"sparkle":50}}}"#).unwrap();
-    assert_eq!(l.segs[0].seg.mods, [10, 0, 50, 200, 255]);
-    apply(&mut l, r#"{"seg":{"id":0,"mod":{"blink":0,"sparkle":0,"trail":0,"hue":0}}}"#).unwrap();
+    assert_eq!(l.segs[0].seg.mods, [10, 0, 50, 200, 255, 0]);
+    apply(&mut l, r#"{"seg":{"id":0,"mod":{"strobe":180}}}"#).unwrap(); // AI: (the sixth, strobe)
+    assert_eq!(l.segs[0].seg.mods, [10, 0, 50, 200, 255, 180]);
+    apply(&mut l, r#"{"seg":{"id":0,"mod":{"blink":0,"sparkle":0,"trail":0,"hue":0,"strobe":0}}}"#).unwrap();
     assert!(!st(&l).contains("\"mod\""));
   }
 
