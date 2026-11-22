@@ -85,6 +85,10 @@ pub fn start(cpu: CPU_CTRL<'static>, mut outs: Vec<RmtOutput<'static>>, mut code
   // (zeroed, so the high-water mark can be read)
   let stack: &'static mut Stack<CORE1_STACK> = alloc::boxed::Box::leak(unsafe { alloc::boxed::Box::<Stack<CORE1_STACK>>::new_zeroed().assume_init() });
   STACK.store(stack as *mut _ as *mut u8, Release);
+  // AI: (stalled first: a reset of the CPUs only, as WLED's restart after an update, leaves the second core's clock on and
+  // not stalled, which esp-hal reads as "already running" (CoreAlreadyRunning: the first boot after WLED panicked here,
+  // on the SP803E, 2026-11-22); `start_app_core` then resets the core and starts it)
+  unsafe { ctl.park_core(esp_hal::system::Cpu::AppCpu) };
   let guard = ctl.start_app_core(stack, move || run(&mut outs, &mut codes, &mut rx, &lens)).expect("second core");
   core::mem::forget(guard); // (dropping it would park the core)
   STARTED.store(true, Release);
