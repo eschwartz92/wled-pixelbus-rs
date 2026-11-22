@@ -185,21 +185,24 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     check("Create: Delete removes it", !(await api("/json/eff")).includes("UI test fx"));
     check("Create: and the strip shows a built-in effect again", (await api("/json/state")).seg[0].fx < 221);
 
-    // Zones: paint
-    await page.click('nav button[data-p="zones"]'); await sleep(600);
+    // Draw (a section of the library since 2026-11-22): it draws on the lights as it goes
+    await page.click('nav button[data-p="home"]'); await sleep(600);
+    await page.click('#looktabs .tab:text-is("Draw")'); await sleep(900);
     const cells = await page.locator("#paintbar i").count();
-    check("Zones: the paint bar has a cell per LED", cells === 30, cells);
+    check("Draw: a cell per LED", cells === 30, cells);
+    await page.click("#paintclear"); await sleep(400);
     await page.locator("#paintcol").evaluate((e) => { e.value = "#00ff00"; e.dispatchEvent(new Event("input")); });
     await page.locator("#paintbar").evaluate((e) => e.scrollIntoView({ block: "center" })); await sleep(300);
     const box = await page.locator("#paintbar").boundingBox();
     await page.mouse.move(box.x + 3, box.y + 20); await page.mouse.down(); await page.mouse.move(box.x + box.width * 0.5, box.y + 20, { steps: 12 }); await page.mouse.up();
-    await page.click("#paintgo"); await sleep(1200);
+    await sleep(1200);
     const live = (await api("/json/live")).leds;
-    check("Zones: Show paints the first half green", live.slice(0, 12).every((c) => /^..[0-9a-f]{2}..$/i.test(c) && parseInt(c.slice(2, 4), 16) > 20 && parseInt(c.slice(0, 2), 16) < 8) && parseInt(live[29].slice(2, 4), 16) < 8, live.slice(0, 3).join(" ") + " ... " + live[29]);
+    check("Draw: the lights show the first half green as it is drawn", live.slice(0, 12).every((c) => /^..[0-9a-f]{2}..$/i.test(c) && parseInt(c.slice(2, 4), 16) > 20 && parseInt(c.slice(0, 2), 16) < 8) && parseInt(live[29].slice(2, 4), 16) < 8, live.slice(0, 3).join(" ") + " ... " + live[29]);
     await page.click("#paintback"); await sleep(1000);
-    check("Zones: Back to the effect unfreezes the zone", (await api("/json/state")).seg[0].frz === false);
+    check("Draw: Back to the effect unfreezes the zone", (await api("/json/state")).seg[0].frz === false);
 
     // Zones: the options of a zone (what WLED's segment editor had)
+    await page.click('nav button[data-p="zones"]'); await sleep(600); // (Draw is on Home now)
     await page.locator("#zonelist details summary").first().click(); await sleep(300);
     const zo = page.locator("#zonelist .zone").first();
     await zo.locator('[data-o="rev"]').check(); await sleep(900);
@@ -291,7 +294,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
         const pkt = Buffer.alloc(44); pkt[0] = 255; pkt[1] = 1; myIp.split(".").forEach((x, i) => (pkt[2 + i] = +x)); pkt.write("Pretend light", 6); pkt[38] = 32 | 0x80; pkt[39] = +myIp.split(".")[3]; pkt.writeUInt32LE(2607201, 40);
         const sock = dgram.createSocket("udp4"); await new Promise((r) => sock.send(pkt, 65506, HOST, r)); sock.close(); await sleep(1500);
         await page.click('nav button[data-p="more"]'); await sleep(300); await page.goto(BASE + PAGE + "#more"); await page.reload(); await page.waitForSelector("#thisinfo"); await sleep(2000);
-        const row = page.locator("#nodelist .zone");
+        const row = page.locator(`#nodelist .zone[data-ip="${myIp}"]`); // (a real WLED may be listed too)
         check("Devices: another light announced on the network is listed with its address", (await row.count()) === 1 && (await row.locator(".sub").textContent()).includes(myIp), await row.count());
         await row.locator(".power").click(); await sleep(800);
         check("Devices: its power button switches that light (a request to its own API)", posts.some((p) => p.on === false) && peerState.on === false, JSON.stringify(posts));

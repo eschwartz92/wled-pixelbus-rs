@@ -16,11 +16,12 @@ const check = (n, c, d = "") => { if (!c) fails++; console.log((c ? "PASS " : "F
   const r = await p.evaluate(() => {
     const sh = document.getElementById("sheet").getBoundingClientRect(), st = document.querySelector("#nowbar .strip").getBoundingClientRect();
     const hit = document.elementFromPoint(st.left + st.width / 2, st.top + st.height / 2);
-    return { sheetBottom: Math.round(sh.bottom), stripTop: Math.round(st.top), hit: hit && (hit.id || hit.className) };
+    return { sheetTop: Math.round(sh.top), stripBottom: Math.round(st.bottom), hit: hit && (hit.id || hit.className) };
   });
-  check("the sheet ends above the live strip", r.sheetBottom <= r.stripTop, JSON.stringify(r));
+  // (the live strip is in the header since 2026-11-22: the sheet opens below it)
+  check("the sheet starts below the live strip", r.sheetTop >= r.stripBottom, JSON.stringify(r));
   check("the strip is on top (not under the dimmed page)", /preview/.test(r.hit), r.hit);
-  check("the look's sliders are in the sheet", await p.isVisible("#sheet #sliders"), "");
+  check("the look's controls are in the sheet", await p.isVisible("#sheet #p-look"), ""); // (a look like Solid has no sliders)
   await p.screenshot({ path: OUT + "/sheet_above_bar.png" });
   await p.click("#nbopen"); await sleep(400);
   check("tapping the bar closes the sheet", await p.isHidden("#sheet"), "");

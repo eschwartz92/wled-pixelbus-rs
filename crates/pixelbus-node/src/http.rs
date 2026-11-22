@@ -613,6 +613,7 @@ fn content_type(path: &str) -> &'static str {
     "pdf" => "application/pdf",
     "zip" => "application/zip",
     "gz" => "application/x-gzip",
+    "wasm" => "application/wasm", // AI: (the effect preview engine)
     _ => "text/plain",
   }
 }
@@ -2185,8 +2186,21 @@ async fn serve(s: &mut TcpSocket<'_>, req: &mut [u8], out: &mut [u8], stack: Sta
         let _ = send(s, b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").await;
         return None;
       };
+      // AI: (the effect preview engine, /fxprev.wasm, revalidated by its size: the browser keeps its 140-330 KB instead of
+      // fetching it on every page load; only a new build replaces it, and that changes the size. Other files carry no
+      // tag: a same-size edit of presets.json must not come back from the cache)
+      let tag = path.contains(".wasm").then(|| alloc::format!("\"f{}\"", r.size));
+      if tag.is_some() && etag == tag.as_deref().map(str::as_bytes) {
+        let _ = write!(h, "HTTP/1.1 304 Not Modified\r\nCache-Control: no-cache\r\nETag: {}\r\n{COMMON}", tag.unwrap_or_default());
+        let hn = h.n;
+        let _ = send(s, &out[..hn]).await;
+        return None;
+      }
       let enc = if gzip { "Content-Encoding: gzip\r\n" } else { "" };
       let _ = write!(h, "HTTP/1.1 200 OK\r\nContent-Type: {ctype}\r\nContent-Length: {}\r\n{enc}", r.size);
+      if let Some(t) = &tag {
+        let _ = write!(h, "ETag: {t}\r\n");
+      }
       if download {
         let name = path.rsplit('/').next().unwrap_or("");
         let _ = write!(h, "Content-Disposition: attachment; filename=\"{}\"\r\n", name.strip_suffix(".gz").filter(|_| gzip).unwrap_or(name));

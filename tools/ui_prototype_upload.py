@@ -3,7 +3,7 @@
 Open http://<host>/ui.htm afterwards. Nothing else on the node changes; delete the file with
 http://<host>/edit?func=delete&path=/ui.htm to remove it.
 
-usage: python tools/ui_prototype_upload.py [host] [--as-index] [--wasm]    (--wasm also uploads /fxprev.wasm, the effect engine for the editor's
+usage: python tools/ui_prototype_upload.py [host] [--as-index] [--wasm]    (--wasm also uploads /fxprev.wasm.gz, the effect engine for the editor's
        preview: cargo build --release --target wasm32-unknown-unknown --manifest-path crates/pixelbus-wasm/Cargo.toml)
            (--as-index also makes it the page at http://<host>/ : the node serves /index.htm from the
        file system when there is one; delete /index.htm to get WLED's own page back)
@@ -28,11 +28,19 @@ if as_index:
 got = urllib.request.urlopen(f"http://{host}/edit?func=download&path=/ui.htm", timeout=10).read()
 print("uploaded", len(data), "bytes;", "reads back identical" if got == data else "READ-BACK DIFFERS", f"-> http://{host}/ui.htm")
 if with_wasm:
-    wasm = open(os.path.join(ROOT, "crates", "pixelbus-wasm", "target", "wasm32-unknown-unknown", "release", "pixelbus_wasm.wasm"), "rb").read()
-    wbody = f'--{b}\r\nContent-Disposition: form-data; name="data"; filename="/fxprev.wasm"\r\n\r\n'.encode() + wasm + f"\r\n--{b}--\r\n".encode()
+    # AI: (compressed, /fxprev.wasm.gz: the light sends it with Content-Encoding gzip for /fxprev.wasm, 139 KB instead of
+    # 337 KB, and tags it so a browser revalidates instead of fetching it again; a plain /fxprev.wasm is removed, as the
+    # light would send that one first)
+    import gzip
+    wasm = gzip.compress(open(os.path.join(ROOT, "crates", "pixelbus-wasm", "target", "wasm32-unknown-unknown", "release", "pixelbus_wasm.wasm"), "rb").read(), 9)
+    wbody = f'--{b}\r\nContent-Disposition: form-data; name="data"; filename="/fxprev.wasm.gz"\r\n\r\n'.encode() + wasm + f"\r\n--{b}--\r\n".encode()
     urllib.request.urlopen(urllib.request.Request(f"http://{host}/upload", wbody, {"Content-Type": f"multipart/form-data; boundary={b}"}), timeout=60).read()
     time.sleep(1)
-    back = urllib.request.urlopen(f"http://{host}/edit?func=download&path=/fxprev.wasm", timeout=30).read()
-    print("fxprev.wasm", len(wasm), "bytes;", "reads back identical" if back == wasm else "READ-BACK DIFFERS")
+    try:
+        urllib.request.urlopen(f"http://{host}/edit?func=delete&path=/fxprev.wasm", timeout=10).read()
+    except Exception:
+        pass  # (none there)
+    back = urllib.request.urlopen(f"http://{host}/edit?func=download&path=/fxprev.wasm.gz", timeout=30).read()
+    print("fxprev.wasm.gz", len(wasm), "bytes;", "reads back identical" if back == wasm else "READ-BACK DIFFERS")
 sys.exit(0 if got == data else 1)
 # AI: end
