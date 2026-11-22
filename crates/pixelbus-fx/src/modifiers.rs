@@ -63,6 +63,8 @@ fn hue_rotate(c: u32, theta: u8) -> u32 {
 /// the modifiers on `raw` for one frame: `out` is the shown picture; `trail` keeps the last picture of the trail stage between
 /// frames (resized here); `white` is what the sparkles are drawn in.
 pub fn apply(m: &[u8; COUNT], now: u32, raw: &[u32], trail: &mut Vec<u32>, out: &mut Vec<u32>, white: u32) {
+  // AI: (blink or strobe in its dark part: only the trail keeps going, the rest is not worked out to be blanked)
+  let dark = (m[BLINK] != 0 && !blink_on(m[BLINK], now)) || (m[STROBE] != 0 && !strobe_on(m[STROBE], now));
   out.clear();
   out.extend_from_slice(raw);
   if m[TRAIL] != 0 {
@@ -76,6 +78,10 @@ pub fn apply(m: &[u8; COUNT], now: u32, raw: &[u32], trail: &mut Vec<u32>, out: 
     }
   } else if !trail.is_empty() {
     trail.clear();
+  }
+  if dark {
+    out.iter_mut().for_each(|o| *o = 0);
+    return;
   }
   if m[HUE] != 0 {
     let theta = ((now as u64 * m[HUE] as u64) >> 6) as u8; // amount 255: a turn in about 4 s
@@ -98,9 +104,6 @@ pub fn apply(m: &[u8; COUNT], now: u32, raw: &[u32], trail: &mut Vec<u32>, out: 
     for o in out.iter_mut() {
       *o = scale(*o, l);
     }
-  }
-  if (m[BLINK] != 0 && !blink_on(m[BLINK], now)) || (m[STROBE] != 0 && !strobe_on(m[STROBE], now)) {
-    out.iter_mut().for_each(|o| *o = 0);
   }
 }
 

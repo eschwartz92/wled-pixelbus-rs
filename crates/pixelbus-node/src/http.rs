@@ -675,7 +675,10 @@ async fn edit(query: &[u8], w: &mut Buf<'_>) -> Resp {
       if out.len() > 1 {
         out.push(',');
       }
-      let _ = write!(out, r#"{{"name":"{}","type":"file","size":{}}}"#, e.name, e.size);
+      // AI: (the name as a JSON string: a file can be uploaded with any name, quotes included)
+      out.push_str(r#"{"name":"#);
+      let _ = pixelbus_api::jstr(&mut out, &e.name);
+      let _ = write!(out, r#","type":"file","size":{}}}"#, e.size);
     }
     out.push(']');
     return Resp::Bytes { status: "200 OK", ctype: "application/json", data: out.into_bytes() };
@@ -736,7 +739,9 @@ async fn upload(s: &mut TcpSocket<'_>, got: &[u8], head_end: usize) {
   // the file being written, a write that failed, the file complete
   let (mut file, mut failed, mut done): (Option<alloc::string::String>, Option<&'static str>, bool) = (None, None, false);
   let mut chunk = [0u8; 512];
-  let mut rest = &got[head_end..got.len().min(head_end + len)];
+  // AI: (saturating: a Content-Length that is not a number reads as usize::MAX, and the sum wrapped below head_end,
+  // a slice that panicked and restarted the light)
+  let mut rest = &got[head_end..got.len().min(head_end.saturating_add(len))];
   let mut read = rest.len();
   loop {
     let r = st.feed(rest, &mut |_, p| match p {
@@ -916,7 +921,9 @@ async fn bootloader_update(s: &mut TcpSocket<'_>, got: &[u8], head_end: usize) -
   let mut st = Stream::new(&boundary);
   let (mut in_file, mut seen_file, mut too_large, mut malformed) = (false, false, 0usize, false);
   let mut chunk = [0u8; 512];
-  let mut rest = &got[head_end..got.len().min(head_end + len)];
+  // AI: (saturating: a Content-Length that is not a number reads as usize::MAX, and the sum wrapped below head_end,
+  // a slice that panicked and restarted the light)
+  let mut rest = &got[head_end..got.len().min(head_end.saturating_add(len))];
   let mut read = rest.len();
   loop {
     let r = st.feed(rest, &mut |_, p| match p {

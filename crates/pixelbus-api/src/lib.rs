@@ -1617,7 +1617,7 @@ fn deserialize_state<'a>(
 // AI: end
 
 /// A JSON string with quotes and backslashes escaped
-pub(crate) fn jstr(w: &mut impl Write, s: &str) -> fmt::Result {
+pub fn jstr(w: &mut impl Write, s: &str) -> fmt::Result {
   w.write_char('"')?;
   for c in s.chars() {
     match c {

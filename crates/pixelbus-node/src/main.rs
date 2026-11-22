@@ -123,12 +123,12 @@ static PAD: [u8; PAD_KB * 1024] = [0x5A; PAD_KB * 1024];
 const TIMEZONE: u8 = env_i32(option_env!("PIXELBUS_TZ")) as u8;
 const UTC_OFFSET: i32 = env_i32(option_env!("PIXELBUS_UTC_OFFSET"));
 /// A decimal number from the build environment, 0 if not given
-const fn env_i32(s: Option<&str>) -> i32 {
+pub(crate) const fn env_i32(s: Option<&str>) -> i32 {
   let Some(s) = s else { return 0 };
   let b = s.as_bytes();
   let (mut i, mut v) = (if !b.is_empty() && b[0] == b'-' { 1 } else { 0 }, 0i32);
   while i < b.len() {
-    assert!(b[i].is_ascii_digit(), "PIXELBUS_TZ / PIXELBUS_UTC_OFFSET: not a number");
+    assert!(b[i].is_ascii_digit(), "a PIXELBUS_ build variable is not a number");
     v = v * 10 + (b[i] - b'0') as i32;
     i += 1;
   }
@@ -2727,7 +2727,7 @@ async fn main(spawner: Spawner) -> ! {
           pixelbus_fx::probe::CLOCK.store((|| Instant::now().as_micros() as u32) as fn() -> u32 as usize, Ordering::Relaxed);
           // the effects on the second core (as the C++ runs its loop there), unless a segment reads files
           let core1_output = !show.uses_files();
-          let bri_t16 = if show.uses_files() {
+          let bri_t16 = if !core1_output {
             show.frame_without_transitions(&frame, &gamma.inv, &mut || rng.random(), &mut frame_px)
           } else {
             let mut r = 0u16;

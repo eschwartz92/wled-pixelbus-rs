@@ -120,7 +120,8 @@ fn run(outs: &mut [RmtOutput<'static>], codes: &mut [&'static mut [PulseCode]], 
       park();
     }
     // a job from the first core (the effects of a frame), before the next send
-    let f = JOB_FN.swap(0, Acquire);
+    // AI: (read first: a swap on every spin is a locked write to the memory the first core shares)
+    let f = if JOB_FN.load(Relaxed) != 0 { JOB_FN.swap(0, Acquire) } else { 0 };
     if f != 0 {
       // SAFETY: `on_core1` stored a `trampoline::<F>` and its closure, and waits for JOB_DONE before the closure goes
       unsafe { core::mem::transmute::<usize, unsafe fn(*mut ())>(f)(JOB_ARG.load(Acquire)) };

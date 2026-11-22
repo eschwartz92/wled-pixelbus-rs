@@ -113,7 +113,7 @@ async fn poll_once(primary: Stack<'static>, recovery: Option<Stack<'static>>, st
     }
     if let Some(h) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
       if let Some(len) = content_length(&buf[..h]) {
-        if buf.len() >= h + 4 + len {
+        if buf.len() >= (h + 4).saturating_add(len) {
           break;
         }
       }
