@@ -621,7 +621,7 @@ function palGradient(i) {
 }
 
 /* ---- sending changes (one request at a time, the last wins) */
-let pending = null, sending = false;
+let pending = null, sending = false, sentAt = 0; // AI: (sentAt: when the last change was answered)
 async function send(patch) {
   // (patches that wait for the request in flight are merged; the segment lists are combined by zone id, in order, so that "shrink this zone" and "add that one" are both sent)
   if (pending && pending.seg && patch.seg) {
@@ -638,7 +638,7 @@ async function send(patch) {
     // AI: end
     try { S = Object.assign(S, (await api("/json/state", Object.assign({ v: true }, p)))); } catch (e) { /* the header says "Not applied" */ }
   }
-  sending = false;
+  sending = false; sentAt = Date.now(); // AI
   render();
 }
 const segs = () => ((S && S.seg) || []).filter((x) => x.stop > x.start || x.len > 0);
@@ -1706,7 +1706,8 @@ function openLive() {
       if (e.data[0] !== "{") return; // heartbeat pong
       try {
         const si = JSON.parse(e.data);
-        if (si.state && si.info && !pending && !sending) { S = si.state; INFO = si.info; render(); }
+        // AI: (not just after a change of ours: a state pushed before the light applied it can arrive after its answer)
+        if (si.state && si.info && !pending && !sending && Date.now() - sentAt > 800) { S = si.state; INFO = si.info; render(); }
       } catch (err) { /* not a state message */ }
       return;
     }
