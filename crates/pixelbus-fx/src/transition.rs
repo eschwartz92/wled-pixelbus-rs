@@ -16,7 +16,7 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use crate::engine::{color_add_cr, render_drawn_in, Drawn, Frame, Runtime};
-use crate::{color_blend, effect_data, Geometry, Palette16, Segment, NUM_COLORS};
+use crate::{color_blend, Geometry, Palette16, Segment, NUM_COLORS};
 
 /// WLED's `TRANSITION_*` blending styles ("bs")
 pub mod style {
@@ -129,6 +129,7 @@ fn blend_channel(mode: u8, a: u8, b: u8) -> u8 {
 }
 
 /// `segblend(t, b)`: the segment's color `t` over the frame's `b` in blend mode `mode`
+#[cfg_attr(feature = "iram", link_section = ".rwtext")] // AI: (every pixel of every frame)
 pub(crate) fn seg_blend(mode: u8, t: u32, b: u32) -> u32 {
   let mode = if mode < BLENDMODES { mode } else { 0 };
   match mode {
@@ -170,6 +171,7 @@ pub(crate) fn nblend_palette_toward_n(current: &mut Palette16, target: &Palette1
 
 /// fastled_slim `nblendPaletteTowardPalette(current, target, maxChanges)`: each of the 48 channel bytes (r, g, b per
 /// entry) one step towards the target (down by up to two), at most `max_changes` changes
+#[cfg_attr(feature = "iram", link_section = ".rwtext")] // AI: (every frame of a palette blend)
 pub(crate) fn nblend_palette_toward(current: &mut Palette16, target: &Palette16, max_changes: u32) {
   let byte = |p: &Palette16, i: usize| (p[i / 3] >> (16 - 8 * (i % 3))) as u8;
   let mut changes = 0;
@@ -206,6 +208,8 @@ pub struct Old {
   pub geom: Geometry,
   pub rt: Runtime,
   pub px: Vec<u32>,
+  // AI: (a custom effect's layers, carried over from the segment: the copy keeps drawing it while it fades out)
+  custom: Option<Box<crate::custom::CustomState>>,
 }
 
 impl Old {
@@ -326,6 +330,7 @@ impl SegState {
   fn is_transition_reversed(&self) -> bool { self.t.as_ref().is_some_and(|t| t.flags & FLAG_REVERSED != 0) }
 
   /// `currentBri()`: the opacity, blended from the transition's start by the fade channel
+  #[cfg_attr(feature = "iram", link_section = ".rwtext")] // AI: (every frame)
   pub fn current_bri(&self) -> u8 {
     let prog = self.fade_progress() as u32;
     let mut cur = if self.on { self.opacity as u32 } else { 0 };
@@ -346,7 +351,7 @@ impl SegState {
 
   /// The copy constructor: the segment with its pixels, its effect data only if `room` bytes of the budget are left
   fn copy(&self, room: usize) -> Old {
-    Old { seg: self.seg, on: self.on, opacity: self.opacity, geom: self.geom, rt: self.rt.copy_within(room), px: self.px.clone() }
+    Old { seg: self.seg, on: self.on, opacity: self.opacity, geom: self.geom, rt: self.rt.copy_within(room), px: self.px.clone(), custom: None }
   }
 
   /// `createOldSegment(colorProgress)`: a fresh copy of the segment for the spatial channel, its colors the fade's
@@ -355,6 +360,7 @@ impl SegState {
     let (cur_bri, cur_cct) = (self.current_bri(), self.current_cct());
     let freed = self.t.as_mut().and_then(|t| t.old.take()).map_or(0, |o| o.rt.data_len());
     let mut o = self.copy(room + freed);
+    o.custom = self.custom.take(); // AI: (a custom effect fades out as it was: its layers' state goes with the copy)
     let t = self.t.as_mut().unwrap();
     for i in 0..NUM_COLORS {
       o.seg.colors[i] = color_blend16(t.colors[i], self.seg.colors[i], color_progress);
@@ -601,7 +607,8 @@ impl SegState {
       return;
     }
     // resetIfRequired(), frozen or not (the transition copy never resets)
-    if effect_data(self.seg.mode).is_some() && self.rt.reset_if_required(self.seg.mode) {
+    // AI: (`is_effect`: no table scan per frame)
+    if crate::engine::is_effect(self.seg.mode) && self.rt.reset_if_required(self.seg.mode) {
       self.px.fill(0);
     }
     #[cfg(feature = "probe")]
@@ -648,12 +655,18 @@ impl SegState {
         if o.seg.mode == crate::fx::COPY && o.rt.copy_source.is_none() {
           o.rt.copy_source = Some((self.px.clone(), self.geom));
         }
-        (o.rt.prng, o.rt.audio_fft) = (*prng, *audio_fft);
-        o.rt.pinwheel = *pinwheel;
-        render_drawn_in(&mut o.seg, &mut o.rt, frame, &d, rng, &mut o.px, &o.geom, matrix);
-        o.geom.offset = o.rt.offset;
-        *pinwheel = o.rt.pinwheel;
-        (*prng, *audio_fft) = (o.rt.prng, o.rt.audio_fft);
+        if let Some(cfx) = crate::custom::get(o.seg.mode) {
+          // AI: (a custom effect fading out: its layers, as the segment drew it; the built-in dispatch has no custom
+          // effects, and reaching it with one panicked: "effect_data lists only the effects matched here")
+          crate::custom::render(cfx, &mut o.custom, &o.seg, &o.rt, frame, rng, prng, audio_fft, pinwheel, &mut o.px, &o.geom, matrix);
+        } else {
+          (o.rt.prng, o.rt.audio_fft) = (*prng, *audio_fft);
+          o.rt.pinwheel = *pinwheel;
+          render_drawn_in(&mut o.seg, &mut o.rt, frame, &d, rng, &mut o.px, &o.geom, matrix);
+          o.geom.offset = o.rt.offset;
+          *pinwheel = o.rt.pinwheel;
+          (*prng, *audio_fft) = (o.rt.prng, o.rt.audio_fft);
+        }
       }
     }
   }
@@ -1376,7 +1389,7 @@ impl Show {
   fn restart_runtime(&mut self) {
     for s in &mut self.segs {
       s.rt.mark_for_reset();
-      if effect_data(s.seg.mode).is_some() && s.rt.reset_if_required(s.seg.mode) {
+      if crate::engine::is_effect(s.seg.mode) && s.rt.reset_if_required(s.seg.mode) {
         s.px.fill(0);
       }
     }
@@ -1430,15 +1443,17 @@ impl Show {
   }
 
   // AI: below section was generated by an AI
-  /// render after the caller has already serviced transitions for this loop pass.
-  // (in IRAM on the ESP32: run every frame, so it never waits for the flash cache)
-  #[cfg_attr(feature = "iram", link_section = ".rwtext")]
   /// Whether a segment's effect, the one it fades from, or a layer of its custom effect reads files ([`crate::reads_files`])
+  #[cfg_attr(feature = "iram", link_section = ".rwtext")] // (in IRAM: the first core asks every frame)
   pub fn uses_files(&self) -> bool {
     let reads = |m: u8| crate::reads_files(m) || crate::custom::get(m).is_some_and(|c| c.layers.iter().any(|l| crate::reads_files(l.fx)));
     self.segs.iter().any(|s| reads(s.seg.mode) || s.t.as_ref().and_then(|t| t.old.as_ref()).is_some_and(|o| reads(o.seg.mode)))
   }
 
+  /// render after the caller has already serviced transitions for this loop pass.
+  // AI: (in IRAM on the ESP32: run every frame on the second core, so its time does not depend on where the linker puts
+  // it in the flash cache; the attribute sat on `uses_files` above by mistake)
+  #[cfg_attr(feature = "iram", link_section = ".rwtext")]
   pub fn frame_without_transitions(&mut self, frame: &Frame, gamma_inv: &[u8; 256], rng: &mut dyn FnMut() -> u32, out: &mut [u32]) -> u16 {
     // the effects see the brightness shown and the last frame (still in `out`)
     let f = Frame { bri: (self.bri.bri_t >> 8) as u8, last_frame: out, ..*frame };

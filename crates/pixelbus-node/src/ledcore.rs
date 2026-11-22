@@ -103,6 +103,8 @@ pub fn stack_used() -> usize {
 }
 
 /// The second core: sends each frame handed over
+// AI: (in IRAM: the second core spins here between frames, so the loop never pushes the effects out of its flash cache)
+#[esp_hal::ram]
 fn run(outs: &mut [RmtOutput<'static>], codes: &mut [&'static mut [PulseCode]], rx: &mut Option<Channel<'static, Blocking, Rx>>, lens: &[usize]) -> ! {
   let mut count = 0usize;
   let mut spins = 0u32;

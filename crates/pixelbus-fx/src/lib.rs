@@ -81,6 +81,7 @@ pub fn color_blend(c1: u32, c2: u32, blend: u8) -> u32 {
 }
 
 /// fastled_slim's `hsv2rgb_rainbow()` (16-bit hue): (r, g, b)
+#[cfg_attr(feature = "iram", link_section = ".rwtext")] // AI: (shared by many effects: in IRAM, see `frame_without_transitions`)
 pub fn hsv2rgb_rainbow(h: u16, s: u8, v: u8) -> (u8, u8, u8) {
   let hue = (h >> 8) as u8;
   let offset = (h & 0x1FFF) as u32;
@@ -287,6 +288,7 @@ pub enum Blend {
 }
 
 /// colors.cpp `hsv2rgb_spectrum()` (16-bit hue): (r, g, b)
+#[cfg_attr(feature = "iram", link_section = ".rwtext")] // AI: (shared by many effects: in IRAM, see `frame_without_transitions`)
 pub fn hsv2rgb_spectrum(h: u16, s: u8, v: u8) -> (u8, u8, u8) {
   if s == 0 {
     return (v, v, v);
@@ -526,6 +528,7 @@ impl Geometry {
 }
 
 /// wled_math.cpp `sqrt32_bw()`: the integer square root
+#[cfg_attr(feature = "iram", link_section = ".rwtext")] // AI: (shared by many effects: in IRAM, see `frame_without_transitions`)
 pub const fn isqrt(x: u32) -> u32 {
   let (mut res, mut num) = (0u32, x);
   let mut bit: u32 = if num < 1 << 10 {
