@@ -12,9 +12,11 @@ Free heap (2026-11-21, heap-trace image at idle: 83 KB live in 161 allocations, 
 was the RMT pulse-code buffer (10,824 bytes here); done: one output's codes are now made during the refill
 (`show_direct`, RESULTS.md, 67.4 KB free at idle). The frame path is now in IRAM (RESULTS.md 2026-11-21): effects
 26-52% faster, the layout spread smaller but not gone (the effects' own code is in flash); compare builds over several
-layouts, not one. Next for memory: the six
-1,608-byte Wi-Fi RX buffers, the 8 KB second-core stack (peak 4,748 bytes at "s"), and blocks of 8,292, 6,756 and
-4,632 bytes still to be identified (a trace build that watches from boot).
+layouts, not one. Next for memory: the
+blocks of 8,292, 6,756 and 4,632 bytes still to be identified (a trace build that watches from boot). Not worth it: the
+second core's 8 KB stack (peak 6,452 bytes over every effect, ledcore.rs) and fewer than six Wi-Fi RX buffers (six
+measured better than ten). An interrupted or stalled update upload gives its memory back (about 46 KB, within 10 s of
+the close or 30 s of the stall, 2026-11-21); a 41 KB-free state seen once after two failed installs did not come back.
 <!-- AI: end -->
 
 The light engine is in Rust on the node: every effect, segments, transitions, 2D, the JSON and HTTP APIs, presets,
