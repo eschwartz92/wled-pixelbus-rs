@@ -1,0 +1,151 @@
+{
+ "label": "direct RMT in RAM + wdog",
+ "frames": {
+  "Solid": {
+   "stages_us": {
+    "pre": 185,
+    "trans": 13,
+    "svc": 516,
+    "post": 48,
+    "enc": 63,
+    "submit": 516
+   },
+   "core1_fx": [
+    94,
+    480
+   ],
+   "core1_out": [
+    362,
+    511
+   ],
+   "effects_us": 94,
+   "output_us": 362,
+   "comparable_us": 456,
+   "core0_us": 309,
+   "cpu_us": 765,
+   "period_us": 23222
+  },
+  "Rainbow": {
+   "stages_us": {
+    "pre": 179,
+    "trans": 13,
+    "svc": 544,
+    "post": 48,
+    "enc": 61,
+    "submit": 503
+   },
+   "core1_fx": [
+    148,
+    511
+   ],
+   "core1_out": [
+    372,
+    498
+   ],
+   "effects_us": 148,
+   "output_us": 372,
+   "comparable_us": 520,
+   "core0_us": 301,
+   "cpu_us": 821,
+   "period_us": 23220
+  },
+  "Fire 2012": {
+   "stages_us": {
+    "pre": 179,
+    "trans": 14,
+    "svc": 650,
+    "post": 52,
+    "enc": 69,
+    "submit": 498
+   },
+   "core1_fx": [
+    255,
+    620
+   ],
+   "core1_out": [
+    383,
+    496
+   ],
+   "effects_us": 255,
+   "output_us": 383,
+   "comparable_us": 638,
+   "core0_us": 314,
+   "cpu_us": 952,
+   "period_us": 23197
+  },
+  "Pacifica": {
+   "stages_us": {
+    "pre": 188,
+    "trans": 14,
+    "svc": 795,
+    "post": 55,
+    "enc": 63,
+    "submit": 544
+   },
+   "core1_fx": [
+    520,
+    763
+   ],
+   "core1_out": [
+    407,
+    542
+   ],
+   "effects_us": 520,
+   "output_us": 407,
+   "comparable_us": 927,
+   "core0_us": 320,
+   "cpu_us": 1247,
+   "period_us": 23235
+  },
+  "Aurora": {
+   "stages_us": {
+    "pre": 175,
+    "trans": 15,
+    "svc": 614,
+    "post": 51,
+    "enc": 63,
+    "submit": 526
+   },
+   "core1_fx": [
+    338,
+    580
+   ],
+   "core1_out": [
+    378,
+    521
+   ],
+   "effects_us": 338,
+   "output_us": 378,
+   "comparable_us": 716,
+   "core0_us": 304,
+   "cpu_us": 1020,
+   "period_us": 23166
+  },
+  "Fade": {
+   "stages_us": {
+    "pre": 176,
+    "trans": 13,
+    "svc": 550,
+    "post": 51,
+    "enc": 69,
+    "submit": 570
+   },
+   "core1_fx": [
+    139,
+    507
+   ],
+   "core1_out": [
+    365,
+    565
+   ],
+   "effects_us": 139,
+   "output_us": 365,
+   "comparable_us": 504,
+   "core0_us": 309,
+   "cpu_us": 813,
+   "period_us": 23189
+  }
+ },
+ "image_bytes": 1453520,
+ "date": "2026-11-21"
+}
