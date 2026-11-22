@@ -60,6 +60,14 @@ const check = (n, c, d = "") => { if (!c) fails++; console.log((c ? "PASS " : "F
     await p.click('#looktabs .tab:text-is("Draw")'); await sleep(1500);
     const cells = await p.$$eval("#paintbar i", (e) => e.map((x) => getComputedStyle(x).backgroundColor));
     check("Draw starts from what the lights show (blue)", cells.length === 30 && cells.filter((c) => /rgb\(0, 0, \d{2,3}\)/.test(c) && c !== "rgb(0, 0, 0)").length >= 25, cells.slice(0, 3).join(" "));
+    // the keyboard draws too: Home, Space, then Shift with the right arrow twice
+    await p.$eval("#paintcol", (e) => { e.value = "#ff0000"; e.dispatchEvent(new Event("input")); });
+    await p.focus("#paintbar"); await p.keyboard.press("Home"); await p.keyboard.press("Space");
+    await p.keyboard.press("Shift+ArrowRight"); await p.keyboard.press("Shift+ArrowRight"); await sleep(1500);
+    const kl = (await (await fetch(H + "/json/live")).json()).leds;
+    check("the keyboard draws: Home, Space and Shift+Right paint the first three LEDs", kl.slice(0, 3).every((c) => parseInt(c.slice(0, 2), 16) > 20 && parseInt(c.slice(2, 4), 16) < 8) && parseInt(kl[3].slice(0, 2), 16) < 8, kl.slice(0, 4).join(" "));
+    check("its position is announced", /LED 3 of 30/.test(await p.textContent("#paintpos")), await p.textContent("#paintpos"));
+    await p.click("#paintback"); await sleep(800);
     check("no script errors", errs.length === 0, errs.join(" | "));
   } finally {
     await post({ on: s0.on, bri: s0.bri, seg: [{ id: 0, fx: z.fx, sx: z.sx, ix: z.ix, pal: z.pal, c1: z.c1, c2: z.c2, c3: z.c3, o1: !!z.o1, o2: !!z.o2, o3: !!z.o3, col: z.col, n: z.n || "", frz: false, mod: Object.assign({ blink: 0, breathe: 0, sparkle: 0, trail: 0, hue: 0, strobe: 0 }, z.mod || {}) }] });

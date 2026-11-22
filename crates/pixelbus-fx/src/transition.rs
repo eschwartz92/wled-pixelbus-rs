@@ -647,15 +647,19 @@ impl SegState {
     }
     #[cfg(feature = "probe")]
     crate::probe::mark(2);
-    if self.freeze {
-      return;
-    }
-    let prog = self.fade_progress(); // the colors blend by the fade channel
-    let drawn = self.begin_draw(prog, frame.random_palette, frame.palettes);
-    #[cfg(feature = "probe")]
-    crate::probe::mark(3);
+    // AI: (frozen, the effect does not draw, as WLED's freeze; the modifiers still go on top of the frozen picture: they
+    // were skipped with it, so pixels set while frozen ("i", the UI's Draw) stayed behind the modifiers' last picture)
+    let frozen = self.freeze;
     let mut mods = self.seg.mods;
-    let custom = draw_effect(&mut self.seg, &mut self.rt, &mut self.custom, &mut self.px, &mut self.geom, &drawn, frame, rng, prng, audio_fft, pinwheel, matrix);
+    let custom = if frozen {
+      crate::custom::get(self.seg.mode)
+    } else {
+      let prog = self.fade_progress(); // the colors blend by the fade channel
+      let drawn = self.begin_draw(prog, frame.random_palette, frame.palettes);
+      #[cfg(feature = "probe")]
+      crate::probe::mark(3);
+      draw_effect(&mut self.seg, &mut self.rt, &mut self.custom, &mut self.px, &mut self.geom, &drawn, frame, rng, prng, audio_fft, pinwheel, matrix)
+    };
     if let Some(cfx) = custom {
       // a custom effect: its own modifiers on top of the segment's (the larger amount of each)
       for (m, c) in mods.iter_mut().zip(cfx.mods) {
@@ -669,6 +673,9 @@ impl SegState {
     } else if !self.shown.is_empty() {
       self.shown = Vec::new();
       self.trail = Vec::new();
+    }
+    if frozen {
+      return;
     }
     let mode = self.seg.mode;
     if let Some(o) = self.t.as_mut().and_then(|t| t.old.as_mut()) {
@@ -1480,23 +1487,44 @@ impl Show {
     crate::probe::start();
     for i in 0..n {
       // the segment's place among the others, and Copy Segment's source as it is now (earlier segments drawn)
-      let source = |segs: &[SegState], seg: &Segment| {
-        if seg.mode != crate::fx::COPY {
-          return None;
-        }
+      // AI: (copied into the buffer the effect keeps from the last frame, not a new one every frame)
+      let source_id = |segs: &[SegState], seg: &Segment| {
         let id = if (seg.custom3 as usize) < segs.len() { seg.custom3 as usize } else { self.main_seg as usize };
-        (id != i).then(|| (segs[id].px.clone(), segs[id].geom))
+        (seg.mode == crate::fx::COPY && id != i).then_some(id)
       };
-      let src = source(&self.segs, &self.segs[i].seg);
-      let old_src = self.segs[i].old().and_then(|o| source(&self.segs, &o.seg));
+      let (src_id, old_id) = (source_id(&self.segs, &self.segs[i].seg), self.segs[i].old().and_then(|o| source_id(&self.segs, &o.seg)));
+      for (id, old) in [(src_id, false), (old_id, true)] {
+        let Some(id) = id else {
+          let s = &mut self.segs[i];
+          let rt = if old { s.t.as_mut().and_then(|t| t.old.as_mut()).map(|o| &mut o.rt) } else { Some(&mut s.rt) };
+          if let Some(rt) = rt {
+            rt.copy_source = None;
+          }
+          continue;
+        };
+        let (from, s) = if id < i {
+          let (l, r) = self.segs.split_at_mut(i);
+          (&l[id], &mut r[0])
+        } else {
+          let (l, r) = self.segs.split_at_mut(id);
+          (&r[0], &mut l[i])
+        };
+        let rt = if old { s.t.as_mut().and_then(|t| t.old.as_mut()).map(|o| &mut o.rt) } else { Some(&mut s.rt) };
+        if let Some(rt) = rt {
+          let mut v = rt.copy_source.take().map(|(v, _)| v).unwrap_or_default();
+          v.clear();
+          v.extend_from_slice(&from.px);
+          rt.copy_source = Some((v, from.geom));
+        }
+      }
       let s = &mut self.segs[i];
       for rt in [Some(&mut s.rt), s.t.as_mut().and_then(|t| t.old.as_mut()).map(|o| &mut o.rt)].into_iter().flatten() {
         (rt.seg_index, rt.active_segs, rt.segs_num, rt.main_seg) = (i as u8, active as u8, n as u8, self.main_seg);
         rt.local_time = self.local_time;
       }
-      (s.rt.copy_source, s.rt.offset) = (src, s.geom.offset);
+      s.rt.offset = s.geom.offset;
       if let Some(o) = s.t.as_mut().and_then(|t| t.old.as_mut()) {
-        (o.rt.copy_source, o.rt.offset) = (old_src, o.geom.offset);
+        o.rt.offset = o.geom.offset;
       }
       // allocateData(): what the budget leaves besides the other segments' data
       let others = total - s.data_held();

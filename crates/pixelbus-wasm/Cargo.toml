@@ -15,7 +15,8 @@ pixelbus-fx = { path = "../pixelbus-fx", features = ["themes"] }
 pixelbus-api = { path = "../pixelbus-api" }
 
 [profile.release]
-opt-level = "s"
+# AI: ("z": 127 KB gzipped instead of 139 KB; 50 matrix previews take 0.13 ms a frame instead of 0.09, 2026-11-22)
+opt-level = "z"
 lto = true
 codegen-units = 1
 panic = "abort"

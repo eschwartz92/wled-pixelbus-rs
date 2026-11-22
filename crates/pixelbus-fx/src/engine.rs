@@ -4174,6 +4174,7 @@ fn mode_copy_segment(c: &mut Ctx) {
   let source = c.rt.copy_source.take();
   let sg = source.as_ref().map_or(c.geom, |s| s.1);
   if !sg.is_active() {
+    c.rt.copy_source = source; // AI: (the buffer stays for the next frame: no allocation per frame)
     return;
   }
   let mw = c.matrix_w.unwrap_or(c.last_frame.len());
@@ -4218,6 +4219,7 @@ fn mode_copy_segment(c: &mut Ctx) {
       c.set(i as i32, col);
     }
   }
+  c.rt.copy_source = source; // AI: (kept: the frame refills it in place, `Show::frame_without_transitions`)
 }
 
 fn mode_railway(c: &mut Ctx) {
