@@ -38,10 +38,14 @@ def packet(cmd, data):
     return p + bytes([sum(p) & 0xFF])
 
 
-s = serial.Serial(a.port, 115200, timeout=0.2)
+# AI: (DTR and RTS low before the port opens: opening it otherwise pulses the auto-reset circuit of boards like the
+# SP803E's, and the packet arrived while WLED was still booting; then a moment for a board that did restart)
+s = serial.Serial()
+s.port, s.baudrate, s.timeout = a.port, 115200, 0.2
 s.dtr = False
 s.rts = False
-time.sleep(0.5)
+s.open()
+time.sleep(3)
 s.reset_input_buffer()
 s.write(packet(0x01, bytes([len(ssid)]) + ssid + bytes([len(pw)]) + pw))
 t0, got, ip = time.time(), b"", None

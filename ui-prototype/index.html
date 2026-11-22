@@ -1761,6 +1761,8 @@ async function buildDevices() {
     row.innerHTML = `<div class="row"><div class="grow"><div class="name"></div><div class="sub"></div></div><button class="power" style="width:44px;height:44px" aria-label="Power"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v9"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/></svg></button></div>
       <div class="slider"><label><span>Brightness</span><output></output></label><input type="range" min="1" max="255" value="128" aria-label="Brightness"></div><div class="btns"><a class="fx" target="_blank" rel="noopener">Open its page</a></div>`;
     row.querySelector(".name").textContent = n.name || n.ip; row.querySelector(".sub").textContent = n.ip + (n.vid ? " - " + n.vid : "");
+    // AI: (each light's controls named after it: a screen reader hears "Power, Kitchen", not one "Power" per light)
+    row.querySelector(".power").setAttribute("aria-label", "Power, " + (n.name || n.ip)); row.querySelector("input").setAttribute("aria-label", "Brightness, " + (n.name || n.ip));
     row.querySelector("a").href = "http://" + n.ip + "/";
     const pw = row.querySelector(".power"), rg = row.querySelector("input"), out = row.querySelector("output");
     const peer = (body) => fetch("http://" + n.ip + "/json/state", body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : undefined).then((r) => r.json());

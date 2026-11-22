@@ -3,7 +3,9 @@
 brightness, effect, palette, speed and color with POST /json/state and reads each change back. Prints request
 round-trip times. Leaves the light as it found it.
 
-usage: python tools/json_api_test.py [host]   (default $PIXELBUS_HOST, else 4.3.2.1, the light's own access point)
+usage: python tools/json_api_test.py [host] [--no-bad-json]   (default $PIXELBUS_HOST, else 4.3.2.1, the light's own access point)
+--no-bad-json leaves out the malformed body: it crashes real WLED (0.15.3 on the SP803E, 2026-11-21: ESPAsyncWebServer's
+AsyncCallbackJsonWebHandler mallocs the body without a terminating NUL and deserializeJson reads and writes past it)
 """
 import json
 import sys
@@ -11,7 +13,9 @@ import time
 import urllib.error
 import urllib.request
 
-HOST = sys.argv[1] if len(sys.argv) > 1 else __import__("os").environ.get("PIXELBUS_HOST", "4.3.2.1")
+ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
+HOST = ARGS[0] if ARGS else __import__("os").environ.get("PIXELBUS_HOST", "4.3.2.1")
+BAD_JSON = "--no-bad-json" not in sys.argv  # AI: (see the usage note)
 times = []
 
 
@@ -57,11 +61,12 @@ s = req("/json/state", {"seg": {"fx": "~", "pal": 0}, "v": True})
 check("fx \"~\" -> Rainbow", s["seg"][0]["fx"] == 9)
 s = req("/json/state", {"bri": "~-10", "v": True})
 check("bri \"~-10\"", s["bri"] == 30)
-try:
-    urllib.request.urlopen(urllib.request.Request(f"http://{HOST}/json/state", data=b"{bad", method="POST", headers={"Content-Type": "application/json"}), timeout=5)
-    check("bad JSON -> 400", False)
-except urllib.error.HTTPError as e:
-    check("bad JSON -> 400", e.code == 400 and json.loads(e.read()) == {"error": 9})
+if BAD_JSON:
+    try:
+        urllib.request.urlopen(urllib.request.Request(f"http://{HOST}/json/state", data=b"{bad", method="POST", headers={"Content-Type": "application/json"}), timeout=5)
+        check("bad JSON -> 400", False)
+    except urllib.error.HTTPError as e:
+        check("bad JSON -> 400", e.code == 400 and json.loads(e.read()) == {"error": 9})
 
 # restore
 req("/json/state", {"on": before["on"], "bri": before["bri"], "transition": before["transition"],
