@@ -36,8 +36,9 @@ const check = (n, c, d = "") => { if (!c) fails++; console.log((c ? "PASS " : "F
   check("and in one only", twice.length === 0, twice.map(([n, t]) => n + ": " + t.join("+")).join(", "));
   check("no layer effect is listed", !LAYER_FX.some((n) => seen[n]), "");
   await p.click('#looktabs .tab:text-is("Motion")'); await sleep(2500);
-  const anim = await p.evaluate(() => { const c = [...document.querySelectorAll('#scenes .scene[data-effect] canvas')]; return { cards: document.querySelectorAll('#scenes .scene[data-effect]').length, canvases: c.length, lit: c.filter((x) => { const d = x.getContext("2d").getImageData(0, 0, x.width, x.height).data; for (let i = 0; i < d.length; i += 16) if (d[i] + d[i + 1] + d[i + 2] > 30) return true; return false; }).length }; });
-  check("the effect cards show live previews like the scenes", anim.cards > 30 && anim.canvases === anim.cards && anim.lit >= anim.cards * 0.7, JSON.stringify(anim));
+  const anim = await p.evaluate(() => { const c = [...document.querySelectorAll('#scenes .scene[data-effect] canvas')]; const on = c.filter((x) => { const r = x.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; }); return { cards: document.querySelectorAll('#scenes .scene[data-effect]').length, canvases: c.length, onScreen: on.length, lit: on.filter((x) => { const d = x.getContext("2d").getImageData(0, 0, x.width, x.height).data; for (let i = 0; i < d.length; i += 16) if (d[i] + d[i + 1] + d[i + 2] > 30) return true; return false; }).length }; });
+  // (only the cards on screen run since 2026-11-22: the lit share is of those)
+  check("the effect cards show live previews like the scenes", anim.cards > 30 && anim.canvases === anim.cards && anim.onScreen > 0 && anim.lit >= anim.onScreen * 0.7, JSON.stringify(anim));
   await p.screenshot({ path: OUT + "/sections_motion.png" });
   await p.fill("#libq", "fire"); await sleep(400);
   const sc = await p.$$eval("#scenes .scene:not([data-effect]) b", (e) => e.map((x) => x.textContent)), fx = await p.$$eval("#scenes .scene[data-effect] b", (e) => e.map((x) => x.textContent));
