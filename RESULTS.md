@@ -4691,5 +4691,9 @@ Measured (hooks image, one layout, 42 fps target): Solid 25 us, Rainbow 56, Fire
 gzipped; `.rwtext` 59.7 KB. Docker workspace tests 564 passed. On the board: ui_modreset, onelist, flows, layout, presets,
 dialog, palette, colors pass; `ui_test.js` 82 checks passed before a timeout and `ui_sections_test.js` missed the card
 previews (the 335 KB preview engine took 13-16 s to load) while the network had 15% loss and pings of up to 3 s to the
-router itself; to be run again on a quiet network.
+router itself. The previous image measured the same as this one once the network was quiet (page 0.3-0.5 s, preview
+engine 2.7-3.4 s on both), and the two suites then passed. One more fix from that run: the adjust sheet could grow up over
+the header (to 24 px from the top), covering power and brightness, so a tap on power could miss and keyboard focus could
+land behind the sheet (WCAG 2.4.11); it now stops below the header. Then `ui_test.js` 93/93, `ui_sections_test.js` 11/11,
+layout, dialog, flows pass and axe finds nothing in either theme. Default image 1,466,128 bytes.
 <!-- AI: end -->

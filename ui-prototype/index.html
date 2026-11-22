@@ -2037,7 +2037,10 @@ function closeSheet() {
 function placeSheet() {
   if ($("sheet").hidden) return;
   const top = $("nowbar").getBoundingClientRect().top;
-  $("sheet").style.bottom = Math.max(0, innerHeight - top) + "px"; $("sheet").style.maxHeight = Math.max(200, top - 24) + "px";
+  // AI: (and it stops below the header: brightness and power stay in view and usable while the look is adjusted, and
+  // focus never lands on a control the sheet covers, WCAG 2.4.11)
+  const head = Math.max(24, document.querySelector("header").getBoundingClientRect().bottom + 8);
+  $("sheet").style.bottom = Math.max(0, innerHeight - top) + "px"; $("sheet").style.maxHeight = Math.max(200, top - head) + "px";
 }
 function page(p) {
   if (p === "looks") p = "home"; // AI: (Looks is part of Home since 2026-11-21; old links still land there)
