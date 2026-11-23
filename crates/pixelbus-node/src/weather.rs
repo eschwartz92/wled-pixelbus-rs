@@ -41,10 +41,13 @@ fn update_sun() {
   let loc = pixelbus_api::sun::Location { longitude: lon, latitude: lat };
   let times = critical_section::with(|cs| {
     let mut clock = crate::CLOCK.borrow_ref_mut(cs);
-    let local = clock.local_time(crate::now_ms());
-    if local < 1_600_000_000 {
-      return None; // no time yet
+    // AI: (no time yet: judged by UTC, as the local time of a zone behind UTC wraps to 2106 before the first sync, and the
+    // sun was worked out for that date's February)
+    let utc = clock.toki.second(crate::now_ms());
+    if utc < 1_600_000_000 {
+      return None;
     }
+    let local = clock.local_from_utc(utc);
     let t = pixelbus_api::sun::calculate(local, loc, &mut clock);
     Some(((t.sunrise? % 86_400 / 60) as u16, (t.sunset? % 86_400 / 60) as u16))
   });
@@ -62,7 +65,8 @@ pub async fn task(primary: Stack<'static>, recovery: Option<Stack<'static>>) -> 
   loop {
     Timer::after(Duration::from_secs(1)).await;
     let now = crate::now_ms();
-    if last_sun == 0 || now.wrapping_sub(last_sun) >= 60_000 {
+    // AI: (every minute; every 5 s while not known, so the first sync shows at once)
+    if last_sun == 0 || now.wrapping_sub(last_sun) >= if sky::sun_known() { 60_000 } else { 5_000 } {
       last_sun = now.max(1);
       update_sun();
     }

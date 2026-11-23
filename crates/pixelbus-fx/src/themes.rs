@@ -165,6 +165,9 @@ pub fn sky_colors(e: f32) -> ([f32; 3], [f32; 3]) {
 /// how high the sun is at this minute of the day: 0 at sunrise and sunset, 1 halfway between, down to -1 1.5 hours
 /// after sunset and before sunrise
 pub fn elevation(minute: f32, rise: f32, set: f32) -> f32 {
+  // AI: (a day that crosses midnight, sunset before sunrise on the clock: a light whose time zone is far from where it
+  // is, UTC in Utah; measured from sunrise. It was night all day)
+  let (minute, set) = if set < rise { (if minute < rise { minute + 1440.0 } else { minute }, set + 1440.0) } else { (minute, set) };
   if minute >= rise && minute <= set {
     sin_approx(core::f32::consts::PI * (minute - rise) / (set - rise))
   } else {
@@ -589,6 +592,11 @@ mod tests {
     assert!((elevation(780.0, 390.0, 1170.0) - 1.0).abs() < 0.01);
     assert!(elevation(1170.0 + 45.0, 390.0, 1170.0) < -0.4);
     assert_eq!(elevation(0.0, 390.0, 1170.0), -1.0);
+    // AI: (a day across midnight: sunrise 13:38, sunset 00:30 the next day on a UTC clock in Utah)
+    assert!(elevation(19.0 * 60.0, 818.0, 30.0) > 0.9);
+    assert!(elevation(10.0, 818.0, 30.0) > 0.0);
+    assert_eq!(elevation(6.0 * 60.0, 818.0, 30.0), -1.0);
+    assert!(elevation(818.0, 818.0, 30.0).abs() < 0.01);
     // morning twilight
     let e = elevation(360.0, 390.0, 1170.0);
     assert!(e < 0.0 && e > -0.5, "{e}");
