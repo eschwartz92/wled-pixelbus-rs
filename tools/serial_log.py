@@ -2,8 +2,8 @@
 """A serial log for long runs: every line with the date and time, without resetting the board on open (DTR and RTS low).
 
 The firmware's heartbeat ("effect 43 frames/s, 0 send errors", every few seconds) is kept once every 10 minutes, and
-whenever its text changes; a silence of more than 15 s is logged as "SILENT", and lines that name a reset, a panic or the
-watchdog are marked "!!". A port that goes away (a USB hiccup, another program) is opened again every 5 s.
+whenever its send errors change or its frame rate moves by more than 5; a silence of more than 15 s is logged as
+"SILENT", and lines that name a reset, a panic or the watchdog are marked "!!". A port that goes away (a USB hiccup, another program) is opened again every 5 s.
 
 usage: python tools/serial_log.py --port COM4 --out results/heap_soak_sp803e_serial.log [--hours 96] [--baud 115200]
 Stop it by ending the process, or by creating <out>.stop (it checks every second).
@@ -18,7 +18,7 @@ ap.add_argument("--hours", type=float, default=96)
 ap.add_argument("--baud", type=int, default=115200)
 args = ap.parse_args()
 
-HEART = re.compile(r"^effect \d+ frames/s")
+HEART = re.compile(r"^effect (\d+) frames/s(.*)")
 ALARM = re.compile(r"panic|watchdog|rst:|guru|exception|abort|bootloop|backtrace|brownout", re.I)
 end, stop = time.time() + args.hours * 3600, args.out + ".stop"
 log = open(args.out, "a", encoding="utf-8")
@@ -30,7 +30,7 @@ def put(text):
 
 
 put(f"serial log on {args.port} for {args.hours} h")
-port, buf, last_rx, silent, last_heart, heart_text = None, b"", time.time(), False, 0.0, ""
+port, buf, last_rx, silent, last_heart, heart_fps, heart_rest = None, b"", time.time(), False, 0.0, -100, None
 while time.time() < end and not os.path.exists(stop):
     if port is None:
         try:
@@ -69,10 +69,12 @@ while time.time() < end and not os.path.exists(stop):
         text = line.decode("utf-8", "replace").strip().replace("\x00", "")
         if not text:
             continue
-        if HEART.match(text):
-            if text != heart_text or now - last_heart >= 600:
+        h = HEART.match(text)
+        if h:
+            fps, rest = int(h.group(1)), h.group(2)
+            if rest != heart_rest or abs(fps - heart_fps) > 5 or now - last_heart >= 600:
                 put(text)
-                last_heart, heart_text = now, text
+                last_heart, heart_fps, heart_rest = now, fps, rest
             continue
         put(("!! " if ALARM.search(text) else "") + text)
 put("serial log ends")
