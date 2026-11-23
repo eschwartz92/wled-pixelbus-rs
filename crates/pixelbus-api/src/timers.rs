@@ -35,11 +35,10 @@ pub struct Timers {
   last_minute: i16,
 }
 impl Timers {
-  pub const fn new() -> Self { Self { entries: [Timer::EMPTY; MAX_TIMERS], len: 0, last_minute: -1 } }
-  pub fn clear(&mut self) {
-    self.len = 0;
-    self.last_minute = -1;
-  }
+  // AI: (the minute starts at 0, as ntp.cpp's `lastTimerMinute`: a timer due in minute 0 does not fire in the minute the
+  // light starts; clearing keeps it, as `clearTimers()` does: saving the schedule fired a timer of this minute again)
+  pub const fn new() -> Self { Self { entries: [Timer::EMPTY; MAX_TIMERS], len: 0, last_minute: 0 } }
+  pub fn clear(&mut self) { self.len = 0; }
   pub fn add(&mut self, mut t: Timer) -> bool {
     if self.len as usize >= MAX_TIMERS
       || (!t.regular() && !t.is_sunrise() && !t.is_sunset())

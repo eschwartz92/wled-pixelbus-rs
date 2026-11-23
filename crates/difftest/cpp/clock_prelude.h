@@ -2,6 +2,9 @@
 // System headers for the clock translation unit (TimeLib, Timezone, Toki and ntp.cpp from the WLED tree). Everything
 // after this is wrapped in namespace clk, so its TimeLib functions do not collide with the effect unit's.
 #pragma once
+#define _USE_MATH_DEFINES // AI: (M_PI, M_PI_2, M_PI_4 on MSVC, for wled_math.cpp and the sun)
+#include <cmath>
+#include <time.h>
 #include <stdint.h>
 #include <inttypes.h>
 #include <string.h>
@@ -9,6 +12,7 @@
 #include <stdlib.h>
 #include <sys/types.h>
 #include <utility>
+#include <vector> // AI: (the timers, upstream's std::vector<Timer>)
 #include <memory>
 #include <algorithm>
 // AI: end

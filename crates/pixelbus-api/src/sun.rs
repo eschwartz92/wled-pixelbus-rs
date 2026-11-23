@@ -7,12 +7,12 @@
 use crate::clock::{make_time, Clock};
 use pixelbus_fx::break_time;
 
-const ZENITH: f32 = -0.83;
-const DEG_TO_RAD: f32 = 0.017_453_293;
-const RAD_TO_DEG: f32 = 57.295_78;
+// AI: (doubles, as WLED's `#define ZENITH -0.83` and Arduino's DEG_TO_RAD, RAD_TO_DEG)
+const ZENITH: f64 = -0.83;
+const D2R: f64 = 0.017_453_292_519_943_295_769_236_907_684_886;
+const R2D: f64 = 57.295_779_513_082_320_876_798_154_814_105;
 const PI: f32 = core::f32::consts::PI;
 const HALF_PI: f32 = core::f32::consts::FRAC_PI_2;
-const QUARTER_PI: f32 = core::f32::consts::FRAC_PI_4;
 const SUNSET_MAX: i32 = 24 * 60;
 
 /// `longitude`/`latitude` from WLED's `if.ntp.ln`/`lt`, stored in hundredths of a degree.
@@ -48,15 +48,21 @@ fn sin16(mut theta: u16) -> i16 {
   let denominator = 1_342_095_361u64 - precal as u64;
   (numerator / denominator) as i16 * scale
 }
-fn sin(x: f32) -> f32 {
+/// (public for the differential test against wled_math.cpp)
+#[doc(hidden)]
+pub fn sin(x: f32) -> f32 {
   let theta = (x * (0xffffu32 as f32 / (2.0 * PI))) as i32 as u16;
   sin16(theta) as f32 / 0x7fff as f32
 }
-fn cos(x: f32) -> f32 {
+/// (public for the differential test against wled_math.cpp)
+#[doc(hidden)]
+pub fn cos(x: f32) -> f32 {
   let theta = (x * (0xffffu32 as f32 / (2.0 * PI))) as i32 as u16;
   sin16(theta.wrapping_add(0x4000)) as f32 / 0x7fff as f32
 }
-fn tan(x: f32) -> f32 {
+/// (public for the differential test against wled_math.cpp)
+#[doc(hidden)]
+pub fn tan(x: f32) -> f32 {
   let c = cos(x);
   if c == 0.0 {
     0.0
@@ -64,34 +70,39 @@ fn tan(x: f32) -> f32 {
     sin(x) / c
   }
 }
-fn sqrt(x: f32) -> f32 {
-  if x <= 0.0 {
-    return 0.0;
-  }
-  let mut guess = if x > 1.0 { x } else { 1.0 };
-  for _ in 0..8 {
-    guess = (guess + x / guess) * 0.5;
-  }
-  guess
+/// (public for the differential test against wled_math.cpp)
+#[doc(hidden)]
+pub fn sqrt(x: f32) -> f32 {
+  // AI: (the C library's sqrtf, as acos_t's `sqrt(1.0f-xabs)`: correctly rounded, NaN below 0. Eight Newton steps were
+  // a few ulps off, and 0 below 0 made up a sunrise in a polar day)
+  pixelbus_core::math::sqrt(x)
 }
 /// wled_math.cpp's approximation (not libm `acosf`).
-fn acos(x: f32) -> f32 {
-  let negate = if x < 0.0 { 1.0 } else { 0.0 };
-  let xabs = if x < 0.0 { -x } else { x };
-  let mut r = -0.018_729_3 * xabs;
+/// (public for the differential test against wled_math.cpp)
+#[doc(hidden)]
+pub fn acos(x: f32) -> f32 {
+  // AI: (float throughout, as upstream WLED since the fork: `(float)M_PI_2`, `sqrtf`, `(float)M_PI`)
+  let negate = if x < 0.0 { 1.0f32 } else { 0.0 };
+  let xabs = x.abs();
+  let mut r = -0.018_729_3f32 * xabs;
   r = (r + 0.074_261) * xabs;
   r = (r - 0.212_114_4) * xabs;
-  r = (r + HALF_PI) * sqrt(1.0 - xabs);
+  r += HALF_PI;
+  r *= sqrt(1.0 - xabs);
   r -= 2.0 * negate * r;
   negate * PI + r
 }
-fn asin(x: f32) -> f32 { HALF_PI - acos(x) }
+/// (public for the differential test against wled_math.cpp)
+#[doc(hidden)]
+pub fn asin(x: f32) -> f32 { HALF_PI - acos(x) }
 /// wled_math.cpp's `atan_t<float>()` polynomial.
-fn atan(mut x: f32) -> f32 {
+/// (public for the differential test against wled_math.cpp)
+#[doc(hidden)]
+pub fn atan(x: f32) -> f32 {
+  // AI: (as WLED: -0 is taken as 0; below 1 its constants A, B, C are doubles, so that branch is worked in double and
+  // stored as float; above 1 float, `(float)M_PI_2` upstream since the fork)
   let negative = x < 0.0;
-  if negative {
-    x = -x;
-  }
+  let x = x.abs();
   let r = if x > 5.0 {
     HALF_PI - 1.0 / x
   } else if x > 1.0 {
@@ -100,8 +111,11 @@ fn atan(mut x: f32) -> f32 {
     let xx = x * x;
     -0.003_445 * xx * xx + 0.053_75 * xx * x - 0.326_175 * xx + 0.974_207 * x + 0.089_494
   } else {
-    let xx = x * x;
-    ((0.077_650_96 * xx - 0.287_434_5) * xx + (QUARTER_PI - 0.077_650_96 + 0.287_434_5)) * x
+    const A: f64 = 0.077_650_957_092_356_9;
+    const B: f64 = -0.287_434_475_393_028;
+    const C: f64 = core::f64::consts::FRAC_PI_4 - A - B;
+    let xx = (x * x) as f64;
+    (((A * xx + B) * xx + C) * x as f64) as f32
   };
   if negative {
     -r
@@ -111,14 +125,18 @@ fn atan(mut x: f32) -> f32 {
 }
 /// WLED's `floor_t()` intentionally rounds every negative input down one extra integer, and `fmod_t()` truncates
 /// its quotient toward zero. Keep those details for parity.
-fn floor(x: f32) -> f32 {
+/// (public for the differential test against wled_math.cpp)
+#[doc(hidden)]
+pub fn floor(x: f32) -> f32 {
   let mut v = x as i32;
   if x < 0.0 {
     v -= 1;
   }
   v as f32
 }
-fn rem(num: f32, denominator: f32) -> f32 { num - (num / denominator) as i32 as f32 * denominator }
+/// (public for the differential test against wled_math.cpp)
+#[doc(hidden)]
+pub fn rem(num: f32, denominator: f32) -> f32 { num - (num / denominator) as i32 as f32 * denominator }
 
 /// WLED `getSunriseUTC()`: minutes from UTC midnight. `year` is the calendar year, e.g. 2026.
 pub fn utc_minutes(year: i32, month: u8, day: u8, location: Location, sunset: bool) -> Option<i32> {
@@ -130,27 +148,41 @@ pub fn utc_minutes(year: i32, month: u8, day: u8, location: Location, sunset: bo
   let n = n1 - n2 * n3 + day as f32 - 30.0;
   let lng_hour = lon / 15.0;
   let t = n + ((if sunset { 18.0 } else { 6.0 }) - lng_hour) / 24.0;
+  // AI: below section was generated by an AI
+  // (Arduino's DEG_TO_RAD and RAD_TO_DEG and `#define ZENITH -0.83` are doubles: each product with them is worked in
+  // double and passed on as float, as in WLED; checked bit for bit by difftest's sun_diff)
+  let rad = |deg: f32| (D2R * deg as f64) as f32;
+  let deg = |rad: f32| R2D * rad as f64;
   let mean = 0.9856 * t - 3.289;
-  let longitude = rem(mean + 1.916 * sin(DEG_TO_RAD * mean) + 0.02 * sin(2.0 * DEG_TO_RAD * mean) + 282.634, 360.0);
-  let mut ra = rem(RAD_TO_DEG * atan(0.91764 * tan(DEG_TO_RAD * longitude)), 360.0);
+  let longitude = rem(mean + 1.916 * sin(rad(mean)) + 0.02 * sin((2.0 * D2R * mean as f64) as f32) + 282.634, 360.0);
+  let mut ra = rem(deg(atan(0.91764 * tan(rad(longitude)))) as f32, 360.0);
   ra += floor(longitude / 90.0) * 90.0 - floor(ra / 90.0) * 90.0;
   ra /= 15.0;
-  let sin_dec = 0.39782 * sin(DEG_TO_RAD * longitude);
+  let sin_dec = 0.39782 * sin(rad(longitude));
   let cos_dec = cos(asin(sin_dec));
-  let cos_h = (sin(DEG_TO_RAD * ZENITH) - sin_dec * sin(DEG_TO_RAD * lat)) / (cos_dec * cos(DEG_TO_RAD * lat));
+  let cos_h = (sin((D2R * ZENITH) as f32) - sin_dec * sin(rad(lat))) / (cos_dec * cos(rad(lat)));
   if (cos_h > 1.0 && !sunset) || (cos_h < -1.0 && sunset) {
     return None;
   }
-  let mut h = if sunset { RAD_TO_DEG * acos(cos_h) } else { 360.0 - RAD_TO_DEG * acos(cos_h) };
+  let mut h = if sunset { deg(acos(cos_h)) as f32 } else { (360.0 - deg(acos(cos_h))) as f32 };
   h /= 15.0;
   let utc = rem(h + ra - 0.06571 * t - 6.622 - lng_hour, 24.0);
+  // (the other side of the polar day or night, a sunrise asked for where the sun does not set: acos of more than 1 is
+  // NaN, which the ESP32 turns into 0x7FFFFFFF: no event that day, WLED tries the day before)
+  if utc.is_nan() {
+    return None;
+  }
   Some((utc * 60.0) as i32)
+  // AI: end
 }
 
 fn event(local: u32, location: Location, clock: &mut Clock, sunset: bool) -> Option<u32> {
   if !location.configured() {
     return None;
   }
+  // AI: (the event's date is today's, as WLED's tim_0 (set from localTime before its loop) also when the minutes come from
+  // a day before: the event was put on that earlier day, one to three days early near the polar circles)
+  let today = break_time(local);
   for retry in 0..=3 {
     let day = break_time(local.wrapping_sub(retry * 86_400));
     let Some(minutes) = utc_minutes(day.year as i32 + 1970, day.month as u8, day.day as u8, location, sunset) else {
@@ -160,7 +192,7 @@ fn event(local: u32, location: Location, clock: &mut Clock, sunset: bool) -> Opt
       continue;
     }
     let minutes = if minutes < 0 { minutes + 24 * 60 } else { minutes };
-    let utc = make_time(day.year, day.month as u8, day.day as u8, (minutes / 60) as u8, (minutes % 60) as u8, 0);
+    let utc = make_time(today.year, today.month as u8, today.day as u8, (minutes / 60) as u8, (minutes % 60) as u8, 0);
     return Some(clock.local_from_utc(utc));
   }
   None
