@@ -4972,8 +4972,8 @@ offline) passes; axe finds nothing in either theme. Default image 1,471,808 byte
   over 400 runs of 240 clock steps in every timezone. It found that WLED's lastTimerMinute starts at 0 (timers.rs: -1, so a
   timer due in minute 0 fired in the minute the light started) and that clearTimers() keeps it (timers.rs reset it: saving
   the schedule fired a timer of the current minute again). Fixed; 571 workspace tests pass.
-- Upstream allows 64 timers on the ESP32 (`std::vector<Timer>`, WLED_MAX_TIMERS 64); the port keeps the fork's 10: an
-  upstream-sync item, not a copying error.
+- WLED's ESP32 build allows 64 timers (`std::vector<Timer>`, WLED_MAX_TIMERS 64, in the fork as well); the port keeps
+  10, which docs/PARITY.md listed as Done: now Partial (64 would take 432 more bytes of static memory).
 - Still without a differential test of their own (inventory of pixelbus-api modules no difftest calls): nightlight,
   countdown, presets, nodes, sync, overlay, ledmap, buttons, remote and the network modules; gamma and palettes are covered
   through the effect, segment and transition tests. Of the usermods, 41 have none, most of them sensors not in the default

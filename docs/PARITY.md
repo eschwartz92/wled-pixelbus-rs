@@ -1139,7 +1139,7 @@ network, flash, tasks). Results: RESULTS.md.
 | `tbri` | cfg.cpp:597 | Done | first guess: found in the Rust module |
 | `text` | cfg.cpp:259 | Done | hw.led.ins per output (`leds.rs` BusSpec, `tests/leds.rs` several_outputs_in_cfg_json) |
 | `timeout` | cfg.cpp:658 | Done | first guess: found in the Rust module |
-| `timers` | cfg.cpp:732 | Done | regular/sunrise/sunset timer schedules persisted and run |
+| `timers` | cfg.cpp:732 | Partial | regular/sunrise/sunset timer schedules persisted and run, checkTimers difftested (timer_diff); at most 10 timers, WLED's ESP32 build allows 64 (`std::vector<Timer>`, WLED_MAX_TIMERS): 432 more bytes of static memory |
 | `topics` | cfg.cpp:688 | Done | if.mqtt, read and written (`cfg.rs`); wsec.json keeps the password |
 | `total` | cfg.cpp:181 | Done | hw.led.total, written; WLED does not read it back either (it counts the buses) |
 | `tr` | cfg.cpp:584 | Done | first guess: found in the Rust module |
