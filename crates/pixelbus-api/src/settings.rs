@@ -53,6 +53,8 @@ pub struct Extra<'a> {
   /// the Usermods page's part from the usermods: "numM" and their `appendConfigData()`
   /// (`Usermods::append_config_data()`)
   pub um_script: &'a str,
+  /// the LED page: the last IR code received (`lastIRCode`, wled/WLED#6004), 0 for none
+  pub last_ir_code: u32,
 }
 // AI: end
 
@@ -69,6 +71,7 @@ impl Extra<'_> {
     hue_status: 0,
     um_pins: &[],
     um_script: "numM=0;",
+    last_ir_code: 0,
   };
 }
 
@@ -93,6 +96,9 @@ pub struct SetResult {
   pub factory_reset: bool,
   /// the Usermods page: "RBT" (restart)
   pub reboot: bool,
+  /// the Security page with the OTA lock on, a wrong password and a change to the lock settings (wled/WLED#5222):
+  /// nothing taken, answered 401 "Password incorrect"
+  pub unauthorized: bool,
 }
 
 /// bus_manager.cpp `getLEDTypesJSONString()`: the digital types (one-wire and 2-pin, LED_TYPE_TABLE's order), On/Off,
@@ -739,6 +745,10 @@ fn leds_js(w: &mut impl Write, c: &Config, l: &Light, extra: &Extra) -> fmt::Res
   val(w, "TT", c.buttons.touch_threshold as i64)?;
   val(w, "IR", c.infrared.pin as i64)?;
   val(w, "IT", c.infrared.remote_type as i64)?;
+  // (wled/WLED#6004: the last code received, for writing ir.json for an unknown remote; `printSetClassElementHTML()`)
+  if extra.last_ir_code != 0 {
+    write!(w, r#"d.getElementsByClassName("irlc")[0].innerHTML="0x{:X}";"#, extra.last_ir_code)?;
+  }
   chk(w, "MSO", !c.infrared.apply_to_all_selected)
 }
 
@@ -1523,6 +1533,17 @@ pub fn um_form_json(f: &Form) -> alloc::string::String {
 pub fn sec_set(f: &Form, c: &mut Config, cooldown_over: bool) -> SetResult {
   let mut r = SetResult { ok: true, factory_reset: f.has("RS"), ..SetResult::default() };
   let s = &mut c.sec;
+  // (wled/WLED#5222: the OTA password is checked first, before any change)
+  let mut pwd_correct = !s.ota_lock;
+  let mut ob = [0u8; 40];
+  let op = if f.has("OP") { f.arg("OP", &mut ob) } else { "" };
+  if f.has("OP") && s.ota_lock && op.as_bytes() == s.ota_pass.as_bytes() && cooldown_over {
+    pwd_correct = true;
+  }
+  let lock_changed = f.has("NO") != s.ota_lock || f.has("OW") != s.wifi_lock || f.has("AO") != s.aota || f.has("SU") != s.same_subnet;
+  if s.ota_lock && !pwd_correct && lock_changed {
+    return SetResult { unauthorized: true, factory_reset: r.factory_reset, ..SetResult::default() }; // ("RS" comes first in WLED)
+  }
   if f.has("PIN") {
     let mut b = [0u8; 8];
     let pin = f.arg("PIN", &mut b);
@@ -1533,13 +1554,7 @@ pub fn sec_set(f: &Form, c: &mut Config, cooldown_over: bool) -> SetResult {
       }
     }
   }
-  let mut pwd_correct = !s.ota_lock;
   if f.has("OP") {
-    let mut b = [0u8; 40];
-    let op = f.arg("OP", &mut b);
-    if s.ota_lock && op.as_bytes() == s.ota_pass.as_bytes() && cooldown_over {
-      pwd_correct = true;
-    }
     if !s.ota_lock && !op.is_empty() {
       s.ota_pass = Secret::new(&op.as_bytes()[..op.len().min(32)]);
     }

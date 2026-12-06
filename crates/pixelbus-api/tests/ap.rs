@@ -21,6 +21,7 @@ const EXTRA: Extra<'static> = Extra {
   hue_status: 0,
   um_pins: &[],
   um_script: "numM=0;",
+  last_ir_code: 0,
 };
 fn setup() -> (Config, Light, Clock) { (Config::new(true, "0.wled.pool.ntp.org"), Light::new(64, Segment::DEFAULT, 30), Clock::new(0, 0)) }
 

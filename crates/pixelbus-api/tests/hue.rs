@@ -129,6 +129,7 @@ const EXTRA: Extra<'static> = Extra {
   hue_status: hue::ERROR_ACTIVE,
   um_pins: &[],
   um_script: "numM=0;",
+  last_ir_code: 0,
 };
 
 #[test]

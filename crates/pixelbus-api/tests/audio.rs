@@ -66,6 +66,7 @@ fn extra<'a>(pins: &'a [i32], script: &'a str) -> Extra<'a> {
     hue_status: 0,
     um_pins: pins,
     um_script: script,
+    last_ir_code: 0,
   }
 }
 fn setup() -> (Config, Light, Clock) { (Config::new(true, "0.wled.pool.ntp.org"), Light::new(64, Segment::DEFAULT, 30), Clock::new(0, 0)) }

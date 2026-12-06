@@ -204,15 +204,15 @@ with the tree's Pixel Bus branch and need hand ports into the reference, like #5
 | #5890 | PS Hourglass "fill mode" (intensity 0: 255 particles dropped in from outside the strip) | `engine.rs` `mode_ps_hourglass` | done: difftest passes against the merged tree |
 | #5758 | Meteor: up to 8 meteors (custom1), a Slow option (check2), a one-time reset of custom1 for configurations made before (custom3 != 1) | `engine.rs` `mode_meteor`, its data string | done: difftest passes. The renderer gets each segment's settings from the light's state with every request, so the effect's own custom1/custom3 write does not reach `/json/state` (the C++ harness does the same; on WLED it persists). Only configurations without `c3=1` are affected |
 | #5922 | Wrap-safe timers in Android, Chase Flash (and Random), Larson Scanner, Halloween Eyes, Tetrix, 2D Spaceships, 2D Blobs, PS Hourglass, PS Springy; the random palette's blend on 16-bit clocks with its passes spread over the transition | `engine.rs`, `random_palette.rs` | done: difftests pass against the merged tree and fail without it (Meteor's data string, effect sequences, matrix); `tests/random_palette.rs` updated (a new target blends from the next call) with a 16-bit second wrap case |
-| #5222 | OTA: a wrong password answers 401 instead of a success page | node `/update` (set.cpp's OTA lock) | to do |
+| #5222 | OTA: a wrong password answers 401 instead of a success page | `settings::sec_set`, node `settings_post` | done: `SetResult::unauthorized`, 401 "Password incorrect" with nothing saved (the factory reset still first, as in WLED); host test. Not checked on the board |
 | #5898 | Morse Code moves from user_fx into FX.cpp (optimised) | `engine.rs` effects, `user_fx.rs`; the usermod effect ids move down one | to do (does not apply: user_fx.cpp differs from the PR's base; hand port) |
 | #5975 | Gamma applied at bus level (take II): colors stay linear in the segments, the bus applies gamma | `pixelbus-core` buses, `transition.rs` blend, realtime and UDP paths | to do (large; conflicts with the Pixel Bus branch: hand port into the reference) |
 | #5895 | ABL current estimate for CCT and multi-output buses | `pixelbus-core` ABL | to do (hand port: conflicts) |
 | #5973 | Prefix/suffix bytes on the heap; UCS7604 LED type | `pixelbus-core` bus types and encoder | to do (hand port: conflicts) |
 | #5987 | Pixel Bus driver improvements | `pixelbus-core` | to review against the port's driver (hand port: conflicts) |
 | #5982 | LED types written straight into the JSON buffer | `/json/cfg` LED types output | to check that the output is unchanged (internal) |
-| #6004 | The last IR code received shown in the LED settings | node IR, settings script | to do |
-| #6021 | DMX serial output: out-of-bounds write | `dmx_serial` | to check (the port's buffer is bounds-checked) |
+| #6004 | The last IR code received shown in the LED settings | node `ir_input.rs` `LAST_CODE`, `settings::leds_js`, the LED page (`tools/patch_wled_ui.py` adds WLED's line) | done: host test. Not checked on the board (no IR receiver is wired to it) |
+| #6021 | DMX serial output: out-of-bounds write | `dmx_serial` | matched already: `Output::render()` drops addresses above 512, which `initWrite(512)` now gives in WLED; input uses the esp_dmx-style 513-slot frame, not SparkFunDMX's `read()` |
 | #5965, #6017 | mDNS stopped before Wi-Fi teardown; hostname and mDNS robustness | node network | to review |
 | #5667, #5610 | Ethernet boards: wESP32 rev7 (RTL8201), Domraem | `pixelbus-api/ethernet.rs` profiles | to do (another session has uncommitted Ethernet work in the tree) |
 | #5986 | Time settings page: presets and macros loaded from the file when not cached | WLED's prebuilt pages (`wled-ui`) | needs WLED's pages rebuilt with npm: note only |
@@ -220,6 +220,12 @@ with the tree's Pixel Bus branch and need hand ports into the reference, like #5
 | #5983, #5984 | DDP deadlock on single-core chips (C3) | | not applicable (classic ESP32, embassy executor) |
 | #6024 | Double free in `p/d_realloc_malloc` | | not applicable (Rust allocations) |
 | #6019, #6030, #6008, #6028 | BH1750 debug build, agent guidance, 16.x backports | | not applicable |
+
+Open items found on the board (2026-12-06):
+- after 8.8 days up the light had 25.6 KB free heap (65 KB after a restart) and refused a firmware update: memory is
+  lost over days; find it with the heap soak (`tools/heap_soak.py`, `--features heap-trace`);
+- after each restart the light came back on with an older look (Fade, brightness 40) instead of the one it had (off):
+  the look kept across a restart is not the last one.
 
 Open pull requests worth taking when merged (checked 2026-12-06): #6016 slow light shutoff without a transition, #5885
 keep linked remotes/FPS/auto-white/gamma on a partial `/json/cfg` POST, #5896 DNRGBW packet bounds and sequence reset,

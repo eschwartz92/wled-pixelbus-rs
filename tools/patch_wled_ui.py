@@ -11,6 +11,7 @@ Fixes:
 1. The development banner (WLED 239959a9) sits 24 px above the top bar; index.css counts it in --th/--tp (where the
    tab contents start), but size() then sets them to the top bar's height alone, so the headings ("Effect mode",
    "Segments", "Presets") slide under the top bar. size() adds the banner's height.
+2. wled/WLED#6004: the LED settings page gets the "Last code received" line (the span "irlc" the node's script fills).
 
 usage: python tools/patch_wled_ui.py [WLED wled00 directory]
 """
@@ -19,7 +20,7 @@ import gzip, os, re, shutil, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "..", "WLED-pixelbus", "wled00")
 OUT = os.path.join(ROOT, "crates", "pixelbus-node", "wled-ui")
-FIXES = 1  # (appended to WEB_BUILD_TIME)
+FIXES = 2  # (appended to WEB_BUILD_TIME)
 
 # (what to find in the minified page, what it becomes)
 PATCHES = [
@@ -62,6 +63,22 @@ ui = re.sub(r"(const uint16_t PAGE_index_length = )\d+;", lambda x: f"{x.group(1
 ui = re.sub(r"(#define WEB_BUILD_TIME )(\d+)", lambda x: f"{x.group(1)}{x.group(2)}{FIXES}", ui)
 open(os.path.join(OUT, "html_ui.h"), "w", encoding="utf-8", newline="\n").write(ui)
 print(f"wrote {OUT} (main page {len(gz)} bytes gzipped)")
+
+# 2. wled/WLED#6004: the LED page shows the last IR code received (xml.cpp fills the span "irlc"); the tree's page
+#    predates it, so the line goes in before the IR info link, as the PR's settings_leds.htm has it
+sh_path = os.path.join(OUT, "html_settings.h")
+sh = open(sh_path, encoding="utf-8").read()
+m, gz = array(sh, "PAGE_settings_leds")
+leds = gzip.decompress(gz).decode("utf-8")
+link = "<a href=https://kno.wled.ge/interfaces/infrared/ target=_blank>IR info</a>"
+if "irlc" not in leds:
+    assert leds.count(link) == 1, "the LED page's IR section changed"
+    leds = leds.replace(link, "Last code received: <span class=irlc>None</span><br> " + link)
+    gz = gzip.compress(leds.encode("utf-8"), compresslevel=9, mtime=0)
+    sh = sh[:m.start(1)] + c_array(gz) + sh[m.end(1):]
+    sh = re.sub(r"(const uint16_t PAGE_settings_leds_length = )\d+;", lambda x: f"{x.group(1)}{len(gz)};", sh)
+    open(sh_path, "w", encoding="utf-8", newline="\n").write(sh)
+    print("applied: the last IR code on the LED page")
 
 # the pages the node's build.rs does not extract (it cannot change while Windows refuses new build scripts), as files
 # of their gzipped bytes the node includes directly: wled-ui/PAGE_<name>
