@@ -390,7 +390,7 @@ const EFFECT_DATA: [(u8, &str); 217] = [
   (fx::NOISE16_4, "Noise 4@!;!;!;;pal=26"),
   (fx::COLORTWINKLE, "Colortwinkles@Fade speed,Spawn speed;;!;;m12=0"),
   (fx::LAKE, "Lake@!;Fx;!"),
-  (fx::METEOR, "Meteor@!,Trail,,,,Gradient,,Smooth;;!;1"),
+  (fx::METEOR, "Meteor@!,Trail,# of Meteors,,,Gradient,Slow,Smooth;;!;1;c1=0,c3=1"),
   (fx::COPY, "Copy Segment@,Color shift,Lighten,Brighten,ID,Axis(2D),FullStack(last frame);;;12;ix=0,c1=0,c2=0,c3=0"),
   (fx::RAILWAY, "Railway@!,Smoothness;1,2;!;;pal=3"),
   (fx::RIPPLE, "Ripple@!,Wave #,Blur,,,,Overlay;,!;!;12;c1=0"),
@@ -2125,7 +2125,9 @@ fn mode_larson_scanner(c: &mut Ctx) {
   let speed = c.frametime.wrapping_mul(map(c.seg.speed as i32, 0, 255, 96, 2) as u32);
   let pixels = if speed == 0 { u32::MAX } else { len / speed }; // (FRAMETIME 0 divides by zero in WLED)
   c.fade_out(255 - c.seg.intensity);
-  if c.rt.step > c.now {
+  // (wled/WLED#5922: the pause measured wrap-safe, from the end time it set)
+  let delay = c.seg.custom1 as u32 * 25;
+  if c.rt.step.wrapping_sub(c.now) < delay {
     return; // a pause
   }
   let mut index = (c.rt.aux1 as u32).wrapping_add(pixels);
@@ -2143,7 +2145,7 @@ fn mode_larson_scanner(c: &mut Ctx) {
   if index > len {
     c.rt.aux0 = (c.rt.aux0 == 0) as u16; // turn around
     c.rt.aux1 = 0;
-    c.rt.step = if c.rt.aux0 != 0 || c.seg.check2 { c.now.wrapping_add(c.seg.custom1 as u32 * 25) } else { 0 };
+    c.rt.step = if c.rt.aux0 != 0 || c.seg.check2 { c.now.wrapping_add(delay) } else { 0 };
   } else {
     for i in c.rt.aux1 as u32..index {
       let j = if c.rt.aux0 != 0 { i } else { len - 1 - i };
@@ -2304,8 +2306,10 @@ fn mode_android(c: &mut Ctx) {
   let len = c.len();
   let mut size = (c.rt.aux1 >> 1) as u32;
   let mut shrinking = (c.rt.aux1 & 1) as u32;
-  if c.now >= c.rt.step {
-    c.rt.step = c.now.wrapping_add(3 + (8 * (255 - c.seg.speed as u32)) / len);
+  // (wled/WLED#5922: the time since the last step, wrap-safe)
+  let wait = 3 + (8 * (255 - c.seg.speed as u32)) / len;
+  if c.now.wrapping_sub(c.rt.step) >= wait {
+    c.rt.step = c.now;
     if size > (c.seg.intensity as u32 * len) / 255 {
       shrinking = 1;
     } else if size < 2 {
@@ -2340,6 +2344,8 @@ fn mode_android(c: &mut Ctx) {
 
 /// Flashes per step of the Chase Flash effects (FX.cpp `FLASH_COUNT`)
 const FLASH_COUNT: u32 = 4;
+/// the longest step a chase flash waits (at 2 pixels), for telling a step not yet due from one long past (wled/WLED#5922)
+const MAX_CHASE_FLASH_DELAY: u32 = 10 + (30 * 255 / 2);
 
 fn mode_chase_flash(c: &mut Ctx) {
   if c.len() <= 1 {
@@ -2347,8 +2353,8 @@ fn mode_chase_flash(c: &mut Ctx) {
   }
   let (len, now) = (c.len(), c.now);
   let flash_step = c.rt.aux1 as u32 % (FLASH_COUNT * 2 + 1);
-  // the animation moves at its own pace, the frame is drawn every time
-  let advance = now >= c.rt.step;
+  // the animation moves at its own pace, the frame is drawn every time (wrap-safe: a step not due is just ahead)
+  let advance = now.wrapping_sub(c.rt.step) <= u32::MAX - MAX_CHASE_FLASH_DELAY;
   if advance {
     c.rt.aux1 = c.rt.aux1.wrapping_add(1);
   }
@@ -2378,7 +2384,7 @@ fn mode_chase_flash_random(c: &mut Ctx) {
     return mode_static(c);
   }
   let (len, now) = (c.len(), c.now);
-  let advance = now >= c.rt.step;
+  let advance = now.wrapping_sub(c.rt.step) <= u32::MAX - MAX_CHASE_FLASH_DELAY;
   if !advance {
     c.rt.call = c.rt.call.wrapping_sub(1); // the same frame again: undo the call count this frame adds
   }
@@ -3168,7 +3174,8 @@ fn mode_tetrix(c: &mut Ctx) {
     }
     if step > 2 {
       brick = 0;
-      if step > c.now {
+      let remaining = step.wrapping_sub(c.now); // (wled/WLED#5922: wrap-safe)
+      if remaining > 0 && remaining <= 2000 {
         let c1 = c.color(1);
         for i in 0..len as i32 {
           c.blend_pixel(index_to_vstrip(i, strip as i32), c1, 25);
@@ -4104,11 +4111,19 @@ fn mode_meteor(c: &mut Ctx) {
     return mode_static(c);
   }
   let smooth = c.seg.check3;
+  // (wled/WLED#5758: "Slow"; "# of Meteors" is custom1, and custom3 (no slider, default 1) marks a configuration made
+  // since: an older one may carry another custom1, so it starts with one meteor, once)
+  let slow = c.seg.check2;
   let meteor_size = 1 + len / 20; // 5 %
+  if c.seg.custom3 != 1 {
+    c.seg.custom1 = 0;
+    c.seg.custom3 = 1;
+  }
+  let meteors = (1 + (c.seg.custom1 as u32 >> 5)).min(len); // 1..8, distinct starts on very short segments
   let meteorstart = if smooth {
     map((c.rt.step >> 6 & 0xFF) as i32, 0, 255, 0, len as i32 - 1) as u16
   } else {
-    let counter = c.now.wrapping_mul((c.seg.speed as u32 >> 2) + 8);
+    let counter = c.now.wrapping_mul(if slow { (c.seg.speed as u32 >> 4) + 1 } else { (c.seg.speed as u32 >> 2) + 8 });
     (counter.wrapping_mul(len) >> 16) as u16
   };
   let max = if c.seg.palette == 5 || !c.seg.check1 { 240 } else { 255 };
@@ -4143,24 +4158,27 @@ fn mode_meteor(c: &mut Ctx) {
       c.set(i as i32, col);
     }
   }
-  // the meteor
-  for j in 0..meteor_size {
-    let index = (meteorstart as u32 + j) % len;
-    c.rt.data[index as usize] = max as u8;
-    let col = if smooth {
-      if c.seg.check1 {
-        c.color_from_palette(index, true, false, 0, max as u8)
+  // the meteors, evenly spaced along the strip
+  for m in 0..meteors {
+    let start = (meteorstart as u32 + m * len / meteors) % len;
+    for j in 0..meteor_size {
+      let index = (start + j) % len;
+      c.rt.data[index as usize] = max as u8;
+      let col = if smooth {
+        if c.seg.check1 {
+          c.color_from_palette(index, true, false, 0, max as u8)
+        } else {
+          c.color_from_palette(max as u32, false, true, 255, 255)
+        }
+      } else if c.seg.check1 {
+        c.color_from_palette(max as u32, false, false, 255, 255)
       } else {
-        c.color_from_palette(max as u32, false, true, 255, 255)
-      }
-    } else if c.seg.check1 {
-      c.color_from_palette(max as u32, false, false, 255, 255)
-    } else {
-      c.color_from_palette(map(index as i32, 0, len as i32, 0, max) as u32, false, false, 0, 255)
-    };
-    c.set(index as i32, col);
+        c.color_from_palette(map(index as i32, 0, len as i32, 0, max) as u32, false, false, 0, 255)
+      };
+      c.set(index as i32, col);
+    }
   }
-  c.rt.step = c.rt.step.wrapping_add(c.seg.speed as u32 + 1);
+  c.rt.step = c.rt.step.wrapping_add(if slow { c.seg.speed as u32 >> 3 } else { c.seg.speed as u32 } + 1);
 }
 
 /// `mode_copy_segment()`: another segment's pixels (the source by id "c3", an invalid id the main segment; the
@@ -4462,7 +4480,7 @@ fn mode_halloween_eyes(c: &mut Ctx) {
   let mut start_time = c.at_u32(8);
   let mut blink_end_time = c.at_u32(12);
   let mut duration = data_duration.max(1) as u32;
-  let elapsed = c.now.wrapping_sub(start_time);
+  let elapsed = c.now.wrapping_sub(start_time).min(u16::MAX as u32); // (wled/WLED#5922: capped)
   let mut go_on = false;
   match state {
     INIT_ON => {
@@ -4479,7 +4497,7 @@ fn mode_halloween_eyes(c: &mut Ctx) {
     }
     ON => go_on = true,
     BLINK => {
-      if c.now >= blink_end_time {
+      if c.now.wrapping_sub(blink_end_time) as i32 >= 0 {
         state = ON;
       }
     }
@@ -7710,7 +7728,7 @@ fn mode_2d_spaceships(c: &mut Ctx) {
   }
   let (cols, rows) = (c.v_w as i32, c.v_h as i32);
   let tb = c.now >> 12; // about every 4 s
-  if tb > c.rt.step {
+  if (c.rt.step.wrapping_sub(tb) & 0xF_FFFF) > 3 {
     c.rt.aux0 = c.rt.aux0.wrapping_add(1);
     let dir = c.rt.aux0 as i32 + c.random8_lim(3) as i32 - 1;
     c.rt.aux0 = if dir > 7 {
@@ -7720,7 +7738,7 @@ fn mode_2d_spaceships(c: &mut Ctx) {
     } else {
       dir as u16
     };
-    c.rt.step = tb + c.random8_lim(4) as u32;
+    c.rt.step = (tb + c.random8_lim(4) as u32) & 0xF_FFFF; // (wled/WLED#5922: 20 bits, wrap-safe)
   }
   c.fade_to_black_by(map(c.seg.speed as i32, 0, 255, 248, 16) as u8);
   c.move_dir(c.rt.aux0 as u32, 1, false);
@@ -7970,9 +7988,10 @@ fn mode_2d_blobs(c: &mut Ctx) {
     }
   }
   c.fade_to_black_by((c.seg.custom2 >> 3) + 1);
-  // the balls bounce around
+  // the balls bounce around (wled/WLED#5922: the color timer expired or stale, wrap-safe)
+  let color_tick = c.rt.step.wrapping_sub(c.now) > 2000;
   for i in 0..amount {
-    if c.rt.step < c.now {
+    if color_tick {
       c.rt.data[COLOR + i] = c.rt.data[COLOR + i].wrapping_add(4); // the color changes slowly
     }
     let (sx, sy) = (c.at_f32(SX + 4 * i), c.at_f32(SY + 4 * i));
@@ -8037,8 +8056,8 @@ fn mode_2d_blobs(c: &mut Ctx) {
     c.set_at_f32(Y + 4 * i, y);
   }
   c.blur_s(c.seg.custom1 >> 2, false);
-  if c.rt.step < c.now {
-    c.rt.step = c.now + 2000; // new colors every 2 s
+  if color_tick {
+    c.rt.step = c.now.wrapping_add(2000); // new colors every 2 s
   }
 }
 
@@ -9986,12 +10005,14 @@ fn mode_ps_hourglass(c: &mut Ctx) {
     ps.wall_hardness = 100;
   }
   let (tracker_at, dir_at) = (ps.data_end(), ps.data_end() + 4);
-  ps.set_used_particles((1 + ((c.seg.intensity as u32 * 255) >> 8)) as u8);
+  // (wled/WLED#5890: "fill mode" at intensity 0: every particle, each dropped in from outside the strip)
+  let fill = c.seg.intensity == 0;
+  ps.set_used_particles(if fill { 255 } else { (1 + ((c.seg.intensity as u32 * 255) >> 8)) as u8 });
   ps.motion_blur = c.seg.custom2;
   ps.set_gravity(map(c.seg.custom3 as i32, 0, 31, 1, 30) as i8);
   ps.enable_collisions(true, 64);
   let colormode = c.seg.custom1 >> 5;
-  if c.seg.intensity as u32 != c.at_u32(tracker_at) {
+  if first || c.seg.intensity as u32 != c.at_u32(tracker_at) {
     // set up
     c.set_at_u32(tracker_at, c.seg.intensity as u32);
     for i in 0..ps.used_particles {
@@ -10059,19 +10080,26 @@ fn mode_ps_hourglass(c: &mut Ctx) {
       ps.set_flags(c, i, f);
       let mut p = ps.part(c, i);
       p.ttl = 260;
-      p.x = target(f & pflag::REVERSE_GRAV != 0, i);
+      p.x = if fill { max_x << 2 } else { target(f & pflag::REVERSE_GRAV != 0, i) }; // (fill mode: far outside until dropped)
       ps.put(c, i, p);
     }
   }
   if c.rt.aux1 == 0 {
-    // running
-    if c.now >= c.rt.step {
+    // running (wled/WLED#5922: the drop timer expired or stale, wrap-safe; 25,500 ms is the longest interval)
+    let remaining = c.rt.step.wrapping_sub(c.now);
+    if remaining == 0 || remaining > 25_500 {
       let direction = c.rt.data[dir_at] != 0;
       c.rt.step = if c.seg.check3 && direction { c.now.wrapping_add(100) } else { c.now.wrapping_add((c.seg.speed as u32 * 100).max(100)) };
       if (c.rt.aux0 as u32) < used {
         let k = c.rt.aux0 as u32;
         ps.flag_on(c, k, pflag::REVERSE_GRAV, direction); // falls or rises
         ps.flag_on(c, k, pflag::FIXED, false);
+        if fill {
+          // just outside the strip, so it moves into view
+          let mut p = ps.part(c, k);
+          p.x = if direction { -5 * PS_P_RADIUS_1D } else { ps.max_x + 5 * PS_P_RADIUS_1D };
+          ps.put(c, k, p);
+        }
       } else {
         // all through: the other way after a countdown
         c.rt.data[dir_at] = !direction as u8;
@@ -10763,9 +10791,11 @@ fn mode_ps_springy(c: &mut Ctx) {
     }
   } else if c.seg.custom3 <= 10 {
     // a pulse now and then: 0-5 at the start, 6-10 in the middle
-    if c.now > c.rt.step {
-      let speed = if c.seg.custom3 > 5 { c.seg.custom3 as i32 - 6 } else { c.seg.custom3 as i32 };
-      c.rt.step = c.now.wrapping_add((7500 - (((c.seg.speed as i32) << 3) + (speed << 10))) as u32);
+    // (wled/WLED#5922: the time since the last pulse, wrap-safe)
+    let speed = if c.seg.custom3 > 5 { c.seg.custom3 as i32 - 6 } else { c.seg.custom3 as i32 };
+    let interval = (7500 - (((c.seg.speed as i32) << 3) + (speed << 10))) as u32;
+    if c.now.wrapping_sub(c.rt.step) >= interval {
+      c.rt.step = c.now;
       let amplitude = 40 + (c.seg.custom1 as i32 >> 2);
       let index = if c.seg.custom3 > 5 { used / 2 } else { 0 };
       let mut p = ps.part(c, index);

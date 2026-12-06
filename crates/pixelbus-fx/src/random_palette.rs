@@ -100,42 +100,50 @@ pub struct RandomPalette {
   pub current: Palette16,
   pub target: Palette16,
   last_change: u16,
-  next_blend: u16,
+  /// `_lastPaletteBlend`: the last blend step, 16-bit milliseconds (moved 5 s back once blending is done)
+  last_blend: u16,
 }
 
-impl RandomPalette {
-  pub const fn new(current: Palette16, target: Palette16) -> Self { Self { current, target, last_change: 0, next_blend: 0 } }
+/// `PALETTE_BLEND_DONE_MS`: a gap this long since the last blend step means blending has finished
+const PALETTE_BLEND_DONE_MS: u16 = 5000;
 
-  /// Advance once per effect-service frame. The generator receives the current palette and the harmonic flag only
-  /// when a new target is due. WLED's second counter and next-blend timestamp are both 16 bits.
+impl RandomPalette {
+  pub const fn new(current: Palette16, target: Palette16) -> Self { Self { current, target, last_change: 0, last_blend: 0 } }
+
+  /// `Segment::handleRandomPalette()`, once per effect-service frame (wled/WLED#5922): the 16-bit second and
+  /// millisecond clocks compared wrap-safe; a new target every `change_seconds`; then up to 255 blend passes spread
+  /// over the transition time, as many as the time since the last pass gives. The generator receives the current
+  /// palette and the harmonic flag only when a new target is due. (`_frame_ms` is no longer used.)
   pub fn advance(
     &mut self,
     millis: u32,
     change_seconds: u8,
     harmonic: bool,
-    frame_ms: u16,
+    _frame_ms: u16,
     transition_ms: u16,
     generate: impl FnOnce(&Palette16, bool) -> Palette16,
   ) {
     let now_s = (millis / 1000) as u16;
-    let now = now_s as u32 * 1000 + millis % 1000;
-    if now_s < self.last_change {
-      self.last_change = 0;
-    }
-    if now_s as u32 > self.last_change as u32 + change_seconds as u32 {
+    let now_ms = millis as u16;
+    if now_s.wrapping_sub(self.last_change) > change_seconds as u16 {
       self.target = generate(&self.current, harmonic);
       self.last_change = now_s;
-      self.next_blend = now as u16;
+      self.last_blend = now_ms; // (the blend clock starts now; blending starts on a later call)
     }
-    let frame = (frame_ms as u32).max(1);
-    let transition = transition_ms as u32;
-    if (now as u16) < self.next_blend || now > self.last_change as u32 * 1000 + transition + 2 * frame {
+    let elapsed = now_ms.wrapping_sub(self.last_blend);
+    if elapsed >= PALETTE_BLEND_DONE_MS {
       return;
     }
-    let frames = if frame > transition { 1 } else { (transition / frame).max(1) };
-    let blends = if frames > 255 { 1 } else { (255 + (frames >> 1)) / frames };
-    nblend_palette_toward_n(&mut self.current, &self.target, blends);
-    self.next_blend = now.wrapping_add((frames >> 8) * frame) as u16;
+    let transition = transition_ms as u32 + 1;
+    let passes = (elapsed as u32 * 255) / transition;
+    if passes == 0 {
+      return;
+    }
+    self.last_blend = now_ms;
+    nblend_palette_toward_n(&mut self.current, &self.target, passes.min(255));
+    if self.current == self.target {
+      self.last_blend = now_ms.wrapping_sub(PALETTE_BLEND_DONE_MS);
+    }
   }
 }
 

@@ -27,9 +27,12 @@ fn palette_changes_after_interval_and_morphs_toward_target() {
     [0xffffff; 16]
   });
   assert_eq!(generated, 1);
+  // (wled/WLED#5922: the blend clock starts with the new target; blending starts on a later call)
+  assert_eq!(palette.current, [0; 16]);
+  palette.advance(6_020, 5, true, 20, 700, |_, _| panic!("early regeneration"));
   assert_ne!(palette.current, [0; 16]);
   assert_ne!(palette.current, [0xffffff; 16]);
-  for frame in 1..40 {
+  for frame in 2..40 {
     palette.advance(6000 + frame * 20, 5, true, 20, 700, |_, _| panic!("early regeneration"));
   }
   assert_eq!(palette.current, [0xffffff; 16]);
@@ -42,6 +45,29 @@ fn frame_period_longer_than_transition_stays_defined() {
     assert!(!harmonic);
     [0x010101; 16]
   });
+  // one frame later (1 s, ten times the transition): all 255 passes at once
+  palette.advance(3_000, 1, false, 1000, 100, |_, _| panic!("early regeneration"));
   assert_eq!(palette.current, [0x010101; 16]);
+}
+
+/// wled/WLED#5922: the 16-bit second counter wraps (every 18 h 12 min) without a stall or an early change
+#[test]
+fn second_counter_wraps() {
+  let mut palette = RandomPalette::new([0; 16], [0; 16]);
+  let mut generated = 0;
+  let base = 65_534u32 * 1000; // second 65,534
+  palette.advance(base, 5, false, 20, 700, |_, _| {
+    generated += 1;
+    [0x101010; 16]
+  });
+  assert_eq!(generated, 1);
+  // second 65,538 wraps to 2: 4 s since the change, not yet due
+  palette.advance(base + 4_000, 5, false, 20, 700, |_, _| panic!("early regeneration"));
+  // 6 s since: due again
+  palette.advance(base + 6_000, 5, false, 20, 700, |_, _| {
+    generated += 1;
+    [0x202020; 16]
+  });
+  assert_eq!(generated, 2);
 }
 // AI: end

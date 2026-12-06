@@ -499,7 +499,9 @@ fn fx_tu(wled: &Path, harness: &str) -> String {
     tu += &block(&fx, f);
   }
   // effects with a #define or a struct of their own in front
-  tu += &region(&fx, "#define FLASH_COUNT 4", "static const char _data_FX_MODE_CHASE_FLASH[]");
+  // (wled/WLED#5922 made FLASH_COUNT a constant and added MAX_CHASE_FLASH_DELAY: the tree or the merged one)
+  let flash = if fx.contains("#define FLASH_COUNT 4") { "#define FLASH_COUNT 4" } else { "static constexpr uint32_t FLASH_COUNT = 4;" };
+  tu += &region(&fx, flash, "static const char _data_FX_MODE_CHASE_FLASH[]");
   tu += &block(&fx, "void mode_chase_flash_random(void) {");
   tu += &region(&fx, "#define MAX_COMETS 8", "static const char _data_FX_MODE_MULTI_COMET[]");
   tu += &region(&fx, "typedef struct Oscillator {", "static const char _data_FX_MODE_OSCILLATE[]");

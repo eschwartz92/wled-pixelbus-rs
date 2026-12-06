@@ -14,7 +14,8 @@ UP = os.path.join(UPSTREAM, "wled00")
 if not os.path.isdir(UP):
     # wled/WLED main as of the merge of #5969 (2026-11-13)
     subprocess.run(["git", "clone", "-q", "--depth", "1", "-n", "https://github.com/wled/WLED.git", UPSTREAM], check=True)
-    subprocess.run(["git", "fetch", "-q", "--depth", "1", "origin", "ebdfe52"], cwd=UPSTREAM, check=True)
+    # (GitHub does not serve a commit by its short id: deepen main until it is there)
+    subprocess.run(["git", "fetch", "-q", "--depth", "400", "origin", "main"], cwd=UPSTREAM, check=True)
     subprocess.run(["git", "checkout", "-q", "ebdfe52"], cwd=UPSTREAM, check=True)
 
 
