@@ -6,7 +6,7 @@ use difftest as cpp;
 use pixelbus_core as rs;
 use rs::bus::BusGlobals;
 use rs::bus_analog::{BusOnOff, BusPwm};
-use rs::color::{Gamma, KelvinBalance};
+use rs::color::KelvinBalance;
 use rs::led_types::ty;
 
 struct Rng(u64);
@@ -60,19 +60,16 @@ fn pwm_buses() {
     let gl = BusGlobals { cct: s.cct, cct_blend: s.cct_blend, g_awm: s.g_awm, cct_ic_used: s.cct_ic != 0, ..Default::default() };
     let mut bus = BusPwm::new(s.bus_type, 0, s.frequency, s.dithering != 0, s.reversed != 0, s.auto_white).unwrap();
     bus.set_brightness(s.bri);
-    if s.use_gamma_path != 0 {
-      bus.set_pixel_color_gamma(&gl, &mut kelvin, &Gamma::new(s.gamma), 0, c);
-    } else {
-      bus.set_pixel_color(&gl, &mut kelvin, 0, c);
-    }
-    let regs = bus.show(&gl);
+    // (wled/WLED#5975: the gamma is applied in show(), at the full PWM resolution, while applyGamma)
+    bus.set_pixel_color(&gl, 0, c);
+    let regs = bus.show(&gl, &mut kelvin, (s.use_gamma_path != 0).then_some(s.gamma));
     let mut duty = [0u32; 5];
     let mut hpoint = [0u32; 5];
     for i in 0..bus.num_pins() {
       duty[i] = regs[i].duty;
       hpoint[i] = regs[i].hpoint;
     }
-    let got = cpp::PwmOut { duty, hpoint, readback: bus.get_pixel_color(&gl, 0), timer_bits: bus.timer_bits(), frequency: bus.frequency() };
+    let got = cpp::PwmOut { duty, hpoint, readback: bus.get_pixel_color(0), timer_bits: bus.timer_bits(), frequency: bus.frequency() };
     assert_eq!(got, want, "case {case}: {s:?} color {c:08x}");
     n += 1;
     dither += s.dithering as u32;

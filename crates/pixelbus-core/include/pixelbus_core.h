@@ -17,7 +17,7 @@ typedef struct {
   bool    is16bit;
   uint8_t prefix_len;
   uint8_t suffix_len;
-  uint8_t prefix_data[8];
+  uint8_t prefix_data[16]; // UCS7604: 15 (wled/WLED#5973)
   uint8_t suffix_data[8];
   uint8_t gap_bits[6];       // zero bits before each wire channel (G1151: 2,2,2,2,2,0)
 } pb_props;

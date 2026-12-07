@@ -1463,6 +1463,7 @@ network, flash, tasks). Results: RESULTS.md.
 | `TYPE_TM1914` | const.h:375 | Done | one-wire, RMT on the second core; difftested (pixelbus-core led_types.rs) |
 | `TYPE_UCS8903` | const.h:368 | Done | one-wire, RMT on the second core; difftested (pixelbus-core led_types.rs) |
 | `TYPE_UCS8904` | const.h:371 | Done | one-wire, RMT on the second core; difftested (pixelbus-core led_types.rs) |
+| `TYPE_UCS7604` | const.h (wled/WLED#5973) | Done | <!-- AI: --> 16-bit RGBW with its frame prefix; type 37 here (36 upstream, which is this tree's G1151); difftested (pixelbus-core led_types.rs, `diff`); no strip to check on the board |
 | `TYPE_VIRTUAL_MAX` | const.h:412 | N-A | range marker, not a type |
 | `TYPE_VIRTUAL_MIN` | const.h:406 | N-A | range marker, not a type |
 | `TYPE_WS2801` | const.h:393 | Done | BusDigital 2-pin + SpiBus::show() frame, difftested (diff.rs whole_bus_scenarios, 4760 2-pin scenarios); node: SPI2 / bit-bang (outputs.rs), board: outputs_test.py |

@@ -37,4 +37,6 @@ inline void digitalWrite(int, bool level) { g_pinLevel = level; }
 #endif
 
 static bool cctICused = false;
+static bool applyGamma = true;       // wled.h (wled/WLED#5975)
+static float gammaCorrectVal = 2.2f;
 // AI: end

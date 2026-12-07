@@ -55,7 +55,7 @@ extern "C" fn rs_bus_frame(colors: *const u32, n: u16, gamma_path: bool) {
     if gamma_path {
       s.buses[0].set_pixel_color_gamma(&s.gl, &s.gamma, i as u32, c);
     } else {
-      s.buses[0].set_pixel_color(&s.gl, i as u32, c);
+      s.buses[0].set_pixel_color(&s.gl, &s.gamma, i as u32, c);
     }
   }
   bus::apply_abl(&mut s.buses, s.gl.use_abl, s.g_max);
@@ -66,7 +66,7 @@ extern "C" fn rs_bus_frame(colors: *const u32, n: u16, gamma_path: bool) {
 #[no_mangle]
 extern "C" fn rs_bus_get_pixel(i: u16) -> u32 {
   match state() {
-    Some(s) => s.buses[0].get_pixel_color(i as u32),
+    Some(s) => s.buses[0].get_pixel_color(&s.gamma, i as u32),
     None => 0,
   }
 }

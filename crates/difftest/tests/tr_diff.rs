@@ -186,7 +186,7 @@ fn transitions() {
         palettes: pixelbus_fx::Palettes::NONE,
         image: None,
         files: None,
-        gamma: fx::Gamma8 { fwd: &fwd, inv: &inv, color: gamma_on },
+        gamma: fx::Gamma8 { fwd: &fwd, inv: &inv },
         bri: 0,
         last_frame: &[],
         timebase: 0,

@@ -29,7 +29,7 @@ fn frame_at(show: &mut Show, now: u32, out: &mut [u32]) {
     palettes: Palettes::NONE,
     image: None,
     files: None,
-    gamma: Gamma8 { fwd: &fwd, inv: &inv, color: false },
+    gamma: Gamma8 { fwd: &fwd, inv: &inv },
     bri: 128,
     last_frame: &[],
     timebase: 0,

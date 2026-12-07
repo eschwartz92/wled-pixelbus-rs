@@ -22,7 +22,7 @@ pub struct pb_props {
   pub is16bit: bool,
   pub prefix_len: u8,
   pub suffix_len: u8,
-  pub prefix_data: [u8; 8],
+  pub prefix_data: [u8; 16],
   pub suffix_data: [u8; 8],
   pub gap_bits: [u8; MAX_CUSTOM_CHANNELS],
 }
@@ -121,8 +121,8 @@ mod tests {
   fn bridge_layout_matches_the_public_header() {
     assert_eq!(size_of::<pb_buffer>(), 64);
     assert_eq!(align_of::<pb_buffer>(), 8);
-    assert_eq!(size_of::<pb_props>(), 33);
-    assert_eq!(core::mem::offset_of!(pb_props, gap_bits), 27);
+    assert_eq!(size_of::<pb_props>(), 41);
+    assert_eq!(core::mem::offset_of!(pb_props, gap_bits), 35);
   }
 
   #[test]
@@ -134,7 +134,7 @@ mod tests {
       is16bit: false,
       prefix_len: 0,
       suffix_len: 0,
-      prefix_data: [0; 8],
+      prefix_data: [0; 16],
       suffix_data: [0; 8],
       gap_bits: [0; 6],
     };
@@ -163,7 +163,7 @@ mod tests {
         is16bit: false,
         prefix_len: 0,
         suffix_len: 0,
-        prefix_data: [0; 8],
+        prefix_data: [0; 16],
         suffix_data: [0; 8],
         gap_bits: gaps,
       };
@@ -189,7 +189,7 @@ mod tests {
       is16bit: true,
       prefix_len: 0,
       suffix_len: 0,
-      prefix_data: [0; 8],
+      prefix_data: [0; 16],
       suffix_data: [0; 8],
       gap_bits: [2, 2, 2, 2, 2, 0],
     };

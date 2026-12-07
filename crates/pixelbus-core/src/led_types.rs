@@ -24,6 +24,8 @@ pub mod ty {
   pub const SM16825: u8 = 34;
   pub const TM1815: u8 = 35;
   pub const G1151: u8 = 36;
+  /// wled/WLED#5973 gives it 36, taken here by the G1151 (also in the reference tree's `const.h`)
+  pub const UCS7604: u8 = 37;
   pub const DIGITAL_MAX: u8 = 39;
   pub const ONOFF: u8 = 40;
   pub const ANALOG_MIN: u8 = 41;
@@ -105,16 +107,17 @@ use flags::*;
 const NO_GAPS: [u8; MAX_CUSTOM_CHANNELS] = [0; MAX_CUSTOM_CHANNELS];
 
 #[rustfmt::skip]
-pub static LED_TYPE_TABLE: [LedTypeDef; 21] = [
+pub static LED_TYPE_TABLE: [LedTypeDef; 22] = [
   //  id                    name                     flags                  layout     t0h  t0l   t1h   t1l  reset  gaps
   row(ty::WS2812_RGB,    "WS281x RGB",           0,                      b"GRB",    [300,  900,  700,  500,  100], NO_GAPS),
   row(ty::WS2811_400KHZ, "400kHz RGB",           0,                      b"GRB",    [800, 1700, 1600,  900,  300], NO_GAPS),
   row(ty::TM1829,        "TM1829 RGB",           0,                      b"BRG",    [300,  900,  800,  400,  200], NO_GAPS),
-  row(ty::UCS8903,       "UCS8903 RGB",          BIT16,                  b"RGB",    [400,  850,  800,  450,  500], NO_GAPS),
+  row(ty::UCS8903,       "UCS8903 RGB",          BIT16,                  b"RGB",    [420,  850,  840,  430,  500], NO_GAPS),
   row(ty::APA106,        "APA106/PL9823 RGB",    0,                      b"GRB",    [350, 1350, 1350,  350,   50], NO_GAPS),
   row(ty::TM1914,        "TM1914 RGB",           0,                      b"GRB",    [360,  890,  720,  530,  200], NO_GAPS),
   row(ty::SK6812_RGBW,   "SK6812/WS2814 RGBW",   W,                      b"GRBW",   [300,  900,  800,  450,  200], NO_GAPS),
-  row(ty::UCS8904,       "UCS8904 RGBW",         W | BIT16,              b"RGBW",   [400,  850,  800,  450,  500], NO_GAPS),
+  row(ty::UCS8904,       "UCS8904 RGBW",         W | BIT16,              b"RGBW",   [420,  850,  840,  430,  500], NO_GAPS),
+  row(ty::UCS7604,       "UCS7604 RGBW",         W | BIT16,              b"RGBW",   [420,  850,  840,  430,  500], NO_GAPS), // 15-byte mode prefix (apply_type_framing)
   row(ty::TM1814,        "TM1814 RGBW",          W | REFRESH,            b"WRGB",   [360,  890,  720,  530,  200], NO_GAPS),
   row(ty::TM1815,        "TM1815 RGBW",          W | REFRESH,            b"WRGB",   [740, 1780, 1440, 1060,  200], NO_GAPS),
   row(ty::FW1906,        "FW1906/WS2811 RGBCCT", W | CCT,                b"GRBCW-", [400,  850,  800,  450,  300], NO_GAPS),

@@ -33,10 +33,10 @@ public:
     if (!properties) return nullptr;
     WLEDpixelBus::PixelBus* bus = new HarnessBus();
     // the property tail of WLEDpixelBus::createBus()
-    bus->setPrefixLen(properties->prefixLen);
-    bus->setPrefixData(properties->prefixData, properties->prefixLen);
-    bus->setSuffixLen(properties->suffixLen);
-    bus->setSuffixData(properties->suffixData, properties->suffixLen);
+    if (!bus->setFraming(properties->prefixData, properties->prefixLen, properties->suffixData, properties->suffixLen)) {
+      delete bus;
+      return nullptr;
+    }
     bus->setInverted(properties->invertOutput);
     bus->setEncoder(WLEDpixelBus::ColorEncoder(properties->channelColors, properties->numChannels, properties->invertMask, properties->is16bit));
     bus->setGapBits(properties->gapBits, properties->gapOnes);

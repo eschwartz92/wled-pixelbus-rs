@@ -228,7 +228,7 @@ pub extern "C" fn frame_n(slot: u32, now: u32) -> *const u32 {
     palettes: Palettes::NONE,
     image: None,
     files: None,
-    gamma: Gamma8 { fwd: &IDENTITY, inv: &IDENTITY, color: false },
+    gamma: Gamma8 { fwd: &IDENTITY, inv: &IDENTITY },
     bri: 255,
     last_frame: &[],
     timebase: 0,

@@ -807,13 +807,12 @@ pub struct AudioLink {
   pub bin_num: core::cell::Cell<u8>,
 }
 
-/// WLED's gamma tables as the effects use them: `gamma8()`, `gamma8inv()`, and `gamma32inv()`, which applies the
-/// inverse table only with color gamma correction on (`gammaCorrectCol`)
+/// WLED's gamma tables as the effects use them: `gamma8()`, `gamma8inv()` and `gamma32inv()`. They are the identity while
+/// color gamma is off (`BusManager::updateGammaUse()`, wled/WLED#5975).
 #[derive(Clone, Copy)]
 pub struct Gamma8<'a> {
   pub fwd: &'a [u8; 256],
   pub inv: &'a [u8; 256],
-  pub color: bool,
 }
 
 /// 0..255 unchanged
@@ -829,7 +828,7 @@ pub const IDENTITY: [u8; 256] = {
 
 impl Gamma8<'static> {
   /// Gamma 1.0, color correction off
-  pub const OFF: Self = Self { fwd: &IDENTITY, inv: &IDENTITY, color: false };
+  pub const OFF: Self = Self { fwd: &IDENTITY, inv: &IDENTITY };
 }
 
 /// `sin16_t()` (wled_math.cpp): sine of a 16-bit angle, -32767..32767
@@ -1079,9 +1078,6 @@ impl Ctx<'_> {
   }
   /// `gamma32inv()`
   fn gamma_inv(&self, c: u32) -> u32 {
-    if !self.gamma.color {
-      return c;
-    }
     let t = self.gamma.inv;
     rgbw32(t[(c >> 16) as u8 as usize], t[(c >> 8) as u8 as usize], t[c as u8 as usize], t[(c >> 24) as usize])
   }
@@ -9346,9 +9342,7 @@ impl Ps1d {
           rgb = rgbw32(r, g, b, 0);
         }
       }
-      if c.gamma.color {
-        brightness = c.gamma8(brightness as u8) as u32;
-      }
+      brightness = c.gamma8(brightness as u8) as u32; // (identity table while color gamma is off, wled/WLED#5975)
       self.render_particle(c, i, p, brightness as u8, rgb, self.setting(pset::WRAP));
     }
     if self.smear_blur != 0 {
@@ -9392,9 +9386,7 @@ impl Ps1d {
     let x = xoffset >> PS_P_RADIUS_SHIFT_1D;
     let mut pixco = [x - 1, x];
     let mut bri = [((PS_P_RADIUS_1D - dx) * brightness as i32) >> PS_P_SURFACE_1D, (dx * brightness as i32) >> PS_P_SURFACE_1D];
-    if c.gamma.color {
-      bri = [c.gamma8_inv(bri[0] as u8) as i32, c.gamma8_inv(bri[1] as u8) as i32];
-    }
+    bri = [c.gamma8_inv(bri[0] as u8) as i32, c.gamma8_inv(bri[1] as u8) as i32];
     if pixco[0] < 0 {
       if wrap {
         pixco[0] = self.max_x_pixel;

@@ -48,5 +48,5 @@ for n in prs:
     print(f"#{n}: applied")
 # the changes that do not apply to the Pixel Bus branch, ported by hand
 subprocess.run([sys.executable, os.path.join(ROOT, "wled-pixelbus-rs", "tools", "upstream_sync_late.py")], check=True)
-subprocess.run(GIT + ["commit", "-qam", "hand ports: #5862 BusPwm::show(), #5969 reset bytes"], cwd=OUT, check=True)
+subprocess.run(GIT + ["commit", "-qam", "hand ports: #5862 BusPwm::show(), #5969 reset bytes, Q8.8, G1151, #5895, #5973, #5975"], cwd=OUT, check=True)
 # AI: end

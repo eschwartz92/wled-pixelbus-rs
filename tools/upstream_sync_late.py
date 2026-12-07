@@ -158,5 +158,7 @@ edit("src/WLEDpixelBus/WLEDpixelBus_Timings.h", reset_bytes)
 import subprocess, sys
 subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "upstream_sync_q88.py")], check=True)
 subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "upstream_sync_g1151.py")], check=True)
+subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "upstream_sync_drivers.py")], check=True)
+subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "upstream_sync_5975_hand.py")], check=True)
 print("hand ports done")
 # AI: end

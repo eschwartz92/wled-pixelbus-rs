@@ -4,7 +4,7 @@
 
 use crate::color::{b, g, r, rgbw32, w, CctPixel};
 use crate::encoder::ChannelSource as Ch;
-use crate::features::{SM16825_SUFFIX, SM16825_SUFFIX_LEN, TM1814_PREFIX_LEN, TM1914_PREFIX, TM1914_PREFIX_LEN};
+use crate::features::{SM16825_SUFFIX, SM16825_SUFFIX_LEN, TM1814_PREFIX_LEN, TM1914_PREFIX, TM1914_PREFIX_LEN, UCS7604_PREFIX, UCS7604_PREFIX_LEN};
 use crate::led_types::{self, led_type, led_type_timing, ty};
 use crate::pixel_buffer::BusProperties;
 use crate::timing::LedTiming;
@@ -242,6 +242,10 @@ pub fn resolve_channel_layout(ch: &mut BusChannelLayout, bus_type: u8, color_ord
 /// Prefix/suffix bytes and output inversion of the special chip types.
 pub fn apply_type_framing(props: &mut BusProperties, bus_type: u8) {
   match bus_type {
+    ty::UCS7604 => {
+      props.prefix_len = UCS7604_PREFIX_LEN;
+      props.prefix_data[..UCS7604_PREFIX.len()].copy_from_slice(&UCS7604_PREFIX);
+    }
     ty::TM1814 | ty::TM1815 => {
       props.prefix_len = TM1814_PREFIX_LEN; // filled per frame with the current step
       props.invert_output = true;

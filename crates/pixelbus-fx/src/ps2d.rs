@@ -675,9 +675,7 @@ impl Ps2d {
           rgb = rgbw32(r, g, b, 0);
         }
       }
-      if c.gamma.color {
-        brightness = c.gamma8(brightness as u8) as u32;
-      }
+      brightness = c.gamma8(brightness as u8) as u32; // (identity table while color gamma is off, wled/WLED#5975)
       self.render_particle(c, i, p, brightness as u8, rgb);
     }
     if self.smear_blur != 0 {
@@ -731,10 +729,8 @@ impl Ps2d {
       ((dx * precal3) >> PS_P_SURFACE) as u8,
       ((precal1 * precal3) >> PS_P_SURFACE) as u8,
     ];
-    if c.gamma.color {
-      for v in bri.iter_mut() {
-        *v = c.gamma8_inv(*v);
-      }
+    for v in bri.iter_mut() {
+      *v = c.gamma8_inv(*v);
     }
     if px[0] < 0 {
       if wrap_x {
@@ -836,9 +832,7 @@ impl Ps2d {
         if b == 0 {
           continue;
         }
-        if c.gamma.color {
-          b = c.gamma8_inv(b);
-        }
+        b = c.gamma8_inv(b);
         let k = (rx + (self.max_y_pixel - ry) * matrix_x) as usize;
         if let Some(v) = c.px.get_mut(k) {
           *v = fast_color_scale_add(*v, color, b);

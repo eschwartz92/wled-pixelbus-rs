@@ -12,7 +12,9 @@ use crate::encoder::{ChannelSource, ColorEncoder};
 use crate::timing::LedTiming;
 use crate::MAX_CUSTOM_CHANNELS;
 
-pub const MAX_PREFIX_BYTES: usize = 8;
+/// Kept in fixed arrays: upstream keeps them on the heap since wled/WLED#5973 (up to 255 bytes); the longest a type uses is
+/// the UCS7604's 15-byte prefix.
+pub const MAX_PREFIX_BYTES: usize = 16;
 pub const MAX_SUFFIX_BYTES: usize = 8;
 /// max pixel bytes (6 channels x 16 bit = 12) rounded up; the C++ uses 16 (lower nibble + 1)
 const SCRATCH_BYTES: usize = 16;
@@ -314,7 +316,7 @@ mod tests {
   fn prefix_suffix_and_bounds() {
     let props = BusProperties {
       prefix_len: 2,
-      prefix_data: [0xAA, 0xBB, 0, 0, 0, 0, 0, 0],
+      prefix_data: [0xAA, 0xBB, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
       suffix_len: 1,
       suffix_data: [0xCC, 0, 0, 0, 0, 0, 0, 0],
       ..Default::default()

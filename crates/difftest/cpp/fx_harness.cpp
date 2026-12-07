@@ -325,7 +325,7 @@ const char* fx_data_string(const char* name) {
 
 // the gamma tables for `gamma` (and gamma32inv on or off); the inverse table into inv256
 void fx_gamma(float gamma, uint8_t on, uint8_t* fwd256, uint8_t* inv256) {
-  FxNeoGammaWLEDMethod::calcGammaTable(gamma);
+  FxNeoGammaWLEDMethod::calcGammaTable(on ? gamma : 1.0f); // BusManager::updateGammaUse(): unity tables while color gamma is off
   for (int i = 0; i < 256; i++) {
     fwd256[i] = FxNeoGammaWLEDMethod::rawGamma8(i);
     inv256[i] = FxNeoGammaWLEDMethod::rawInverseGamma8(i);

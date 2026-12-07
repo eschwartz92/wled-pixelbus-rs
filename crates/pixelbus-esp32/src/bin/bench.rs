@@ -105,7 +105,7 @@ fn main() -> ! {
           if case.gamma_path {
             b.set_pixel_color_gamma(&gl, &gamma, i as u32, c);
           } else {
-            b.set_pixel_color(&gl, i as u32, c);
+            b.set_pixel_color(&gl, &gamma, i as u32, c);
           }
         }
       }
@@ -123,7 +123,7 @@ fn main() -> ! {
       let mut len = 0usize;
       let cpp_frame = unsafe { core::slice::from_raw_parts(cpp_bus_buffer(&mut len), len) };
       same &= cpp_frame == buses[0].pixels.frame();
-      same &= (0..case.count).all(|i| unsafe { cpp_bus_get_pixel(i) } == buses[0].get_pixel_color(i as u32));
+      same &= (0..case.count).all(|i| unsafe { cpp_bus_get_pixel(i) } == buses[0].get_pixel_color(&gamma, i as u32));
     }
     let (r_mean, c_mean) = (r_sum / FRAMES as u64, c_sum / FRAMES as u64);
     println!(

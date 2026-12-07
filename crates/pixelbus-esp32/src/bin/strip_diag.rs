@@ -62,7 +62,7 @@ fn main() -> ! {
           if gamma16 {
             bus.set_pixel_color_gamma(&gl, &gamma, i as u32, c);
           } else {
-            bus.set_pixel_color(&gl, i as u32, gamma.correct32(c));
+            bus.set_pixel_color(&gl, &gamma, i as u32, c); // (applies the 8-bit gamma itself, wled/WLED#5975)
           }
         }
         let _ = out.show(bus.prepare_show(false), codes);
