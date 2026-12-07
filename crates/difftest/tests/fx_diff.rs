@@ -294,9 +294,9 @@ fn effect_data_strings() {
     (170, "SPINNINGWHEEL"),
     (171, "2D_LAVALAMP"),
     (220, "2DANALOGCLOCK"),
-    (221, "2D_MAGMA"),
-    (222, "ANTS"),
-    (223, "MORSECODE"),
+    (221, "MORSECODE"), // (FX.cpp's since wled/WLED#5898)
+    (222, "2D_MAGMA"),
+    (223, "ANTS"),
     (224, "2D_PERLINSCAPE"),
     (225, "DISSOLVEPLUS"),
     (226, "2D_JACKOLANTERN"),

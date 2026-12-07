@@ -15,7 +15,7 @@ TREE = os.path.join(ROOT, "WLED-pixelbus")
 OUT = os.path.join(ROOT, "WLED-upstream-sync")
 GIT = ["git", "-c", "user.name=sync", "-c", "user.email=sync@example.invalid"]
 # merged into wled/WLED after the tree's last upstream merge (2026-09-30), oldest first; docs/ROADMAP.md "Upstream sync"
-PRS = [5886, 5909, 5897, 5899, 5893, 5906, 5907, 5908, 5587, 3943, 5910, 5914, 5917, 5925, 4994, 5729, 5222, 5610, 5667, 5758, 5890, 6004, 6021, 6017, 5922]
+PRS = [5886, 5909, 5897, 5899, 5893, 5906, 5907, 5908, 5587, 3943, 5910, 5914, 5917, 5925, 4994, 5729, 5222, 5610, 5667, 5758, 5898, 5890, 6004, 6021, 6017, 5922]
 
 prs = [int(a) for a in sys.argv[1:]] or PRS
 if os.path.exists(OUT):
@@ -31,7 +31,10 @@ for n in prs:
     with tempfile.NamedTemporaryFile("wb", suffix=".diff", delete=False) as f:
         f.write(diff)
     # (#5729's context differs on the Pixel Bus branch: its three left-over hunks are done by tools/upstream_sync_5729_hand.py)
-    ok = subprocess.run(["git", "apply", "--ignore-whitespace"] + (["--reject"] if n == 5729 else []) + [f.name], cwd=OUT, capture_output=True, text=True)
+    # (#5898's user_fx.cpp part does not apply to the tree's newer user_fx.cpp: tools/upstream_sync_5898_hand.py does it)
+    ok = subprocess.run(["git", "apply", "--ignore-whitespace"] + (["--reject"] if n == 5729 else []) + (["--include=wled00/*"] if n == 5898 else []) + [f.name], cwd=OUT, capture_output=True, text=True)
+    if n == 5898:
+        subprocess.run([sys.executable, os.path.join(ROOT, "wled-pixelbus-rs", "tools", "upstream_sync_5898_hand.py")], check=True)
     os.unlink(f.name)
     if n == 5729:
         for rej in ("wled00/FX.h.rej", "wled00/FX_fcn.cpp.rej"):

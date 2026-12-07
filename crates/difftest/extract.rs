@@ -503,6 +503,14 @@ fn fx_tu(wled: &Path, harness: &str) -> String {
   let flash = if fx.contains("#define FLASH_COUNT 4") { "#define FLASH_COUNT 4" } else { "static constexpr uint32_t FLASH_COUNT = 4;" };
   tu += &region(&fx, flash, "static const char _data_FX_MODE_CHASE_FLASH[]");
   tu += &block(&fx, "void mode_chase_flash_random(void) {");
+  // Morse Code, FX.cpp's since wled/WLED#5898 (its bit macros are #undef'd after it)
+  if fx.contains("static void mode_morsecode(void) {") {
+    // (the string helpers it uses, as the rest of the unit defines them further down; strlcpy is not in this libc)
+    tu += "#include <cctype>\n#define strcpy_P(d, s) strcpy((d), (s))\n";
+    tu += "static size_t fx_strlcpy(char* d, const char* s, size_t n) { size_t l = strlen(s); if (n) { size_t k = l < n - 1 ? l : n - 1; memcpy(d, s, k); d[k] = 0; } return l; }\n#define strlcpy fx_strlcpy\n";
+    tu += &region(&fx, "#define SET_BIT8(arr, i)", "#undef GET_BIT8");
+    tu += "#undef GET_BIT8\n#undef strlcpy\n";
+  }
   tu += &region(&fx, "#define MAX_COMETS 8", "static const char _data_FX_MODE_MULTI_COMET[]");
   tu += &region(&fx, "typedef struct Oscillator {", "static const char _data_FX_MODE_OSCILLATE[]");
   tu += &region(&fx, "//CONFIG", "static const char _data_FX_MODE_AURORA[]");

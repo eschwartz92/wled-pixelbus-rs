@@ -317,8 +317,9 @@ fn segments_on_a_matrix_found_seeds() {
 }
 
 /// user_fx's ids (after PS Comet's: 169-171, 221-226) and its 2D effects (Diffusion Fire, Lava Lamp, Magma, Perlinscape, Jack-o-Lantern)
+// (221: Morse Code, FX.cpp's since wled/WLED#5898, runs here with them: kept out of the test above like them)
 const USER_FX: [u8; 9] = [169, 170, 171, 221, 222, 223, 224, 225, 226];
-const USER_FX_2D: [u8; 5] = [169, 171, 221, 224, 226];
+const USER_FX_2D: [u8; 5] = [169, 171, 222, 224, 226];
 
 fn matrix_diff(seed: u64, two_d: &[u8], user_fx: bool) {
   let mut r = Rng(seed);
