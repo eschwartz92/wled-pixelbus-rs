@@ -228,11 +228,12 @@ Open items found on the board (2026-12-06), looked at 2026-12-07:
   update page is open, and waits for their memory before it counts the heap (`tools/ota_ws_test.py`: updates with 1
   to 4 sessions open pass on the light). A multi-day heap soak was not run again: whether memory is also lost apart
   from open pages is not known;
-- the older look after a restart comes from WLED's boot preset: the UI's "Keep this look after a restart" saved preset
-  248 ("Startup look": Fade, brightness 40) as `def.ps`, which a restart applies (`control::boot()`, as WLED does).
-  Not fully explained: on 2026-12-07 the restart after an update came back on with preset 248 while the light had
-  been off, but a restart after a config upload a minute later kept it off (state as before, `ps` -1). Find which
-  restarts skip the boot preset, and whether the auto-save preset (250) takes part.
+- the older look after a restart is WLED's boot preset, as designed: the UI's "Keep this look after a restart" saved
+  preset 248 ("Startup look": Fade, brightness 40) as `def.ps`, and every start applies it (`control::boot()`, as
+  WLED does); it does not follow later changes. Saving the look again, or "Start with the default look", changes it.
+  `tools/boot_look_test.py` (2026-12-07): after `{"rb":true}` and after a cfg.json upload the light comes back with
+  preset 248. A restart that seemed to keep the light off was a board script's own look restore: sent 1.5 s after
+  the restart with a 20 s timeout, it waited for the light (back after about 4 s) and turned it off again.
 
 Open pull requests (checked 2026-12-06; diffs pinned in `tools/upstream_open/`, applied last by
 `tools/upstream_sync.py` so the difftests run against them):
