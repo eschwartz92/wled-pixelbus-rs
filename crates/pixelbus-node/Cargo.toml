@@ -27,6 +27,8 @@ esp-rom-sys = { version = "0.1.5", features = ["esp32"] }
 embassy-executor = { version = "0.10.0" }
 embassy-net = { version = "0.9.1", features = ["udp", "tcp", "dhcpv4", "dns", "medium-ethernet", "proto-ipv4", "multicast"] }
 embassy-time = { version = "0.5" }
+# the trait esp-hal's Ethernet implements (ethernet_phy.rs computes transmit checksums over it)
+embassy-net-driver = { version = "0.2", optional = true }
 static_cell = "2.1.1"
 critical-section = "1"
 embassy-futures = "0.1"
@@ -35,7 +37,7 @@ embassy-futures = "0.1"
 # WLED_ENABLE_DMX / WLED_ENABLE_DMX_INPUT: physical RS485, off by default.
 dmx-output = ["pixelbus-api/dmx-output", "pixelbus-rt/dmx-output"]
 dmx-input = ["pixelbus-api/dmx-input", "pixelbus-rt/dmx-input"]
-ethernet-primary = []
+ethernet-primary = ["dep:embassy-net-driver"]
 ethernet-probe-led = []
 # leak hunts: live heap allocations by size and where the watched ones were made, at /test/heap (heap_trace.rs)
 heap-trace = ["esp-alloc/alloc-hooks"]

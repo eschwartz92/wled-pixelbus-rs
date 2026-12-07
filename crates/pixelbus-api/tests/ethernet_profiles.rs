@@ -182,7 +182,7 @@ fn recovery_udp_budget_preserves_headroom_and_handles_extremes() {
 #[test]
 fn recovery_allocation_rechecks_actual_headroom() {
   use std::cell::Cell;
-  let reserve = 30 * 1024 + 30 * 14;
+  let reserve = 48 * 1024 + 30 * 14;
   let sizes = [4096, 256, 1500];
   let nominal = sizes.iter().sum::<usize>();
   let free = Cell::new(reserve + nominal);

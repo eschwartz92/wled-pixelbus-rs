@@ -140,5 +140,7 @@ in an otherwise empty app slot; it reaches the old app1 settings stores. Enabled
 release profile image was 1,592,640 bytes and **does not fit**. Check the actual image and the OTA store-preservation
 limit before any future upload or flash.
 The Ethernet build reduces the regular static heap by about 15.5 KiB to make room for DMA and network state; free heap and
-stability under load remain unmeasured. This firmware has not been flashed or tested on the board.
+stability under load remain unmeasured. On the board (2026-11-27), with transmit checksums computed by embassy-net (`ethernet_phy.rs`), the web
+UI, JSON API, realtime input, updates and a 20-minute load soak worked over Ethernet; unplugging the cable and
+the Wi-Fi recovery paths are still untested. See RESULTS.md.
 <!-- AI: end -->
