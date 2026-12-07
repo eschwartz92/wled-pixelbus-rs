@@ -196,7 +196,7 @@ reference for the difftests (`$env:PIXELBUS_UPSTREAM=1; tools\docker_cargo.ps1 t
 ### Merged 2026-11-22 to 2026-12-05 (checked 2026-12-06)
 
 `gh pr list --state merged --search "merged:>=2026-11-20"`: 25 pull requests. In merge order; those that apply to this
-port first. #5890, #5758 and #5922 are in `tools/upstream_sync.py`'s list (they apply to the tree); the driver ones conflict
+port first. #5222, #5610, #5667, #5758, #5890, #6004, #6021 and #5922 are in `tools/upstream_sync.py`'s list (they apply to the tree); the driver ones conflict
 with the tree's Pixel Bus branch and need hand ports into the reference, like #5704's.
 
 | PR | What | Where in the port | Status |
@@ -214,7 +214,7 @@ with the tree's Pixel Bus branch and need hand ports into the reference, like #5
 | #6004 | The last IR code received shown in the LED settings | node `ir_input.rs` `LAST_CODE`, `settings::leds_js`, the LED page (`tools/patch_wled_ui.py` adds WLED's line) | done: host test. Not checked on the board (no IR receiver is wired to it) |
 | #6021 | DMX serial output: out-of-bounds write | `dmx_serial` | matched already: `Output::render()` drops addresses above 512, which `initWrite(512)` now gives in WLED; input uses the esp_dmx-style 513-slot frame, not SparkFunDMX's `read()` |
 | #5965, #6017 | mDNS stopped before Wi-Fi teardown; hostname and mDNS robustness | node network | to review |
-| #5667, #5610 | Ethernet boards: wESP32 rev7 (RTL8201), Domraem | `pixelbus-api/ethernet.rs` profiles | to do (another session has uncommitted Ethernet work in the tree) |
+| #5667, #5610 | Ethernet boards: wESP32 rev7 (RTL8201), Domraem | `pixelbus-api/ethernet.rs` profiles, the Wi-Fi page's types (`tools/patch_wled_ui.py`) | done: profiles 16 (Domraem, LAN8720) and 17 (wESP32 rev 7, `Phy::Rtl8201`); `ethernet_diff` passes against WLED's table. Neither board is here: the RTL8201 runs through the same generic MDIO PHY driver, untested |
 | #5986 | Time settings page: presets and macros loaded from the file when not cached | WLED's prebuilt pages (`wled-ui`) | needs WLED's pages rebuilt with npm: note only |
 | #5998 | TetrisAI usermod moved out of the WLED tree | `um-tetris-ai` | decide whether to keep the port's `um-tetris-ai` (the difftest reads the usermod from the tree) |
 | #5983, #5984 | DDP deadlock on single-core chips (C3) | | not applicable (classic ESP32, embassy executor) |

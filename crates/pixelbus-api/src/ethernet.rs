@@ -282,6 +282,8 @@ pub fn poll_link_wakeup<T: core::future::Future<Output = ()> + Unpin>(timer: &mu
 pub enum Phy {
   Lan8720,
   Ip101,
+  /// the wESP32 rev 7's (wled/WLED#5667)
+  Rtl8201,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -434,6 +436,9 @@ pub const fn profile(kind: u8) -> Option<Profile> {
     13 => lan(1, Some(5), 23, 33, In0),
     14 => lan(0, None, 7, 8, In0),
     15 => lan(0, None, 23, 18, In0),
+    // (wled/WLED#5610: Domraem ETHV1; wled/WLED#5667: wESP32 rev 7 and later, an RTL8201)
+    16 => lan(0, Some(5), 23, 33, In0),
+    17 => Profile { address: 0, power: None, mdc: 16, mdio: 17, phy: Phy::Rtl8201, clock: In0 },
     _ => return None,
   })
 }

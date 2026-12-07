@@ -256,7 +256,7 @@ fn main() {
   let mut ethernet = String::from(
     r#"
 #include <stdint.h>
-enum eth_phy_type_t { ETH_PHY_LAN8720 = 0, ETH_PHY_IP101 = 1 };
+enum eth_phy_type_t { ETH_PHY_LAN8720 = 0, ETH_PHY_IP101 = 1, ETH_PHY_RTL8201 = 2 };
 enum eth_clock_mode_t { ETH_CLOCK_GPIO0_IN = 0, ETH_CLOCK_GPIO0_OUT = 1, ETH_CLOCK_GPIO16_OUT = 2, ETH_CLOCK_GPIO17_OUT = 3 };
 struct managed_pin_type { int8_t pin; bool output; };
 struct ethernet_settings { uint8_t eth_address; int eth_power, eth_mdc, eth_mdio; eth_phy_type_t eth_type; eth_clock_mode_t eth_clk_mode; };

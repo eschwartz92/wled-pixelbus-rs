@@ -12,6 +12,7 @@ Fixes:
    tab contents start), but size() then sets them to the top bar's height alone, so the headings ("Effect mode",
    "Segments", "Presets") slide under the top bar. size() adds the banner's height.
 2. wled/WLED#6004: the LED settings page gets the "Last code received" line (the span "irlc" the node's script fills).
+3. wled/WLED#5610, #5667: the Wi-Fi page lists the Ethernet types Domraem-ETHV1 (16) and WESP32 rev 7 (17).
 
 usage: python tools/patch_wled_ui.py [WLED wled00 directory]
 """
@@ -79,6 +80,20 @@ if "irlc" not in leds:
     sh = re.sub(r"(const uint16_t PAGE_settings_leds_length = )\d+;", lambda x: f"{x.group(1)}{len(gz)};", sh)
     open(sh_path, "w", encoding="utf-8", newline="\n").write(sh)
     print("applied: the last IR code on the LED page")
+
+# 3. wled/WLED#5610 and #5667: the Wi-Fi page's Ethernet types gain Domraem-ETHV1 (16) and WESP32 rev 7 (17)
+m, gz = array(sh, "PAGE_settings_wifi")
+wifi = gzip.decompress(gz).decode("utf-8")
+if "value=17>" not in wifi:
+    old3, old13 = "<option value=3>WESP32</option>", "<option value=13>Gledopto</option>"
+    assert wifi.count(old3) == 1 and wifi.count(old13) == 1, "the Wi-Fi page's Ethernet types changed"
+    wifi = wifi.replace(old3, "<option value=3>WESP32 (Rev ≤6)</option> <option value=17>WESP32 (Rev 7+)</option>")
+    wifi = wifi.replace(old13, old13 + " <option value=16>Domraem-ETHV1</option>")
+    gz = gzip.compress(wifi.encode("utf-8"), compresslevel=9, mtime=0)
+    sh = sh[:m.start(1)] + c_array(gz) + sh[m.end(1):]
+    sh = re.sub(r"(const uint16_t PAGE_settings_wifi_length = )\d+;", lambda x: f"{x.group(1)}{len(gz)};", sh)
+    open(sh_path, "w", encoding="utf-8", newline="\n").write(sh)
+    print("applied: two Ethernet types on the Wi-Fi page")
 
 # the pages the node's build.rs does not extract (it cannot change while Windows refuses new build scripts), as files
 # of their gzipped bytes the node includes directly: wled-ui/PAGE_<name>

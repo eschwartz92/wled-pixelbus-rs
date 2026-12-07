@@ -14,6 +14,7 @@ fn all_classic_esp32_ethernet_profiles_match_wled() {
         match p.phy {
           Phy::Lan8720 => 0,
           Phy::Ip101 => 1,
+          Phy::Rtl8201 => 2,
         },
         match p.clock {
           Clock::Gpio0Input => 0,

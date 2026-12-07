@@ -74,12 +74,14 @@ fn wled_classic_esp32_profiles_keep_phy_and_clock_settings() {
     (1, Some(5), 23, 33, Phy::Lan8720, I),
     (0, None, 7, 8, Phy::Lan8720, I),
     (0, None, 23, 18, Phy::Lan8720, I),
+    (0, Some(5), 23, 33, Phy::Lan8720, I), // (16: Domraem ETHV1, wled/WLED#5610)
+    (0, None, 16, 17, Phy::Rtl8201, I),    // (17: wESP32 rev 7, wled/WLED#5667)
   ];
   for (index, &(address, power, mdc, mdio, phy, clock)) in expected.iter().enumerate() {
     assert_eq!(profile(index as u8 + 1), Some(Profile { address, power, mdc, mdio, phy, clock }));
   }
   assert_eq!(profile(0), None);
-  assert_eq!(profile(16), None);
+  assert_eq!(profile(18), None);
   assert_eq!(profile(u8::MAX), None);
 }
 
