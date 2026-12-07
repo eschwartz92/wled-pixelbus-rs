@@ -64,6 +64,7 @@ static uint8_t realtimeOverride = 0;
 static uint16_t realtimeTimeoutMs = 2500;
 static IPAddress realtimeIP;
 static bool e131NewData = false;
+static bool e131NewDataPushed = false; // wled/WLED#5967 (the gate that reads it is not in the port: see ROADMAP)
 static uint8_t DMXMode = DMX_MODE_MULTIPLE_RGB;
 static uint16_t DMXAddress = 1;
 static uint16_t DMXSegmentSpacing = 0;

@@ -1,0 +1,50 @@
+wled/WLED#5967, open, head bffd4db15a6e571d37157a835727a0d1bc2680cb (fetched 2026-12-06 with gh pr diff)
+diff --git a/wled00/e131.cpp b/wled00/e131.cpp
+index 4e1eed366ef..20befdd0e0b 100644
+--- a/wled00/e131.cpp
++++ b/wled00/e131.cpp
+@@ -91,6 +91,7 @@ static void handleDDPPacket(e131_packet_t* p, size_t packetLen) {
+ 
+   ddpSeenPush |= push;
+   if (!ddpSeenPush || push) { // if we've never seen a push, or this is one, render display
++    e131NewDataPushed = push;
+     e131NewData = true;
+     int sn = p->sequenceNum & 0xF;
+     if (sn) e131LastSequenceNumber[0] = sn;
+@@ -380,6 +381,7 @@ void handleDMXData(uint16_t uni, uint16_t dmxChannels, uint8_t* e131_data, uint8
+       break;
+   }
+ 
++  e131NewDataPushed = false;
+   e131NewData = true;
+ }
+ 
+diff --git a/wled00/udp.cpp b/wled00/udp.cpp
+index 1bb4d68fc95..7d1d80139b0 100644
+--- a/wled00/udp.cpp
++++ b/wled00/udp.cpp
+@@ -478,7 +478,11 @@ void handleNotifications()
+     notify(notificationSentCallMode,true);
+   }
+ 
+-  if (e131NewData && millis() - strip.getLastShow() > 15)
++  // show new realtime data at most every 16 ms: without PUSH a frame may still be missing packets or universes.
++  // A DDP frame that ended with PUSH is complete, so it follows the "Target refresh rate" setting instead
++  // (unlimited = MIN_FRAME_DELAY), but never waits longer than 16 ms
++  const uint32_t realtimeFrameTime = e131NewDataPushed ? std::min<uint32_t>(strip.getFrameTime(), 16U) : 16U;
++  if (e131NewData && millis() - strip.getLastShow() >= realtimeFrameTime)
+   {
+     e131NewData = false;
+     if (useMainSegmentOnly) strip.trigger();
+diff --git a/wled00/wled.h b/wled00/wled.h
+index 2547f0a7892..c839efd118a 100644
+--- a/wled00/wled.h
++++ b/wled00/wled.h
+@@ -801,6 +801,7 @@ WLED_GLOBAL WiFiUDP ntpUdp;
+ WLED_GLOBAL ESPAsyncE131 e131 _INIT_N(((handleE131Packet)));
+ WLED_GLOBAL ESPAsyncE131 ddp  _INIT_N(((handleE131Packet)));
+ WLED_GLOBAL bool e131NewData _INIT(false);
++WLED_GLOBAL bool e131NewDataPushed _INIT(false); // the pending realtime data is a DDP frame that ended with PUSH
+ 
+ // led fx library object
+ WLED_GLOBAL WS2812FX   strip         _INIT(WS2812FX());

@@ -1,0 +1,33 @@
+wled/WLED#5896, open, head ac78e5a8b3957645993e64912cd3c0dd0f8ee463 (fetched 2026-12-06 with gh pr diff)
+diff --git a/wled00/e131.cpp b/wled00/e131.cpp
+index 4e1eed366e..acd66f008b 100644
+--- a/wled00/e131.cpp
++++ b/wled00/e131.cpp
+@@ -99,6 +99,14 @@ static void handleDDPPacket(e131_packet_t* p, size_t packetLen) {
+ 
+ //E1.31 and Art-Net protocol support
+ void handleE131Packet(e131_packet_t* p, IPAddress clientIP, byte protocol, size_t packetLen){
++  // a new stream after realtime mode ended must not be filtered against the previous stream's sequence numbers;
++  // clear them once on the first packet after realtime mode ended (preset mode never enters realtime mode)
++  static bool realtimeSeen = false;
++  if (realtimeMode != REALTIME_MODE_INACTIVE) realtimeSeen = true;
++  else if (realtimeSeen) {
++    memset(e131LastSequenceNumber, 0, sizeof(e131LastSequenceNumber));
++    realtimeSeen = false;
++  }
+ 
+   int uni = 0, dmxChannels = 0;
+   uint8_t* e131_data = nullptr;
+diff --git a/wled00/udp.cpp b/wled00/udp.cpp
+index 8eaee40592..de40f4b584 100644
+--- a/wled00/udp.cpp
++++ b/wled00/udp.cpp
+@@ -635,7 +635,7 @@ void handleNotifications()
+         }
+       } else if (udpIn[0] == 5 && packetSize > 8) { //dnrgbw
+         unsigned id = ((udpIn[3] << 0) & 0xFF) + ((udpIn[2] << 8) & 0xFF00);
+-        for (size_t i = 4; i < packetSize -2 && id < totalLen; i += 4, id++) {
++        for (size_t i = 4; i < packetSize -3 && id < totalLen; i += 4, id++) { // RGBW: i+3 must be inside the packet
+           setRealtimePixel(id, udpIn[i], udpIn[i+1], udpIn[i+2], udpIn[i+3]);
+         }
+       }
