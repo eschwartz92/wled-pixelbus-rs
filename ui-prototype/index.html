@@ -217,6 +217,9 @@ html.modal, html.modal body { overflow: hidden; }
 .palopt .palname { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .palopt .palname span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .paledit-open { min-height: 32px; padding: 4px 10px; font-size: .85rem; }
+.paledit-open.danger { color: var(--bad); }
+.palacts { display: flex; gap: 6px; }
+#pefrom { width: 100%; min-height: 44px; }
 .palnew { display: grid; place-items: center; min-height: 64px; border: 1px dashed var(--line); border-radius: 10px; background: none; font-size: .9rem; }
 .paledit { display: grid; gap: 12px; }
 #paldialog.editing { grid-template-rows: auto minmax(0, 1fr); } /* (no search row: the body still scrolls) */
@@ -484,6 +487,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     <!-- the palette maker, in the chooser's place: name, colors along a bar, save (and use) or delete -->
     <div class="paledit" id="paledit" hidden>
       <div><label class="sub" for="pename">Name</label><input type="text" id="pename" maxlength="32" placeholder="My palette" autocomplete="off"></div>
+      <div id="pefromrow"><label class="sub" for="pefrom">Start from</label><select id="pefrom"></select></div>
       <div><div class="sub" id="pebarnote">Drag a marker to move a color; tap the bar to add one there.</div></div>
       <div class="pebar" id="pebar" role="group" aria-label="The palette's colors along the strip"></div>
       <div class="pestops" id="pestops"></div>
@@ -954,7 +958,8 @@ function buildStatic() {
   $("peuse").addEventListener("click", () => peSave(true));
   $("pesave").addEventListener("click", () => peSave(false));
   $("pedel").addEventListener("click", peDelete);
-  $("pename").addEventListener("input", () => { if (PE) PE.name = $("pename").value; });
+  $("pename").addEventListener("input", () => { if (PE) { PE.name = $("pename").value; PE.typed = PE.name.trim() !== ""; } });
+  $("pefrom").addEventListener("change", () => { if (PE) peFrom(); });
   $("pebar").addEventListener("pointerdown", peBarDown);
   // AI: end
 }
@@ -1135,10 +1140,13 @@ function buildPalMine(q, z) {
   for (const c of CPAL) {
     if (q && !c.name.toLowerCase().includes(q)) continue;
     const b = document.createElement("div"); b.className = "palopt mine"; b.role = "option"; b.tabIndex = 0; b.dataset.pal = c.id;
-    b.innerHTML = `<span class="palsw"></span><span class="palname"><span></span><button class="tab paledit-open" type="button">Edit</button></span>`;
+    // AI: (Edit and Delete on the owner's own palettes only: the built-in ones cannot be changed or deleted)
+    b.innerHTML = `<span class="palsw"></span><span class="palname"><span></span></span><span class="palacts"><button class="tab paledit-open" type="button" data-a="edit">Edit</button><button class="tab paledit-open danger" type="button" data-a="delete">Delete</button></span>`;
     b.firstChild.style.background = cssStops(c.stops); b.querySelector(".palname span").textContent = c.name;
-    b.querySelector("button").setAttribute("aria-label", "Edit " + c.name);
-    b.querySelector("button").addEventListener("click", (e) => { e.stopPropagation(); peOpen(c); });
+    const ed = b.querySelector('[data-a="edit"]'), del = b.querySelector('[data-a="delete"]');
+    ed.setAttribute("aria-label", "Edit " + c.name); del.setAttribute("aria-label", "Delete " + c.name);
+    ed.addEventListener("click", (e) => { e.stopPropagation(); peOpen(c); });
+    del.addEventListener("click", (e) => { e.stopPropagation(); cpalDelete(c).catch(() => {}); });
     const pick = () => { $("pal").value = c.id; sendSeg({ pal: c.id }); closePal(); };
     b.addEventListener("click", pick); b.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target === b) { e.preventDefault(); pick(); } });
     grid.appendChild(b);
@@ -1152,14 +1160,42 @@ function buildPalMine(q, z) {
 /* the first file number free (a gap left by a deleted palette first), or -1 when the light holds no more */
 function cpalFree() { const used = new Set(CPAL.map((c) => c.i)), max = (INFO && INFO.cpalmax) || 10; for (let i = 0; i < max; i++) if (!used.has(i)) return i; return -1; }
 /* ---- the palette maker: in the chooser's place (the list comes back with Back, Save or Delete) */
+const PE_THREE = [[0, 255, 40, 0], [128, 255, 190, 0], [255, 0, 90, 255]];
+/* a palette's colors as the maker's stops: a gradient palette's own (more than 16: 16 of them, evenly, the ends kept);
+   null for the palettes made from the zone's colors or random ones */
+function peStopsOf(id) {
+  const c = CPAL.find((x) => x.id === id), st = c ? c.stops : PALX[id];
+  if (!Array.isArray(st) || st.length < 2 || !st.every(Array.isArray)) return null;
+  const n = st.length, pick = n <= 16 ? st : Array.from({ length: 16 }, (_, k) => st[Math.round(k * (n - 1) / 15)]);
+  const out = pick.map((x) => x.slice(0, 4)).sort((a, b) => a[0] - b[0]); out[0][0] = 0; out[out.length - 1][0] = 255;
+  return out;
+}
+/* "Start from": a copy of any palette, the owner's or a built-in one (to change and save under its own name) */
+function peFromList(cur) {
+  const sel = $("pefrom"); sel.textContent = "";
+  const add = (box, v, t) => { const o = document.createElement("option"); o.value = v; o.textContent = t; box.appendChild(o); };
+  add(sel, "", "Three colors");
+  const g1 = document.createElement("optgroup"); g1.label = "Your palettes"; CPAL.forEach((c) => add(g1, c.id, c.name)); if (g1.children.length) sel.appendChild(g1);
+  const g2 = document.createElement("optgroup"); g2.label = "Built-in palettes"; PAL.forEach((n, i) => { if (peStopsOf(i)) add(g2, i, n); }); sel.appendChild(g2);
+  sel.value = cur === null || !sel.querySelector(`option[value="${cur}"]`) ? "" : String(cur);
+}
+function peFrom() {
+  const v = $("pefrom").value, id = v === "" ? null : +v;
+  PE.stops = (id === null ? PE_THREE : peStopsOf(id) || PE_THREE).map((x) => x.slice()); PE.sel = 0;
+  // (a name not typed yet follows the copy: "Ocean copy")
+  if (!PE.typed) { PE.name = id === null ? "" : (palName(id) + " copy").slice(0, 32); $("pename").value = PE.name; }
+  peDraw();
+}
 function peOpen(c) {
-  // a new palette starts from the zone's palette when it is a plain gradient of a few colors (to change it), else from three
-  const cur = PALX[seg().pal ?? 0], start = Array.isArray(cur) && cur.length >= 2 && cur.length <= 8 && cur.every(Array.isArray) ? cur : [[0, 255, 40, 0], [128, 255, 190, 0], [255, 0, 90, 255]];
-  PE = c ? { i: c.i, name: c.name, stops: c.stops.map((x) => x.slice()), sel: 0 } : { i: null, name: "", stops: start.map((x) => x.slice()), sel: 0 };
+  // a new palette starts as a copy of the zone's palette when it is a gradient, else from three colors; "Start from" changes it
+  const zp = seg().pal ?? 0, from = !c && peStopsOf(zp) ? zp : null;
+  PE = c ? { i: c.i, name: c.name, stops: c.stops.map((x) => x.slice()), sel: 0, typed: true } : { i: null, name: "", stops: [], sel: 0, typed: false };
+  $("pefromrow").hidden = !!c;
+  if (!c) { peFromList(from); peFrom(); }
   const st = PE.stops.sort((a, b) => a[0] - b[0]); st[0][0] = 0; st[st.length - 1][0] = 255;
   $("paltitle").textContent = c ? "Edit palette" : "Make a palette"; $("palclose").textContent = "Back";
   $("paldialog").classList.add("editing"); $("palq").parentElement.hidden = true; $("palmine").hidden = true; $("palopts").hidden = true; $("paledit").hidden = false;
-  $("pename").value = PE.name; $("pedel").hidden = !c; $("penote").textContent = "";
+  $("pename").value = PE.name; $("pename").select(); $("pedel").hidden = !c; $("penote").textContent = "";
   peDraw(); $("pename").focus({ preventScroll: true });
 }
 function peClose() {
@@ -1266,11 +1302,19 @@ async function peSave(use) {
 async function peDelete() {
   if (!PE || PE.i === null) return;
   const c = CPAL.find((x) => x.i === PE.i); if (!c) return;
-  try {
-    await api("/json/state", { rmcpal: c.i }); // (WLED's: the file removed, the palettes read again)
-    CPAL = CPAL.filter((x) => x !== c); delete PALX[c.id]; cpalOptions(); peClose(); render();
-    toast("Deleted " + c.name, () => cpalPut(c, false).catch(() => {}));
-  } catch (e) { $("penote").textContent = "Not deleted: " + e.message + "."; }
+  try { await cpalDelete(c); peClose(); } catch (e) { $("penote").textContent = "Not deleted: " + e.message + "."; }
+}
+/* one of the owner's palettes deleted (from the list or the maker): its file removed (WLED's "rmcpal": the palettes are
+   read again); a zone showing it goes to Default. Undo writes the file again and puts it back on that zone. */
+async function cpalDelete(c) {
+  const using = (seg().pal ?? 0) === c.id, zid = seg().id ?? 0;
+  await api("/json/state", { rmcpal: c.i });
+  CPAL = CPAL.filter((x) => x !== c); delete PALX[c.id]; cpalOptions();
+  if (using) { $("pal").value = 0; sendSeg({ pal: 0 }); }
+  render(); if (!$("paldialog").hidden && !PE) buildPalList();
+  toast("Deleted " + c.name, async () => {
+    try { await cpalPut(c, false); if (using) send({ seg: [{ id: zid, pal: c.id }] }); if (!$("paldialog").hidden && !PE) buildPalList(); } catch (e) { /* the header says "Not applied" */ }
+  });
 }
 // AI: end
 function openPal() {

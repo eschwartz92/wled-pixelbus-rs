@@ -12,6 +12,14 @@
   takes it (ID 200 - N); "Save" goes back to the list; Edit and Delete (`rmcpal`, with Undo) from each palette. The
   upload shows on the header as Sending / Applied / Not applied like every other change. No firmware change was needed
   for the palettes. A new palette starts from the zone's palette when it has 8 colors or fewer, else from three.
+- **Delete and copy** (the owner's asks the same day): each of the owner's palettes has Edit and Delete in the list
+  (the built-in ones have neither and cannot be deleted); deleting the zone's palette puts the zone on Default, and
+  Undo writes the file again and puts it back on the zone. The maker has "Start from": "Three colors", any of the
+  owner's palettes or any built-in gradient palette (16 of its colors when it has more), named "<palette> copy" until
+  a name is typed; a new palette starts as a copy of the zone's. `tools/ui_cpal_test.js` checks both (all pass, on
+  the light over Wi-Fi at 10.0.0.12 with USB in); `ui_palette_test.js`, `ui_dialog_test.js` and `ui_flows_test.js`
+  pass. Image 1,519,536 bytes. OTA answered 500 on Wi-Fi even right after a restart (about 27 KB free; Ethernet leaves
+  more), so this image went in over USB into the running slot (app1, 0x190000). Look, files and settings as before.
 - **Preview at low brightness**: the strip in the header drew the light's colors scaled by the brightness and was nearly
   black at a few percent. It now draws the colors at full level, dimmed by the brightness only down to 55% at the
   lowest; the brightness shows as a bar under the strip (and the strip's glow), and follows the slider at once. Off is

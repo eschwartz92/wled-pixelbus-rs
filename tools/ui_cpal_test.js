@@ -56,7 +56,14 @@ const MODS0 = { blink: 0, breathe: 0, sparkle: 0, trail: 0, hue: 0, strobe: 0 };
     const nBuiltIn = await p.locator("#palopts .palopt").count();
     await p.click("#palnew"); await sleep(300);
     check("the maker opens in the chooser's place", (await p.isVisible("#paledit")) && !(await p.isVisible("#palopts")) && (await p.textContent("#paltitle")) === "Make a palette", await p.textContent("#paltitle"));
+    // copying a palette: "Start from" holds every gradient palette; the zone's (Default) is the start
+    check("a new palette starts as a copy of the zone's", (await p.inputValue("#pefrom")) === "0" && (await p.inputValue("#pename")) === "Default copy", (await p.inputValue("#pefrom")) + " / " + (await p.inputValue("#pename")));
+    await p.selectOption("#pefrom", { label: "Ocean" }); await sleep(150);
+    const oc = await p.evaluate(() => [PALX[9].length, document.querySelectorAll("#pestops .pestop").length, document.getElementById("pename").value, document.getElementById("pebar").style.background]);
+    check("Start from copies a built-in palette's colors and names the copy", oc[1] === Math.min(16, oc[0]) && oc[2] === "Ocean copy" && /rgb/.test(oc[3]), JSON.stringify(oc).slice(0, 160));
+    await p.selectOption("#pefrom", ""); await sleep(150);
     const n0 = await p.locator("#pestops .pestop").count();
+    check("Three colors starts from three", n0 === 3, n0);
     await p.click("#peadd"); await sleep(150);
     check("Add a color adds one", (await p.locator("#pestops .pestop").count()) === n0 + 1, n0 + " -> " + (await p.locator("#pestops .pestop").count()));
     const bg0 = await p.$eval("#pebar", (e) => e.style.background);
@@ -96,19 +103,30 @@ const MODS0 = { blink: 0, breathe: 0, sparkle: 0, trail: 0, hue: 0, strobe: 0 };
     check("the built-in list is unchanged", (await p.locator("#palopts .palopt").count()) === nBuiltIn, "");
     await p.locator("#paldialog").screenshot({ path: OUT + "/cpal_chooser.png" });
     // Edit: change the last color, Save (stays in use)
-    await mine.locator("button").click(); await sleep(300);
+    check("only your palettes have Edit and Delete", (await p.locator("#palopts .palopt button").count()) === 0 && (await mine.locator('button[data-a="delete"]').count()) === 1, "");
+    await mine.locator('button[data-a="edit"]').click(); await sleep(300);
     check("Edit opens it with its name", (await p.inputValue("#pename")) === "UI test palette" && (await p.textContent("#paltitle")) === "Edit palette", "");
     await p.$eval("#pestops .pestop:last-child input[type=color]", (e) => { e.value = "#0000ff"; e.dispatchEvent(new Event("input", { bubbles: true })); });
     await p.click("#pesave"); await sleep(1500);
     check("Save goes back to the list", (await p.isVisible("#palopts")) && !(await p.isVisible("#paledit")), "");
     const doc2 = await (await fetch(H + "/palette" + made + ".json")).json().catch(() => null);
     check("Save writes the change", doc2 && doc2.palette[doc2.palette.length - 1] === "0000FF", JSON.stringify(doc2));
-    // Delete
-    await p.locator("#palmine .palopt", { hasText: "UI test palette" }).locator("button").click(); await sleep(300);
-    await p.click("#pedel"); await sleep(1500);
-    const gone = (await fetch(H + "/palette" + made + ".json")).status;
-    check("Delete removes the file", gone === 404, "status " + gone);
+    // Delete from the list (the zone shows it: the zone goes to Default), Undo puts both back
+    await p.locator("#palmine .palopt", { hasText: "UI test palette" }).locator('button[data-a="delete"]').click(); await sleep(1500);
+    let gone = (await fetch(H + "/palette" + made + ".json")).status;
+    check("Delete in the list removes the file", gone === 404, "status " + gone);
     check("and the list no longer has it", (await p.locator("#palmine .palopt", { hasText: "UI test palette" }).count()) === 0, "");
+    check("the zone that showed it goes to Default", (await (await fetch(H + "/json/state")).json()).seg[0].pal === 0, "");
+    await p.click("#toast button"); await sleep(2000);
+    const back = await (await fetch(H + "/palette" + made + ".json")).json().catch(() => null), stU = await (await fetch(H + "/json/state")).json();
+    check("Undo writes it again and puts it back on the zone", back && back.name === "UI test palette" && stU.seg[0].pal === 200 - made, JSON.stringify(back) + " pal " + stU.seg[0].pal);
+    check("and it is listed again", (await p.locator("#palmine .palopt", { hasText: "UI test palette" }).count()) === 1, "");
+    // Delete from the maker
+    await p.locator("#palmine .palopt", { hasText: "UI test palette" }).locator('button[data-a="edit"]').click(); await sleep(300);
+    await p.click("#pedel"); await sleep(1500);
+    gone = (await fetch(H + "/palette" + made + ".json")).status;
+    check("Delete in the maker removes the file", gone === 404, "status " + gone);
+    check("and goes back to the list without it", (await p.isVisible("#palopts")) && (await p.locator("#palmine .palopt", { hasText: "UI test palette" }).count()) === 0, "");
     if (gone === 404) made = -1;
     check("no page errors", errs.length === 0, errs.join(" | "));
   } catch (e) {
