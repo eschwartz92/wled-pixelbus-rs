@@ -469,7 +469,7 @@ enum Doc {
   Palx(i32, Vec<pixelbus_fx::Palette16>, Vec<pixelbus_fx::Palette16>),
   FxData,
   /// the frame shown and its brightness (/json/live)
-  Live(Vec<u32>, u8),
+  Live(Vec<u32>, u8, bool),
   /// cfg.json (/json/cfg)
   Config,
   /// GPIO capabilities and configured ownership (/json/pins)
@@ -566,7 +566,7 @@ impl Doc {
       Doc::Palettes => write_palettes(w),
       Doc::Palx(page, custom, usermod) => write_palx(w, *page, pixelbus_fx::Palettes { custom, usermod }),
       Doc::FxData => write_fxdata(w),
-      Doc::Live(px, bri) => pixelbus_api::write_live(w, px, *bri, crate::leds().matrix),
+      Doc::Live(px, bri, full) => pixelbus_api::write_live(w, px, *bri, crate::leds().matrix, *full),
       Doc::Config => crate::config::write(w),
       Doc::Pins(pins) => write_pins(w, pins),
       Doc::SettingsJs(p) => settings_js(w, *p).unwrap_or(Ok(())),
@@ -1766,7 +1766,7 @@ async fn route(method: &[u8], target: &[u8], etag: Option<&[u8]>, body: &[u8], o
     Doc::Pins(pins())
   } else if contains(path, "live") {
     let (px, bri) = critical_section::with(|cs| crate::LIVE.borrow_ref(cs).clone());
-    Doc::Live(px, bri)
+    Doc::Live(px, bri, contains(query, "full")) // AI: (?full: this port's own, the colors at full level)
   } else if !contains(path, "pal") && path.len() > 6 {
     let _ = write!(w, r#"{{"error":{}}}"#, pixelbus_api::ERR_NOT_IMPL);
     return json_body("501 Not Implemented", w.n);
