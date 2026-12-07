@@ -1095,7 +1095,7 @@ pub fn settings_set(page: u8, f: &Form, c: &mut Config, l: &mut Light, clock: &m
       if f.has("TX") {
         c.wifi_tx_power = f.int("TX").clamp(8, 84) as u8;
       }
-      c.mdns = f.text32("CM");
+      c.mdns = f.text32("CM").trim_spaces(); // (wled/WLED#6017: trimString(cmDNS))
       // the access point: a new password of 8 or more (asterisks only: kept; empty: an open AP), channel 1..13; it
       // takes effect after a restart (WLED reconnects)
       let ap_before = c.ap;
@@ -1203,7 +1203,7 @@ pub fn settings_set(page: u8, f: &Form, c: &mut Config, l: &mut Light, clock: &m
       h.enabled = f.has("HP");
       // Alexa (alexaInit() after the page is saved)
       c.alexa.enabled = f.has("AL");
-      c.alexa.invocation = f.text32("AI");
+      c.alexa.invocation = f.text32("AI").trim_spaces();
       let t = f.int("AP");
       if (0..=9).contains(&t) {
         c.alexa.presets = t as u8;
