@@ -290,7 +290,13 @@ async fn send_state(s: &mut TcpSocket<'_>, stack: Stack<'static>, mac: [u8; 6], 
 /// all its clients (`sendDataWs()` with no client: one buffer, `ws.textAll()`), and so do the sessions here: one copy
 /// (2.2 KB at 300 LEDs), gone when the last of them has sent it. (Each session took a copy of the light, 7.7 KB, three
 /// at once at most, and rendered it into a window of its own: 12 sessions left 4.5 KB free, 2026-12-08)
-static SHARED: Mutex<RefCell<Option<(u32, Shared)>>> = Mutex::new(RefCell::new(None));
+static SHARED: Mutex<RefCell<Option<Broadcast>>> = Mutex::new(RefCell::new(None));
+
+enum Broadcast {
+  /// being rendered by one session, since then: the others wait for it rather than take copies of their own
+  Rendering(u32, Instant),
+  Ready(u32, Shared),
+}
 
 #[derive(Clone)]
 struct Shared(alloc::sync::Arc<Vec<u8>>);
@@ -301,7 +307,7 @@ impl Drop for Shared {
     if alloc::sync::Arc::strong_count(&self.0) == 2 {
       let last = critical_section::with(|cs| {
         let mut shared = SHARED.borrow_ref_mut(cs);
-        if shared.as_ref().is_some_and(|(_, m)| alloc::sync::Arc::ptr_eq(&m.0, &self.0)) {
+        if matches!(&*shared, Some(Broadcast::Ready(_, m)) if alloc::sync::Arc::ptr_eq(&m.0, &self.0)) {
           shared.take()
         } else {
           None
@@ -312,16 +318,51 @@ impl Drop for Shared {
   }
 }
 
-/// {"state","info"} at change count `gen`: the one being sent if it was rendered at that count, else rendered now from
-/// a copy of the light (None if none could be had in time, or no block for the message)
+/// {"state","info"} at change count `gen`: the one being sent if it was rendered at that count (or the one being
+/// rendered, once it is), else rendered now from a copy of the light. None if that takes longer than the copy's wait
+/// (`SNAPSHOT_WAIT`), or there is no block for the message.
 async fn shared_state(gen: u32, stack: Stack<'static>, mac: [u8; 6], leds: u16, lc: u8) -> Option<Shared> {
-  let found = critical_section::with(|cs| match &*SHARED.borrow_ref(cs) {
-    Some((g, m)) if *g == gen => Some(m.clone()),
-    _ => None,
-  });
-  if found.is_some() {
-    return found;
+  let t0 = Instant::now();
+  loop {
+    // (what was there is dropped outside the critical section: its Drop takes it)
+    let (found, render, old) = critical_section::with(|cs| {
+      let mut shared = SHARED.borrow_ref_mut(cs);
+      match &*shared {
+        Some(Broadcast::Ready(g, m)) if *g == gen => (Some(m.clone()), false, None),
+        Some(Broadcast::Rendering(g, since)) if *g == gen && since.elapsed() < Duration::from_secs(3) => (None, false, None),
+        _ => (None, true, shared.replace(Broadcast::Rendering(gen, Instant::now()))),
+      }
+    });
+    drop(old);
+    if found.is_some() {
+      return found;
+    }
+    if render {
+      break;
+    }
+    if t0.elapsed() > Duration::from_secs(2) {
+      return None;
+    }
+    embassy_time::Timer::after(Duration::from_millis(5)).await;
   }
+  let m = render_state(stack, mac, leds, lc).await;
+  let old = critical_section::with(|cs| {
+    let mut shared = SHARED.borrow_ref_mut(cs);
+    if matches!(&*shared, Some(Broadcast::Rendering(g, _)) if *g == gen) {
+      match &m {
+        Some(m) => shared.replace(Broadcast::Ready(gen, m.clone())),
+        None => shared.take(),
+      }
+    } else {
+      None
+    }
+  });
+  drop(old);
+  m
+}
+
+/// {"state","info"} rendered from a copy of the light
+async fn render_state(stack: Stack<'static>, mac: [u8; 6], leds: u16, lc: u8) -> Option<Shared> {
   let l = super::snapshot().await?;
   let doc = Doc::StateInfo(l, control::playlist_current(), info(stack, mac, leds, lc));
   let mut count = Window { b: &mut [], skip: 0, n: 0, total: 0 };
@@ -330,10 +371,6 @@ async fn shared_state(gen: u32, stack: Stack<'static>, mac: [u8; 6], leds: u16, 
   v.try_reserve_exact(count.total).ok()?;
   v.resize(count.total, 0);
   let _ = doc.write(&mut Window { b: &mut v, skip: 0, n: 0, total: 0 }, lc);
-  drop(doc);
-  let m = Shared(alloc::sync::Arc::new(v));
-  let old = critical_section::with(|cs| SHARED.borrow_ref_mut(cs).replace((gen, m.clone())));
-  drop(old);
-  Some(m)
+  Some(Shared(alloc::sync::Arc::new(v)))
 }
 // AI: end
