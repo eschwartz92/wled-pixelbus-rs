@@ -85,6 +85,9 @@ fn web_ui() {
   println!("cargo:rerun-if-changed={}", manifest.join("ui.html.gz").display());
   let h = ui.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, b| (h ^ *b as u64).wrapping_mul(0x0000_0100_0000_01b3));
   println!("cargo:rustc-env=WLED_WEB_BUILD_TIME={t}-{:08x}", h as u32);
+  // (the `ui-from-fs` option: the page the file system must hold, by this hash and size)
+  println!("cargo:rustc-env=UI_GZ_FNV={:08x}", h as u32);
+  println!("cargo:rustc-env=UI_GZ_LEN={}", ui.len());
 }
 
 // AI: end

@@ -87,19 +87,19 @@ pub const fn recovery_heap_headroom_ok(free: usize, leds: usize, bytes: usize) -
   free >= required
 }
 
-/// initial admission check for recovery UDP buffers.
+/// initial admission check for recovery UDP buffers (the socket's receive and send buffers: AI: since 2026-12-07 every
+/// socket reads into the node's one shared packet buffer)
 pub const fn recovery_udp_memory_fits(free: usize, leds: usize, receive_bytes: usize, send_bytes: usize) -> bool {
   let Some(buffers) = receive_bytes.checked_add(send_bytes) else { return false };
-  let Some(buffers) = buffers.checked_add(1500) else { return false };
   recovery_heap_headroom_ok(free, leds, buffers)
 }
 // AI: end
 
-/// Allocate all three buffers only while actual free heap remains above the working budget.
+/// Allocate all the buffers only while actual free heap remains above the working budget.
 /// The caller owns and drops partial allocations if this returns false.
-pub fn recovery_allocation_sizes(
+pub fn recovery_allocation_sizes<const N: usize>(
   leds: usize,
-  sizes: [usize; 3],
+  sizes: [usize; N],
   free: impl FnMut() -> usize,
   allocate: impl FnMut(usize, usize) -> Option<usize>,
 ) -> bool {

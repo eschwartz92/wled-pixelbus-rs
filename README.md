@@ -77,7 +77,8 @@ cargo test --release --workspace
 
 Features: `scenes` (the scene library, themes and the weather; the default image), `wled-tools` (WLED's palette editor, PixelForge
 and pixel art pages built in, +36 KB; otherwise `tools/wled_tools_upload.py` puts them on the file system), `classic-settings`
-(WLED's own settings pages, +64 KB), and one feature per usermod (`um-...`, see `crates/pixelbus-node/Cargo.toml`). Board tests
+(WLED's own settings pages, +64 KB), `ui-from-fs` (the page read from the file system as `/ui.htm.gz`, -50 KB; served only
+when it is this build's, otherwise a small page installs it; `tools/ui_install.py`), and one feature per usermod (`um-...`, see `crates/pixelbus-node/Cargo.toml`). Board tests
 (`tools/*_test.py`, `tools/ui_test.js`) take the light's address from `PIXELBUS_HOST`.
 
 ## License

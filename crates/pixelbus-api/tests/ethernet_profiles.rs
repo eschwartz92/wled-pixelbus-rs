@@ -163,19 +163,19 @@ fn notifier_broadcast_uses_selected_interface_address_and_mask() {
   assert_eq!(ethernet::notifier_broadcast(address, None, [255; 4], true), address);
 }
 
-// account for all DDP buffers, the update-listener margin and the LED working frame.
+// account for all DDP buffers (the packet buffer is shared: AI), the update-listener margin and the LED working frame.
 #[test]
 fn recovery_udp_budget_preserves_headroom_and_handles_extremes() {
-  let required = 30 * 1024 + 30 * 14 + 4096 + 256 + 1500;
+  let required = 30 * 1024 + 30 * 14 + 4096 + 256;
   assert!(!ethernet::recovery_udp_memory_fits(required - 1, 30, 4096, 256));
   assert!(ethernet::recovery_udp_memory_fits(required, 30, 4096, 256));
   assert!(!ethernet::recovery_udp_memory_fits(usize::MAX, usize::MAX, 4096, 256));
   assert!(ethernet::recovery_udp_memory_fits(usize::MAX, 0, 4096, 256));
-  let art_required = 30 * 1024 + 30 * 14 + 768 + 256 + 1500;
+  let art_required = 30 * 1024 + 30 * 14 + 768 + 256;
   assert!(!ethernet::recovery_udp_memory_fits(art_required - 1, 30, 768, 256));
   assert!(ethernet::recovery_udp_memory_fits(art_required, 30, 768, 256));
   assert!(!ethernet::recovery_udp_memory_fits(usize::MAX, 30, usize::MAX, 256));
-  let sync_required = 30 * 1024 + 30 * 14 + 1536 + 1536 + 1500;
+  let sync_required = 30 * 1024 + 30 * 14 + 1536 + 1536;
   assert!(!ethernet::recovery_udp_memory_fits(sync_required - 1, 30, 1536, 1536));
   assert!(ethernet::recovery_udp_memory_fits(sync_required, 30, 1536, 1536));
 }

@@ -326,6 +326,10 @@ pub async fn mic_task(i2s: esp_hal::peripherals::I2S0<'static>, dma: esp_hal::pe
   let rate = esp_hal::time::Rate::from_hz(SAMPLE_RATE as u32);
   // SAFETY: FFT_MEM is this task's alone, sized and aligned for an Fft, and zeroed memory is a new one
   let fft: &mut ar::Fft = unsafe { &mut *(core::ptr::addr_of_mut!(FFT_MEM) as *mut ar::Fft) };
+  // AI: the DMA buffer (4 KB and its descriptors) only once the usermod is enabled: a light with it off keeps the heap
+  while !crate::config(|c| c.audio.enabled) {
+    Timer::after(Duration::from_secs(1)).await;
+  }
   let Some(buf) = dma_buffer() else {
     println!("audio: no memory for the microphone");
     park().await
