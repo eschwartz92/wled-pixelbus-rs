@@ -105,6 +105,7 @@ fn usermod_palettes() {
     wifi_sleep: false,
     uptime_s: 0,
     free_heap: 0,
+    mem: None,
     boot_preset: 0,
     presets_modified: 0,
     fs_used: 0,

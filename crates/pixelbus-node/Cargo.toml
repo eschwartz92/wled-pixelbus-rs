@@ -50,6 +50,8 @@ paint-selfcheck = []
 # matches this build's, otherwise a small page that installs it (tools/ui_install.py does the same). Off by default:
 # a firmware update then needs the page uploaded too, and a factory reset removes it
 ui-from-fs = []
+# WLED_MEM_INFO: info "mem" with the heap's total, free, lowest free and largest block, and the static DRAM in use
+mem-info = ["esp-alloc/alloc-hooks"]
 # AI: end
 # leak hunts: live heap allocations by size and where the watched ones were made, at /test/heap (heap_trace.rs)
 heap-trace = ["esp-alloc/alloc-hooks"]
