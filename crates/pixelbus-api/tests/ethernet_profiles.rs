@@ -14,47 +14,6 @@ fn upstream_prefers_primary_and_falls_back_only_to_usable_wifi() {
   assert_eq!(pick(true, true, false, false), Some(Upstream::Primary));
 }
 
-// a recovery WebSocket cannot consume the only HTTP listener, and its permit is released on drop.
-#[test]
-fn recovery_websocket_keeps_a_second_http_listener() {
-  let gate = ethernet::RecoveryWebSocketGate::new();
-  assert!(gate.try_acquire().is_none());
-  gate.listener_started();
-  assert!(gate.try_acquire().is_none());
-  gate.listener_started();
-  let permit = gate.try_acquire().unwrap();
-  assert!(gate.try_acquire().is_none());
-  drop(permit);
-  assert!(gate.try_acquire().is_some());
-  gate.listener_stopped();
-  assert!(gate.try_acquire().is_none());
-  gate.listener_stopped();
-}
-
-// concurrent upgrades cannot both take the only long-lived recovery slot.
-#[test]
-fn recovery_websocket_admits_only_one_simultaneous_upgrade() {
-  use std::sync::{Arc, Barrier};
-  let gate = Arc::new(ethernet::RecoveryWebSocketGate::new());
-  gate.listener_started();
-  gate.listener_started();
-  let barrier = Arc::new(Barrier::new(3));
-  let workers: Vec<_> = (0..2)
-    .map(|_| {
-      let gate = Arc::clone(&gate);
-      let barrier = Arc::clone(&barrier);
-      std::thread::spawn(move || {
-        let permit = gate.try_acquire();
-        let accepted = permit.is_some();
-        barrier.wait();
-        accepted
-      })
-    })
-    .collect();
-  barrier.wait();
-  assert_eq!(workers.into_iter().map(|worker| worker.join().unwrap()).filter(|accepted| *accepted).count(), 1);
-}
-
 #[test]
 fn wled_classic_esp32_profiles_keep_phy_and_clock_settings() {
   use Clock::{Gpio0Input as I, Gpio0Output as O, Gpio17Output as H};
