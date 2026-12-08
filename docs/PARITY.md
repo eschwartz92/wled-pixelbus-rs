@@ -344,7 +344,7 @@ network, flash, tasks). Results: RESULTS.md.
   tested on hardware and do not run the LED node ([details](ETHERNET_PROBE.md)).
 - **Partial:** an opt-in Gledopto Ethernet primary for the full node builds, but has not been board-tested; its default
   release image exceeds the app partition and its size-optimized build fits. Ethernet type and WLED's pin list are
-  saved and shown; only type 13 is implemented in the opt-in build. Wi-Fi recovery HTTP and a bounded WebSocket, DDP, E1.31, Art-Net, UDP
+  saved and shown; only type 13 is implemented in the opt-in build. Wi-Fi recovery HTTP (the same six listeners, their extras and WebSocket sessions as on Ethernet), DDP, E1.31, Art-Net, UDP
   sync and Hyperion listeners start during a primary outage when resources permit; NTP, mDNS, MQTT, Hue sync, Alexa, audio sync and the node list also select the usable interface.
   DDP/Art-Net network outputs and their hostname resolution also select the usable interface when recovery buffers fit.
   The optional Artemis and Project CARS UDP listeners follow the selected interface when enabled.
