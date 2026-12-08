@@ -94,7 +94,7 @@ pub struct AnalogInput {
 
 /// Calls the no-std `handleAnalog()` port only when its 250 ms WLED read cycle is due, then applies its semantic
 /// operation through the shared button call-mode path. One-shot conversion takes microseconds, not an RMT channel.
-#[embassy_executor::task]
+// AI: (its storage on the heap, taken only when it is configured: main.rs `spawn_boxed`)
 pub async fn task(mut adc: AdcDriver, mut inputs: Vec<AnalogInput>, strip: Strip) -> ! {
     let mut runtime = [AnalogRuntime::default(); MAX_BUTTONS];
     loop {

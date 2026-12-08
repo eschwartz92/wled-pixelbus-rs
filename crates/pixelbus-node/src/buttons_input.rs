@@ -31,7 +31,7 @@ pub async fn handle_event(event: ButtonEvent, index: usize, brightness_up: &mut 
 
 /// WLED polls buttons from its main loop. Ten milliseconds is comfortably below its 50 ms debounce interval while
 /// leaving the network and render loops independent; touch and analog have separate hardware paths and are not here.
-#[embassy_executor::task]
+// AI: (its storage on the heap, taken only when it is configured: main.rs `spawn_boxed`)
 pub async fn task(mut inputs: Vec<GpioButton>, strip: Strip) -> ! {
     let mut runtime = [ButtonRuntime::default(); MAX_BUTTONS];
     let mut brightness_up = false;

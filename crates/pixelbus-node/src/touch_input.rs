@@ -82,7 +82,7 @@ pub struct TouchInput {
 /// WLED's `isButtonPressed()` treats both touch types as pressed when `touchRead(pin) <= touchThreshold`; the shared
 /// runtime then supplies either momentary gestures or switch edges. The `Touch` owner must stay alive for continuous
 /// measurements, so it deliberately belongs to this task.
-#[embassy_executor::task]
+// AI: (its storage on the heap, taken only when it is configured: main.rs `spawn_boxed`)
 pub async fn task(_touch: TouchDriver, mut inputs: Vec<TouchInput>, threshold: u8, strip: Strip) -> ! {
     let mut runtime = [ButtonRuntime::default(); pixelbus_api::buttons::MAX_BUTTONS];
     let mut brightness_up = false;

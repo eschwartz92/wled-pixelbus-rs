@@ -103,7 +103,7 @@ impl Receiver {
 /// only accepts data from an entry in `nw.linked_remote`; an empty allowlist therefore receives no
 /// button actions. The same task sends pending sync fragments and reassembles broadcast notifier packets while the
 /// station has no address, as WLED's ESP-NOW fallback does.
-#[embassy_executor::task]
+// AI: (its storage on the heap, taken only when it is configured: main.rs `spawn_boxed`)
 pub(crate) async fn task(mut radio: EspNow, strip: Strip) -> ! {
   let mut receiver = Receiver::default();
   let mut sync = EspNowReassembler::default();
