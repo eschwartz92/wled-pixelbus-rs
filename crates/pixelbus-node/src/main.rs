@@ -1456,6 +1456,78 @@ fn recovery_udp_memory(leds: usize, receive_bytes: usize, send_bytes: usize) -> 
 /// 2026-12-08). ESP-IDF gives the same range to its heap. esp-hal keeps IRAM in SRAM0, so none of it is code.
 const RECLAIMED_HEAP: usize = 98_767;
 
+/// The ROM's RAM that ESP-IDF gives its heap once both cores run (esp-hal's memory.x keeps all of it, "to play it
+/// safe"): its two boot stacks, 0x3FFE1320 and 0x3FFE5230 (11,264 bytes each), the gaps after the ROM data before
+/// them, and 0x3FFAE6E0-0x3FFB0000. Kept: the ROM's data, 0x3FFAE000 (0x6E0 bytes), 0x3FFE0000 (0x440) and 0x3FFE3F20
+/// (0x430), which ROM functions still use (the flash, ets_printf). 36,576 bytes more heap (2026-12-08).
+const ROM_RAM: usize = 0x3FFE_0440;
+const ROM_APP_DATA_END: usize = 0x3FFE_4350;
+const ROM_APP_STACK_END: usize = 0x3FFE_7E30;
+const ROM_LOW_RAM: (usize, usize) = (0x3FFA_E6E0, 0x3FFB_0000);
+/// the heap outside dram_seg (for info.mem's static size)
+static ROM_RAM_HEAP: core::sync::atomic::AtomicUsize = core::sync::atomic::AtomicUsize::new(0);
+
+/// The heap's regions outside dram_seg (esp-alloc takes three: this one, dram_seg's and the low ROM RAM): the reclaimed
+/// RAM and below it the ROM's, from 0x3FFE0440, as one region. Three blocks are taken from its front at once, before
+/// anything else is allocated (a new region is one free block, and each allocation takes the start of it): to the
+/// ROM's data for the second core; that data, which is never freed; and the second core's ROM stack, returned for
+/// [`release_app_rom_stack`] once that core runs on its own. The first block (the first core's ROM stack, which
+/// this core left at reset, and the gap before it) is freed at once. If the blocks are not where they should be,
+/// none is freed, so the ROM's data stays covered.
+fn rom_ram_heap() -> Option<(*mut u8, core::alloc::Layout)> {
+  use core::alloc::Layout;
+  #[esp_hal::ram(reclaimed)]
+  static mut RECLAIMED: core::mem::MaybeUninit<[u8; RECLAIMED_HEAP]> = core::mem::MaybeUninit::uninit();
+  let reclaimed = core::ptr::addr_of_mut!(RECLAIMED) as usize;
+  let caps = esp_alloc::MemoryCapability::Internal.into();
+  let (start, size) = if reclaimed == ROM_APP_STACK_END { (ROM_RAM, reclaimed + RECLAIMED_HEAP - ROM_RAM) } else { (reclaimed, RECLAIMED_HEAP) };
+  // SAFETY: RAM nothing else uses (the linker places nothing below 0x3FFE7E30, the main stack ends at 0x3FFE0000);
+  // the ROM's parts still in use are held by the blocks below before anything else can be allocated
+  unsafe { esp_alloc::HEAP.add_region(esp_alloc::HeapRegion::new(start as *mut u8, size, caps)) };
+  // SAFETY: not used by the ROM once esp-hal runs (ESP-IDF heaps it too)
+  unsafe { esp_alloc::HEAP.add_region(esp_alloc::HeapRegion::new(ROM_LOW_RAM.0 as *mut u8, ROM_LOW_RAM.1 - ROM_LOW_RAM.0, caps)) };
+  ROM_RAM_HEAP.store(size + ROM_LOW_RAM.1 - ROM_LOW_RAM.0, Ordering::Relaxed);
+  if start != ROM_RAM {
+    return None;
+  }
+  // (esp-alloc's default allocator, LLFF, keeps no header in a block and takes the first hole from its start)
+  let ends = [ROM_APP_DATA_END - 0x430, ROM_APP_DATA_END, ROM_APP_STACK_END];
+  let mut from = start;
+  let mut placed = true;
+  let mut blocks = [(core::ptr::null_mut(), Layout::new::<u8>()); 3];
+  for (b, end) in blocks.iter_mut().zip(ends) {
+    let layout = Layout::from_size_align(end - from, 4).unwrap();
+    // SAFETY: a plain allocation (freed below with the same layout, or never)
+    *b = (unsafe { alloc::alloc::alloc(layout) }, layout);
+    placed &= b.0 as usize == from;
+    from = end;
+  }
+  if !placed {
+    println!("heap: the ROM's RAM is held as allocated (blocks at {:p}, {:p}, {:p})", blocks[0].0, blocks[1].0, blocks[2].0);
+    return None;
+  }
+  // SAFETY: allocated just above with this layout
+  unsafe { alloc::alloc::dealloc(blocks[0].0, blocks[0].1) };
+  Some(blocks[2])
+}
+
+/// The second core's ROM stack to the heap, once that core runs on the stack it was given (ledcore.rs)
+fn release_app_rom_stack(block: Option<(*mut u8, core::alloc::Layout)>) {
+  let Some((p, layout)) = block else { return };
+  // (counted, not timed: this runs before the time driver may; a core starts in microseconds)
+  let mut spins = 0u32;
+  while !ledcore::RUNNING.load(Ordering::Acquire) {
+    spins += 1;
+    if spins > 50_000_000 {
+      println!("heap: the second core did not start; its ROM stack stays reserved");
+      return;
+    }
+    core::hint::spin_loop();
+  }
+  // SAFETY: allocated by `rom_ram_heap` with this layout; the second core no longer uses that RAM
+  unsafe { alloc::alloc::dealloc(p, layout) };
+}
+
 /// info "mem" (`mem-info` builds, WLED_MEM_INFO): the heap's size, free bytes, lowest free since boot, the largest block
 /// an allocation gets now (found by trying), and the static DRAM in use: .data, .bss and the main stack without the heap
 /// arrays in .bss
@@ -1489,7 +1561,7 @@ pub(crate) fn mem_info() -> pixelbus_api::MemInfo {
     free: free as u32,
     min: MEM_MIN_FREE.load(Ordering::Relaxed).min(free as u32),
     max: lo as u32,
-    static_dram: dram.saturating_sub(st.size - RECLAIMED_HEAP) as u32,
+    static_dram: dram.saturating_sub(st.size - ROM_RAM_HEAP.load(Ordering::Relaxed)) as u32,
   }
 }
 /// `mem-info`: the size of the trial allocation under way (0: none), and the address it got
@@ -1532,7 +1604,8 @@ async fn main(spawner: Spawner) -> ! {
   if TEST_HOOKS {
     paint_main_stack(); // AI: (/test/stack: the main stack's high-water mark)
   }
-  esp_alloc::heap_allocator!(#[esp_hal::ram(reclaimed)] size: RECLAIMED_HEAP);
+  // AI: (the reclaimed RAM and the ROM's RAM that is free now; the second core's ROM stack once that core runs)
+  let app_rom_stack = rom_ram_heap();
   // The LED buffers and optional input drivers live on the heap. Keep a >8 KB main-stack margin after linking the
   // ESP32 touch peripheral, rather than letting an enabled touch button make the image fail its linker safety check.
   // (Phase 6: the HTTP listeners' request and answer buffers moved here from static memory, 26 KB; 28 KB of it given
@@ -1721,6 +1794,7 @@ async fn main(spawner: Spawner) -> ! {
   let nrmt = rmt_parts.outs.len();
   // from here on the second core sends the frames; the first (black) goes out now
   ledcore::start(p.CPU_CTRL, rmt_parts.outs, rmt_parts.codes, rx, rmt_parts.lens, rmt_parts.frames);
+  release_app_rom_stack(app_rom_stack); // AI: (the second core is off the ROM's stack)
   let _ = ledcore::submit(show_bus(&mut bus, &gl, &pixelbus_core::color::Gamma::identity(), None, false, abl_max, None));
   println!(
     "leds: {} LEDs on {} output(s) ({nrmt} on RMT), {}, RMT frame {} bytes; heap free {}",
