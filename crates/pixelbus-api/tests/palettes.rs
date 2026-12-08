@@ -97,6 +97,7 @@ fn usermod_palettes() {
     ip: [0; 4],
     mac: [0; 6],
     bssid: [0; 6],
+    ssid: pixelbus_api::cfg::Text32::new(""),
     rssi: 0,
     channel: 1,
     wifi_connected: false,

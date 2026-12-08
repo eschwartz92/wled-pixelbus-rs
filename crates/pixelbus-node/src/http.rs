@@ -247,6 +247,7 @@ fn info_at(ip: [u8; 4], mac: [u8; 6], leds: u16, lc: u8) -> Info<'static> {
     ip,
     mac,
     bssid: st.bssid,
+    ssid: critical_section::with(|cs| crate::CONNECTED_SSID.borrow(cs).get()),
     rssi: st.rssi,
     channel: st.channel,
     // Ethernet can be online while the background Wi-Fi station is disconnected.
