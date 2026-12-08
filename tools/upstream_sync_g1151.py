@@ -42,5 +42,28 @@ edit("bus_wrapper.h", [
     ("  memcpy(ch.gapBits, busTypeGapBits(busType), sizeof(ch.gapBits));\n", "  memcpy(ch.gapBits, busTypeGapBits(busType), sizeof(ch.gapBits));\n  ch.gapOnes = busType == TYPE_G1151;\n"),
     ("  memcpy(props.gapBits, layout.gapBits, sizeof(props.gapBits));\n", "  memcpy(props.gapBits, layout.gapBits, sizeof(props.gapBits));\n  props.gapOnes = layout.gapOnes;\n"),
 ])
+# own/main 05646801's packStream() writes the gap bits with the channels (whole bytes): the ones are passed to it,
+# from packPixel() and setWire16Run(), so the bit-packed G1151 keeps its 0b11 fields (the Rust packer takes the same flag)
+edit("src/WLEDpixelBus/WLEDpixelBus.h", [
+    ("""  template <typename Get>
+  [[gnu::always_inline]] static constexpr void packStream(uint8_t* dst, size_t bit, uint8_t nch, uint8_t chBits, const uint8_t* gaps, Get get) {""",
+     """  template <typename Get>
+  [[gnu::always_inline]] static constexpr void packStream(uint8_t* dst, size_t bit, uint8_t nch, uint8_t chBits, const uint8_t* gaps, Get get, bool ones = false) {"""),
+    ("      acc <<= gaps[c]; n += gaps[c];\n", "      acc <<= gaps[c]; if (ones) acc |= (1u << gaps[c]) - 1; n += gaps[c];\n"),
+    ("""  static constexpr void packChannels(uint8_t* dst, size_t bit, const uint8_t* src, uint8_t chBytes, uint8_t nch, const uint8_t* gaps) {
+    if (chBytes == 2) packStream(dst, bit, nch, 16, gaps, [src](uint8_t c) { return (uint32_t)src[2 * c] << 8 | src[2 * c + 1]; });
+    else              packStream(dst, bit, nch, 8,  gaps, [src](uint8_t c) { return (uint32_t)src[c]; });""",
+     """  static constexpr void packChannels(uint8_t* dst, size_t bit, const uint8_t* src, uint8_t chBytes, uint8_t nch, const uint8_t* gaps, bool ones = false) {
+    if (chBytes == 2) packStream(dst, bit, nch, 16, gaps, [src](uint8_t c) { return (uint32_t)src[2 * c] << 8 | src[2 * c + 1]; }, ones);
+    else              packStream(dst, bit, nch, 8,  gaps, [src](uint8_t c) { return (uint32_t)src[c]; }, ones);"""),
+    ("    packChannels(_pixelData, pos * packedPixelBits(), scratch, chBytes, _encoder.getPixelBytes() / chBytes, _gapBits);\n",
+     "    packChannels(_pixelData, pos * packedPixelBits(), scratch, chBytes, _encoder.getPixelBytes() / chBytes, _gapBits, _gapOnes);\n"),
+    ("""      memcpy(gaps, _gapBits, sizeof(gaps));
+      const size_t bits = packedPixelBits();""", """      memcpy(gaps, _gapBits, sizeof(gaps));
+      const bool ones = _gapOnes;
+      const size_t bits = packedPixelBits();"""),
+    ("        packStream(data, (size_t)pos(i) * bits, nch, 16, gaps, [&w](uint8_t c) __attribute__((always_inline)) { return (uint32_t)w[c]; });\n",
+     "        packStream(data, (size_t)pos(i) * bits, nch, 16, gaps, [&w](uint8_t c) __attribute__((always_inline)) { return (uint32_t)w[c]; }, ones);\n"),
+])
 print("g1151 hand change done")
 # AI: end

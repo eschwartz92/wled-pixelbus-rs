@@ -23,7 +23,7 @@ fn ddp_pixels_encode_like_cpp_g1151_bus() {
   for (index, &color) in pixels.pixels().iter().enumerate() {
     buses[0].set_pixel_color_gamma(&globals, &gamma, index as u32, color);
   }
-  let current = apply_abl(&mut buses, use_abl, 0);
+  let current = apply_abl(&mut buses, use_abl, 0, None);
   let frame = buses[0].prepare_show(use_abl);
 
   let scenario = difftest::RefScenario {

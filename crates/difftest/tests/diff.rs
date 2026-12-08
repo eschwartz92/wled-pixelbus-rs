@@ -50,12 +50,10 @@ fn bit_helpers() {
   for _ in 0..20_000 {
     let n_bits = 1 + rng.below(64) as u16;
     let dst_bit = rng.below(200) as usize;
-    let src: Vec<u8> = (0..(n_bits as usize).div_ceil(8) + 1).map(|_| rng.u8()).collect();
+    // AI: (writeBits() left the C++ in own/main 05646801, so write_bits() is checked through pack_channels below; its
+    // source bytes are still drawn so the random sequence of the rest stays as it was)
+    let _src: Vec<u8> = (0..(n_bits as usize).div_ceil(8) + 1).map(|_| rng.u8()).collect();
     let init: Vec<u8> = (0..40).map(|_| rng.u8()).collect();
-    let (mut a, mut b) = (init.clone(), init.clone());
-    cpp::write_bits(&mut a, dst_bit, &src, n_bits);
-    rs::bits::write_bits(&mut b, dst_bit, &src[..(n_bits as usize).div_ceil(8)], n_bits as usize); // no spare byte needed
-    assert_eq!(a, b, "write_bits dst_bit {dst_bit} n {n_bits}");
     let (mut a, mut b) = (vec![0u8; 9], vec![0u8; 9]);
     cpp::read_bits(&mut a, &init, dst_bit, n_bits);
     rs::bits::read_bits(&mut b, &init, dst_bit, n_bits as usize);
@@ -346,7 +344,7 @@ fn run_rust(s: &cpp::RefScenario, colors: &[u32]) -> Option<(Vec<u8>, Vec<u32>, 
       bus.set_pixel_color(&gl, &gamma, i as u32, c);
     }
   }
-  let ma_used = rs::bus::apply_abl(&mut buses, use_abl, s.g_ma_max);
+  let ma_used = rs::bus::apply_abl(&mut buses, use_abl, s.g_ma_max, None);
   let [bus] = &mut buses;
   let spi = led_types::is_2pin(s.bus_type);
   let mut readback: Vec<u32> = if spi { (0..s.count as u32).map(|i| bus.get_pixel_color(&gamma, i)).collect() } else { Vec::new() };

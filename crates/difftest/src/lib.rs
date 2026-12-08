@@ -47,7 +47,6 @@ pub struct RefResult {
 }
 
 extern "C" {
-  fn ref_write_bits(dst: *mut u8, dst_bit: usize, src: *const u8, n_bits: u16);
   fn ref_read_bits(dst: *mut u8, src: *const u8, src_bit: usize, n_bits: u16);
   fn ref_pack_channels(dst: *mut u8, bit: usize, src: *const u8, ch_bytes: u8, nch: u8, gaps: *const u8);
   fn ref_color_fade(c: u32, amount: u8, video: bool) -> u32;
@@ -176,11 +175,6 @@ fn locked<T>(f: impl FnOnce() -> T) -> T {
   f()
 }
 
-/// `PixelBus::writeBits`; `src` needs one spare byte at the end (the C++ reads it).
-pub fn write_bits(dst: &mut [u8], dst_bit: usize, src: &[u8], n_bits: u16) {
-  assert!(src.len() > (n_bits as usize).div_ceil(8) && dst.len() * 8 >= dst_bit + n_bits as usize);
-  unsafe { ref_write_bits(dst.as_mut_ptr(), dst_bit, src.as_ptr(), n_bits) }
-}
 pub fn read_bits(dst: &mut [u8], src: &[u8], src_bit: usize, n_bits: u16) {
   assert!(dst.len() * 8 >= n_bits as usize && src.len() * 8 >= src_bit + n_bits as usize);
   unsafe { ref_read_bits(dst.as_mut_ptr(), src.as_ptr(), src_bit, n_bits) }

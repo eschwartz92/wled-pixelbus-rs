@@ -58,7 +58,7 @@ extern "C" fn rs_bus_frame(colors: *const u32, n: u16, gamma_path: bool) {
       s.buses[0].set_pixel_color(&s.gl, &s.gamma, i as u32, c);
     }
   }
-  bus::apply_abl(&mut s.buses, s.gl.use_abl, s.g_max);
+  bus::apply_abl(&mut s.buses, s.gl.use_abl, s.g_max, None);
   common::sink(s.buses[0].prepare_show(s.gl.use_abl).len());
 }
 

@@ -123,6 +123,7 @@ fn usermod_palettes() {
     usermods: None,
     custom_palettes: 1,
     usermod_palettes: &names,
+    paint_check: None,
   };
   let mut s = String::new();
   write_info(&mut s, &i).unwrap();

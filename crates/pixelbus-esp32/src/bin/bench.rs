@@ -109,7 +109,7 @@ fn main() -> ! {
           }
         }
       }
-      bus::apply_abl(&mut buses, use_abl, G_MA_MAX);
+      bus::apply_abl(&mut buses, use_abl, G_MA_MAX, None);
       let _ = buses[0].prepare_show(use_abl);
       let t1 = cycles();
       unsafe { cpp_bus_frame(px.as_ptr(), n as u16, case.gamma_path) };

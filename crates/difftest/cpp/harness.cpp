@@ -13,7 +13,6 @@ namespace {
 struct Pack : WLEDpixelBus::PixelBus { // reaches the protected static bit helpers
   using WLEDpixelBus::PixelBus::packChannels;
   using WLEDpixelBus::PixelBus::unpackChannels;
-  using WLEDpixelBus::PixelBus::writeBits;
   using WLEDpixelBus::PixelBus::readBits;
 };
 }
@@ -55,7 +54,7 @@ bool ref_rust_bridge_g1151() {
 }
 // AI: end
 
-void ref_write_bits(uint8_t* dst, size_t dstBit, const uint8_t* src, uint16_t nBits) { Pack::writeBits(dst, dstBit, src, nBits); }
+// AI: (PixelBus::writeBits() is gone since own/main 05646801: packStream() writes whole channels, checked through ref_pack_channels)
 void ref_read_bits(uint8_t* dst, const uint8_t* src, size_t srcBit, uint16_t nBits) { Pack::readBits(dst, src, srcBit, nBits); }
 void ref_pack_channels(uint8_t* dst, size_t bit, const uint8_t* src, uint8_t chBytes, uint8_t nch, const uint8_t* gaps) { Pack::packChannels(dst, bit, src, chBytes, nch, gaps); }
 void ref_unpack_channels(uint8_t* dst, const uint8_t* src, size_t bit, uint8_t chBytes, uint8_t nch, const uint8_t* gaps) { Pack::unpackChannels(dst, src, bit, chBytes, nch, gaps); }

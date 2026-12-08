@@ -17,7 +17,7 @@ fn global_limit_uses_full_large_bus_current() {
   }
   buses[0].estimate_current();
   assert_eq!(buses[0].used_current(), u16::MAX); // UI reporting saturates, rather than wrapping 67,200 mA.
-  assert_eq!(apply_abl(&mut buses, enabled, 10_000), 9_880);
+  assert_eq!(apply_abl(&mut buses, enabled, 10_000, None), 9_880);
   assert_eq!(buses[0].total_bus_bri(), 38);
 }
 
@@ -33,7 +33,7 @@ fn per_bus_limit_uses_full_large_bus_current() {
   for pixel in 0..1200 {
     buses[0].set_pixel_color(&globals, &Gamma::identity(), pixel, 0x00ff_ffff);
   }
-  assert_eq!(apply_abl(&mut buses, enabled, 0), 10_000);
+  assert_eq!(apply_abl(&mut buses, enabled, 0, None), 10_000);
   assert_eq!(buses[0].total_bus_bri(), 38);
 }
 
@@ -52,7 +52,7 @@ fn aggregate_report_saturates_for_multiple_buses() {
       bus.set_pixel_color(&globals, &Gamma::identity(), pixel, 0x00ff_ffff);
     }
   }
-  assert_eq!(apply_abl(&mut buses, enabled, 0), u16::MAX);
+  assert_eq!(apply_abl(&mut buses, enabled, 0, None), u16::MAX);
   assert!(buses.iter().all(|bus| bus.total_bus_bri() == 255));
 }
 // AI: end

@@ -11,6 +11,7 @@ uint16_t BusManager::_gMilliAmpsUsed = 0;
 uint16_t BusManager::_gMilliAmpsMax = ABL_MILLIAMPS_DEFAULT;
 bool BusManager::_useABL = false;
 ColorOrderMap& BusManager::getColorOrderMap() { return _colorOrderMap; }
+uint8_t NeoGammaWLEDMethod::gammaGen = 0; // own/main 05646801: the tables' generation
 uint8_t NeoGammaWLEDMethod::gammaT[256];
 uint8_t NeoGammaWLEDMethod::gammaT_inv[256];
 uint16_t NeoGammaWLEDMethod::gammaT16[256];

@@ -53,6 +53,7 @@ namespace BusManager {
   extern bool     _useABL;
   void initializeABL();
   void applyABL();
+  void paintGamma(const uint32_t* frame, unsigned total); // AI: (own/main 05646801's one-loop paint)
   uint32_t getMaxFrameTimeUs();
   ColorOrderMap& getColorOrderMap();
 }

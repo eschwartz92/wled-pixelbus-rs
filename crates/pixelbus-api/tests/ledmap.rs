@@ -115,6 +115,7 @@ fn state_and_info() {
     usermods: None,
     custom_palettes: 0,
     usermod_palettes: &[],
+    paint_check: None,
   };
   let mut s = String::new();
   write_info(&mut s, &i).unwrap();

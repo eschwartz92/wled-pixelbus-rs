@@ -102,7 +102,7 @@ async fn ddp_lights(stack: Stack<'static>, bus: pixelbus_core::bus::BusDigital<'
         for (i, &color) in pixels.pixels().iter().enumerate() {
           buses[0].set_pixel_color_gamma(&globals, &gamma, i as u32, color);
         }
-        bus_math::apply_abl(&mut buses, use_abl, 0);
+        bus_math::apply_abl(&mut buses, use_abl, 0, None);
         let frame = buses[0].prepare_show(use_abl);
         relay.set_high();
         let sent = match ledcore::submit(frame) { Some(seq) => wait_for_diagnostic_frame(seq).await, None => false };
@@ -119,7 +119,7 @@ async fn ddp_lights(stack: Stack<'static>, bus: pixelbus_core::bus::BusDigital<'
     if activity.expired(Instant::now().as_millis()) {
       pixels.clear();
       for i in 0..30 { buses[0].set_pixel_color_gamma(&globals, &gamma, i, 0); }
-      bus_math::apply_abl(&mut buses, use_abl, 0);
+      bus_math::apply_abl(&mut buses, use_abl, 0, None);
       if let Some(seq) = ledcore::submit(buses[0].prepare_show(use_abl)) { let _ = wait_for_diagnostic_frame(seq).await; }
       relay.set_low();
       println!("ethernet probe: DDP timeout, output off");

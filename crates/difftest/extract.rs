@@ -261,7 +261,13 @@ fn fx_tu(wled: &Path, harness: &str) -> String {
   }
   // the gamma tables (gamma32inv)
   tu += &gamma_curve(&colors_cpp);
-  tu += &region(&colors_cpp, "uint8_t NeoGammaWLEDMethod::gammaT[256];", "uint8_t NeoGammaWLEDMethod::Correct(");
+  // AI: (own/main 05646801 defines the tables' generation counter, gammaGen, just before them)
+  let tables = if colors_cpp.contains("uint8_t NeoGammaWLEDMethod::gammaGen") {
+    "uint8_t NeoGammaWLEDMethod::gammaGen"
+  } else {
+    "uint8_t NeoGammaWLEDMethod::gammaT[256];"
+  };
+  tu += &region(&colors_cpp, tables, "uint8_t NeoGammaWLEDMethod::Correct(");
   tu += &block(&colors_cpp, "uint32_t NeoGammaWLEDMethod::inverseGamma32(uint32_t color)");
   // the effect ids and transition styles of FX.h
   for line in read(&wled.join("FX.h")).lines().filter(|l| l.starts_with("#define FX_MODE_") || l.starts_with("#define TRANSITION_") || l.starts_with("#define WLED_FPS") || l.starts_with("#define FRAMETIME_FIXED")
