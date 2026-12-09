@@ -2441,7 +2441,7 @@ async fn main(spawner: Spawner) -> ! {
   let mut random_palette = pixelbus_fx::random_palette::RandomPalette::new(initial, target_palette);
   // DMX builds keep these tables in BSS, without a Box or copies in the main task's future.
   #[cfg(any(feature = "dmx-output", feature = "dmx-input"))]
-  static RANDOM_PALETTE: StaticCell<pixelbus_fx::random_palette::RandomPalette> = StaticCell::new();
+  static RANDOM_PALETTE: static_cell::StaticCell<pixelbus_fx::random_palette::RandomPalette> = static_cell::StaticCell::new();
   #[cfg(any(feature = "dmx-output", feature = "dmx-input"))]
   let random_palette = RANDOM_PALETTE.init(pixelbus_fx::random_palette::RandomPalette::new(initial, target_palette));
   // the frame the segments are blended into (WLED: _pixels); each segment keeps its own pixels in the engine
@@ -2455,7 +2455,7 @@ async fn main(spawner: Spawner) -> ! {
   #[cfg(not(any(feature = "dmx-output", feature = "dmx-input")))]
   let gamma = &mut gamma_table;
   #[cfg(any(feature = "dmx-output", feature = "dmx-input"))]
-  static GAMMA: StaticCell<pixelbus_core::color::Gamma> = StaticCell::new();
+  static GAMMA: static_cell::StaticCell<pixelbus_core::color::Gamma> = static_cell::StaticCell::new();
   #[cfg(any(feature = "dmx-output", feature = "dmx-input"))]
   let gamma = GAMMA.init(pixelbus_core::color::Gamma::identity());
   let mut gamma_use = GammaUse::default();
