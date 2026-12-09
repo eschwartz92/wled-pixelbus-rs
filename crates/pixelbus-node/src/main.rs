@@ -34,6 +34,7 @@ mod ledmap;
 mod mqtt;
 mod palettes;
 mod custom_fx;
+mod efuse_check; // AI
 mod bootloop;
 mod buttons_input;
 mod touch_input;
@@ -1794,6 +1795,8 @@ pub extern "Rust" fn _esp_alloc_dealloc(_heap: &esp_alloc::EspHeap, ptr: usize, 
 #[esp_rtos::main]
 async fn main(spawner: Spawner) -> ! {
   let p = esp_hal::init(esp_hal::Config::default().with_cpu_clock(CpuClock::max()));
+  // AI: (the MAC against its checksum before anything reads it: a bad copy of the eFuses at reset moved the light to a new address)
+  efuse_check::check();
   if TEST_HOOKS {
     paint_main_stack(); // AI: (/test/stack: the main stack's high-water mark)
   }
