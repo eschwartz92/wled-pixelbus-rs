@@ -1,0 +1,1 @@
+{"v":1,"name":"Slow breathing","tags":["calm"],"sliders":{},"layers":[{"fx":"Solid","params":{"speed":"@speed"}}],"mods":{"breathe":150}}

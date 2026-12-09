@@ -1,0 +1,1 @@
+{"v":1,"name":"Noise with glitter","tags":["sparkle"],"sliders":{"speed":{"label":"Speed","default":128},"intensity":{"label":"Glitter","default":120}},"layers":[{"fx":"Noise 1","params":{"speed":"@speed"}},{"fx":"Glitter","params":{"intensity":"@intensity"},"blend":"add","opacity":255}],"mods":{}}

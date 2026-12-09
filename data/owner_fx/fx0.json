@@ -1,0 +1,1 @@
+{"v":1,"name":"My effect","sliders":{"speed":{"label":"Speed","default":73},"intensity":{"label":"Intensity","default":128}},"layers":[{"fx":"Rainbow","params":{"speed":"@speed","intensity":"@intensity"}}],"mods":{}}
