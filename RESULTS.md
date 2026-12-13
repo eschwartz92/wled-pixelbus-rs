@@ -5487,12 +5487,24 @@ offline) passes; axe finds nothing in either theme. Default image 1,471,808 byte
 - **Change:** `Show::slider_fade` (on in the node, off for the WLED comparisons). A slider or check change on the same
   effect starts the transition an effect change starts: the old settings keep drawing in a copy, and the copy fades
   into the new settings. Dragging a slider keeps the one copy until the transition ends. A transition of 0 turns it off
-  with the rest. The effect modifiers still change at once: the copy draws without them.
+  with the rest. The effect modifiers fade too (below).
 - **Tests:** `crates/pixelbus-fx/tests/slider_fade.rs` (5 tests: halfway the frame is neither the old settings' nor the
   new ones', after the transition only the new settings draw; each slider and check; a drag; off and transition 0; an
   effect change with new sliders). tr_diff and seg_diff (Docker) pass unchanged, and so do the pixelbus-fx tests.
 - **On the light:** the Wi-Fi image (`--features scenes`) installed over HTTP, and its transition set to 1 s
   (cfg `light.tr.dur` 10, was 7). The look is as it was (Noise 4, speed 17, palette 41, bri 120).
-- **Found on the way:** the light draws 9-12 frames a second, at a target of 120, for any effect (Solid too) and with
-  AudioReactive off. A 1 s fade there is about 12 steps. Not looked into yet; serial output from the board is dead.
+- **Found on the way:** info's "fps" said 9-12 for any effect (Solid too) and with AudioReactive off. See below: the
+  number was stale, not the frames.
+- **The modifiers (2026-12-13, later):** they fade as well. The copy that fades out now keeps its own modifier state
+  (`shown`, `trail`) and draws its modifiers, so a fading copy keeps its sparkle, trail, blink or hue shift; before, the
+  copy of an effect change faded out without them. A sixth test in slider_fade.rs (each modifier on: halfway is not the
+  end state; an effect change's copy draws its hue shift). tr_diff and seg_diff pass unchanged (no modifiers in WLED).
+- **info "fps" during a UDP sync (17cd3bd):** the light was in live mode, taking WLED UDP realtime (DRGB/DNRGB, the
+  sync port) from a computer. A temporary counter build (not committed) read over HTTP showed 60-62 packets a second
+  arriving and as many frames shown, each in about 0.9 ms. The per-second count sat at the end of the main loop, which
+  only E1.31, Art-Net and DDP reached: the UDP realtime, WebSocket and Adalight paths end in `continue`, and while live
+  the effects (which keep their own count) do not run, so "fps" kept the effects' last second from before the sync.
+  The count now runs at the top of the loop for every input. On the light: 47-60 during the sync; with the sync
+  overridden (`lor` 1 for 6 s) the effects at 97-99 frames a second against the target of 120 (two 68-LED G1151
+  outputs, 7.95 ms on the wire each).
 <!-- AI: end -->
