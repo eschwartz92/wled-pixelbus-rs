@@ -31,8 +31,8 @@ Same board, same 30 LEDs, both firmwares measured the same way; the full tables,
 | Four clients at once (100 requests) | **100 answered, 1.5 s** | 88 answered, 3.1 s | |
 | WebSocket clients (12 tried) | 12 | 12 | |
 | Reset to first HTTP answer | **9.7 s** (LEDs lit at 0.4 s) | 14.7 s | |
-| Free heap at idle | 55.7 KB | 98.6 KB | C++ ahead (see Memory) |
-| Lowest free heap, 12 WebSockets plus load | 12-18 KB (8 KB just after a boot) | 85.5 KB | C++ ahead |
+| Free heap at idle (Ethernet, 300 LEDs, 2026-12-08) | **117.7 KB** | 105.6-107.2 KB | Rust ahead (see Memory) |
+| Lowest free heap, 12 WebSockets plus load (same) | **93.3 KB** | 91.8 KB | about even |
 | Firmware image | 1.45 MB | 1.36 MB | Rust has more in it (new UI, themes, custom effects, weather) |
 | Same output as the C++ | yes: effects, transitions, realtime and LED encoding compared frame by frame (`crates/difftest`) | | |
 <!-- COMPARISON:END -->

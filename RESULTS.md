@@ -171,8 +171,8 @@ when the WLED build changes.
 | Four clients at once (100 requests) | **100 answered, 1.5 s** | 88 answered, 3.1 s | |
 | WebSocket clients (12 tried) | 12 | 12 | |
 | Reset to first HTTP answer | **9.7 s** (LEDs lit at 0.4 s) | 14.7 s | |
-| Free heap at idle | 55.7 KB | 98.6 KB | C++ ahead (see Memory) |
-| Lowest free heap, 12 WebSockets plus load | 12-18 KB (8 KB just after a boot) | 85.5 KB | C++ ahead |
+| Free heap at idle (Ethernet, 300 LEDs, 2026-12-08) | **117.7 KB** | 105.6-107.2 KB | Rust ahead (see Memory) |
+| Lowest free heap, 12 WebSockets plus load (same) | **93.3 KB** | 91.8 KB | about even |
 | Firmware image | 1.45 MB | 1.36 MB | Rust has more in it (new UI, themes, custom effects, weather) |
 | Same output as the C++ | yes: effects, transitions, realtime and LED encoding compared frame by frame (`crates/difftest`) | | |
 <!-- SUMMARY:END -->
@@ -250,6 +250,15 @@ from the same heap.
 | Rust, 2026-11-16 | 48.6 KB | 15.3 KB (1 run) |
 | Rust, second core, 10 Wi-Fi static RX buffers | 49.2-50.1 KB | 5.3 / 5.3 / 11.3 KB |
 | Rust, second core, **6** static RX buffers (default) | 55.7-56.5 KB | 14.3 / 17.7 / 12.0 KB |
+| Rust, 2026-12-08: ROM RAM to the heap, memory on demand (Ethernet, owner's cfg at 300 LEDs, mem-info build) | **117.7 KB** | **93.3 KB** |
+| C++ WLED main with WLED_MEM_INFO, same board, setup and load, measured in turn with the Rust | 105.6-107.2 KB | 91.8 KB |
+
+- 2026-12-08 (see "More heap, memory for optional features only while they run" below): the ROM's boot stacks and free
+  ROM RAM went to the heap (+36.6 KB), the whole reclaimed boot RAM too (+32.4 KB), and the optional features (Wi-Fi
+  recovery sockets, inputs, WebSocket read buffers) hold memory only while in use. The Rust now has more free at idle
+  than the C++ and about the same low point under load, with 12 of 12 WebSockets. The rows above it are history.
+- The light on 2026-12-14 (Wi-Fi image with scenes, 136 LEDs, 15 hours up, in a UDP sync from a PC): 84.5 KB free.
+  The Wi-Fi driver takes more of the heap than Ethernet does; that image has no mem-info, so no lowest-free reading.
 
 - 2026-11-17: the second core's stack moved from static memory (4 KB) to the heap (8 KB; its high-water mark over every effect is 4,748
   bytes with the effects at "s", 6,452 at "z"); the 4 KB of static memory went to the heap. Wi-Fi keeps 6 static RX buffers instead of
