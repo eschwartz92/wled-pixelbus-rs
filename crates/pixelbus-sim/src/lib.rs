@@ -631,7 +631,15 @@ impl Sim {
         let st = self.lock();
         match self.read_file(&st, p) {
           Some(d) => {
-            Response { status: 200, ctype: if p.ends_with(".json") { "application/json" } else { "application/octet-stream" }, body: d, gzip: false }
+            // AI: (by the name's ending, as the firmware serves the file system: a page kept there opens as one)
+            let ctype = match p.rsplit('.').next() {
+              Some("json") => "application/json",
+              Some("htm" | "html") => "text/html",
+              Some("css") => "text/css",
+              Some("js") => "application/javascript",
+              _ => "application/octet-stream",
+            };
+            Response { status: 200, ctype, body: d, gzip: false }
           }
           None => Response::not_found(),
         }

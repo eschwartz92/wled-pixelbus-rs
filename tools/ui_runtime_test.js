@@ -136,7 +136,13 @@ async function main() {
   r.box.fetch = () => { count++; return new Promise((f) => { resolve = f; }); };
   const reads = [r.run("scheduleCfg()"), r.run("scheduleCfg()"), r.run("scheduleCfg()")];
   assert.equal(count, 1); resolve({ ok: true, json: async () => ({ timers: {} }) }); await Promise.all(reads);
+  // (read again within 15 s: from memory, a copy of its own; later, or after a change, from the light)
+  const kept = await r.run("scheduleCfg()"); assert.equal(count, 1); kept.timers.x = 1; assert.equal((await r.run("scheduleCfg()")).timers.x, undefined);
+  r.advance(15001);
   const again = r.run("scheduleCfg()"); assert.equal(count, 2); resolve({ ok: false, status: 503 }); await assert.rejects(again);
+  const f0 = r.box.fetch; r.box.fetch = () => new Promise(() => {});
+  r.run("CFGKEEP.text = '{}'; CFGKEEP.at = Date.now();"); r.run("api('/json/cfg', {id: {name: 'x'}})"); assert.equal(r.run("CFGKEEP.text"), "");
+  r.box.fetch = f0;
   const weather = [r.run("loadWeather(false)"), r.run("loadWeather(false)")];
   assert.equal(count, 3); resolve({ ok: true, json: async () => ({ cloud: 10 }) }); await Promise.all(weather);
   await r.run("loadWeather(false)"); assert.equal(count, 3);
