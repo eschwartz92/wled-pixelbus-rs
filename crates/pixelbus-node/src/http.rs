@@ -231,6 +231,7 @@ fn info_at(ip: [u8; 4], mac: [u8; 6], leds: u16, lc: u8) -> Info<'static> {
     wifi_tx_power: crate::config(|c| c.wifi_tx_power),
     wifi_sleep: crate::WIFI_SLEEP_ACTIVE.load(Ordering::Relaxed),
     uptime_s: Instant::now().as_secs() as u32,
+    fx_ms: (Instant::now().as_millis() as u32).wrapping_add(crate::light(|l| l.timebase)), // AI: (the effects' `now`)
     free_heap: esp_alloc::HEAP.free() as u32,
     #[cfg(feature = "mem-info")]
     mem: Some(crate::mem_info()), // AI: (WLED_MEM_INFO)

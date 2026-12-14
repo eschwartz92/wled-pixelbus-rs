@@ -491,6 +491,7 @@ impl Sim {
       wifi_tx_power: 0,
       wifi_sleep: false,
       uptime_s: now / 1000,
+      fx_ms: now.wrapping_add(st.light.timebase), // AI: (the effects' clock, as the firmware's)
       free_heap: 0,
       mem: None,
       boot_preset: st.boot_preset,

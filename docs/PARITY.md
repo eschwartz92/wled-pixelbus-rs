@@ -108,7 +108,8 @@ network, flash, tasks). Results: RESULTS.md.
   `/update` and `/edit` serve it, opened at its Firmware and Files cards (`/update?arm` opens the update listener
   before an upload, `?end` closes it; the PIN and OTA locks answer as JSON there, `{"lock":"pin"|"ota"}`); the PIN is
   a dialog on the page; `/liveview` and `/liveview2D` are gone (the page's header draws the LEDs, a matrix as one, over
-  the WebSocket, change-only since then: `"lvd":true`); the message and 404 pages are the node's own
+  the WebSocket, change-only since then: `"lvd":true`; a look the page's own effect engine can run, it draws
+  itself on the light's effect clock, /json/info `"fxms"`, the node's, and asks for no frames); the message and 404 pages are the node's own
   (`pages/msg.html`, `404.html`). `/style.css`, `/common.js` and `/iro.js` only with `wled-tools`.
 - **Done (Phase 2):** the file system (LittleFS, WLED's own files kept): `/edit` (editor, list, edit, download,
   delete; wsec.json hidden), `/upload` of any file (`*cfg.json` restarts, palettes and LED maps reloaded), files

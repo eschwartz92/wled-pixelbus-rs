@@ -97,6 +97,7 @@ fn state_and_info() {
     wifi_tx_power: 0,
     wifi_sleep: false,
     uptime_s: 0,
+    fx_ms: 0,
     free_heap: 0,
     mem: None,
     boot_preset: 0,
