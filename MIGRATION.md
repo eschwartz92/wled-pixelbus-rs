@@ -45,8 +45,7 @@ wled-pixelbus-rs/                 cargo workspace
     src/layout.rs                 legacy color order -> channel map, resolve_channel_layout, make_bus_properties
     src/bus.rs                    BusDigital color math: auto white, CCT, set_pixel_color(_gamma), ABL, frame time
     src/output.rs                 `Output` trait: begin / show(&[u8]) / can_show - what the C++ drivers implement
-    src/ffi.rs                    (feature "ffi") extern "C" bridge for the C++ firmware
-  crates/pixelbus-esp32/          esp-hal RMT output + bench/demo firmware (xtensa-esp32-none-elf, not in the host build)
+  crates/pixelbus-esp32/          esp-hal RMT output + test and size firmware (xtensa-esp32-none-elf, not in the host build)
   cpp-ref/                        the C++ code under test, built on the host with MSVC, for differential tests
 ```
 
@@ -121,7 +120,7 @@ Rust column: **core** = `pixelbus-core` (`no_std`, host-testable); **hal** = `pi
 - **ESP32-C3/C6 (RISC-V)** would need only stock rustup targets (`riscv32imc-unknown-none-elf`), no fork. Not used here
   (the controller is a classic ESP32).
 - **ESP8266**: no maintained Rust platform support (no HAL, runtime or Wi-Fi stack from esp-rs). The compiler part
-  exists: the `esp` toolchain lists `xtensa-esp8266-none-elf`, and `pixelbus-ffi` builds for it (2026-10-22: the
+  exists: the `esp` toolchain lists `xtensa-esp8266-none-elf`, and `pixelbus-ffi` (the C bridge, removed 2026-12-14) built for it (2026-10-22: the
   objects use the lx106 call0 convention and WLED's ESP8266 toolchain reads them; not linked into a firmware or run).
   So the pure core could be linked into WLED's ESP8266 build; the ESP8266 output drivers stay C++.
 - **Disk**: about 17 GB free on C:. Host Rust (minimal profile) is ~0.5 GB, the Xtensa toolchain ~2-3 GB.

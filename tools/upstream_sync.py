@@ -4,7 +4,9 @@ upstream pull requests merged into wled/WLED since then applied on top, as the C
 (`$env:WLED_SRC = "<repo>/../WLED-upstream-sync/wled00"`, see tools/docker_cargo.ps1 -Upstream). The tree itself is never changed.
 
 Each PR's diff comes from `gh pr diff` and is applied in merge order; one that does not apply cleanly is listed and skipped
-(the ones that touch the LED driver conflict with the Pixel Bus branch the tree is on).
+(the ones that touch the LED driver conflict with the Pixel Bus branch the tree is on). The PRs whose diffs do not apply to
+the Pixel Bus branch were ported by hand once; their results are stored in tools/upstream_hand/ (see its README) and
+applied in their place. $UPSTREAM_SYNC_OUT builds the tree somewhere else (to compare it with the one in use).
 
 usage: python tools/upstream_sync.py [PR numbers in merge order]   (default: the list below)
 """
@@ -12,7 +14,8 @@ import os, shutil, subprocess, sys, tempfile
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 TREE = os.path.join(ROOT, "WLED-pixelbus")
-OUT = os.path.join(ROOT, "WLED-upstream-sync")
+OUT = os.environ.get("UPSTREAM_SYNC_OUT") or os.path.join(ROOT, "WLED-upstream-sync")
+HAND = os.path.join(ROOT, "wled-pixelbus-rs", "tools", "upstream_hand")
 GIT = ["git", "-c", "user.name=sync", "-c", "user.email=sync@example.invalid"]
 # merged into wled/WLED after the tree's last upstream merge (2026-09-30), oldest first; docs/ROADMAP.md "Upstream sync"
 PRS = [5886, 5909, 5897, 5899, 5893, 5906, 5907, 5908, 5587, 3943, 5910, 5914, 5917, 5925, 4994, 5729, 5222, 5610, 5667, 5758, 5898, 5890, 6004, 6021, 6017, 5922]
@@ -27,27 +30,26 @@ subprocess.run(["git", "init", "-q"], cwd=OUT, check=True)
 subprocess.run(["git", "add", "-A"], cwd=OUT, check=True)
 subprocess.run(GIT + ["commit", "-qm", "the tree at own/main"], cwd=OUT, check=True)
 for n in prs:
-    diff = subprocess.run(["gh", "pr", "diff", str(n), "--repo", "wled/WLED"], capture_output=True, check=True).stdout  # bytes: the tree has CRLF line ends
-    with tempfile.NamedTemporaryFile("wb", suffix=".diff", delete=False) as f:
-        f.write(diff)
-    # (#5729's context differs on the Pixel Bus branch: its three left-over hunks are done by tools/upstream_sync_5729_hand.py)
-    # (#5898's user_fx.cpp part does not apply to the tree's newer user_fx.cpp: tools/upstream_sync_5898_hand.py does it)
-    ok = subprocess.run(["git", "apply", "--ignore-whitespace"] + (["--reject"] if n == 5729 else []) + (["--include=wled00/*"] if n == 5898 else []) + [f.name], cwd=OUT, capture_output=True, text=True)
-    if n == 5898:
-        subprocess.run([sys.executable, os.path.join(ROOT, "wled-pixelbus-rs", "tools", "upstream_sync_5898_hand.py")], check=True)
-    os.unlink(f.name)
-    if n == 5729:
-        for rej in ("wled00/FX.h.rej", "wled00/FX_fcn.cpp.rej"):
-            if os.path.exists(os.path.join(OUT, rej)):
-                os.unlink(os.path.join(OUT, rej))
-        subprocess.run([sys.executable, os.path.join(ROOT, "wled-pixelbus-rs", "tools", "upstream_sync_5729_hand.py")], cwd=OUT, check=True)
+    hand = os.path.join(HAND, f"pr{n}.diff")
+    if os.path.exists(hand):
+        # (the PR as it was ported by hand to the Pixel Bus branch: #5729's context differs there, #5898's user_fx.cpp part
+        # meets the tree's newer user_fx.cpp)
+        ok = subprocess.run(["git", "apply", hand], cwd=OUT, capture_output=True, text=True)
+    else:
+        diff = subprocess.run(["gh", "pr", "diff", str(n), "--repo", "wled/WLED"], capture_output=True, check=True).stdout  # bytes: the tree has CRLF line ends
+        with tempfile.NamedTemporaryFile("wb", suffix=".diff", delete=False) as f:
+            f.write(diff)
+        ok = subprocess.run(["git", "apply", "--ignore-whitespace", f.name], cwd=OUT, capture_output=True, text=True)
+        os.unlink(f.name)
     if subprocess.run(["git", "status", "--porcelain"], cwd=OUT, capture_output=True, text=True).stdout.strip() == "":  # (git apply warns about whitespace on stderr: judge by the result)
         print(f"#{n}: does not apply ({ok.stderr.strip().splitlines()[0] if ok.stderr.strip() else '?'})")
         continue
-    subprocess.run(GIT + ["commit", "-qam", f"#{n}"], cwd=OUT, check=True)
+    subprocess.run(GIT + ["add", "-A"], cwd=OUT, check=True)
+    subprocess.run(GIT + ["commit", "-qm", f"#{n}"], cwd=OUT, check=True)
     print(f"#{n}: applied")
-# the changes that do not apply to the Pixel Bus branch, ported by hand
-subprocess.run([sys.executable, os.path.join(ROOT, "wled-pixelbus-rs", "tools", "upstream_sync_late.py")], check=True)
+# the changes that do not apply to the Pixel Bus branch, ported by hand (#5862 BusPwm::show(), #5969 reset bytes, the final
+# #5704 driver's Q8.8 brightness, G1151 gap bits, #5895, #5973, #5975): tools/upstream_hand/hand_ports.diff
+subprocess.run(["git", "apply", os.path.join(HAND, "hand_ports.diff")], cwd=OUT, check=True)
 subprocess.run(GIT + ["commit", "-qam", "hand ports: #5862 BusPwm::show(), #5969 reset bytes, Q8.8, G1151, #5895, #5973, #5975"], cwd=OUT, check=True)
 # AI: below section was generated by an AI
 # open pull requests taken before they merge, as saved in tools/upstream_open (pinned to the head commit in each file's

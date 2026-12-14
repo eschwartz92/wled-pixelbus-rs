@@ -4,11 +4,6 @@
 
 use difftest as cpp;
 
-#[test]
-fn cpp_calls_rust_pixel_bridge() {
-  assert!(cpp::rust_bridge_smoke());
-  assert!(cpp::rust_bridge_g1151());
-}
 use pixelbus_core as rs;
 use rs::bus::{BusConfig, BusDigital, BusDriverType, BusGlobals, ColorOrderMap};
 use rs::color::{CctPixel, Gamma, KelvinBalance};

@@ -8,8 +8,6 @@ license.workspace = true
 publish.workspace = true
 
 [features]
-# extern "C" bridge for the C++ firmware
-ffi = []
 # powf/logf/roundf from the platform C library (newlib in the ESP32 firmware) instead of the libm crate
 platform-math = []
 # the functions every frame runs in the ESP32's instruction RAM (link section .rwtext), not run from the flash cache

@@ -8,7 +8,7 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
-pixelbus-core = { path = "../pixelbus-core", features = ["ffi"] }
+pixelbus-core = { path = "../pixelbus-core" }
 pixelbus-rt = { path = "../pixelbus-rt" }
 pixelbus-fx = { path = "../pixelbus-fx", features = ["um-ps-comet", "um-user-fx", "um-tetris-ai"] }
 pixelbus-api = { path = "../pixelbus-api", features = ["um-pir-sensor-switch", "um-buzzer", "um-pwm-fan", "um-pwm-outputs"] }

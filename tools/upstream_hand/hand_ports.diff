@@ -1,0 +1,1675 @@
+diff --git a/wled00/FX_fcn.cpp b/wled00/FX_fcn.cpp
+index 50482ca..4e5edbb 100644
+--- a/wled00/FX_fcn.cpp
++++ b/wled00/FX_fcn.cpp
+@@ -1924,12 +1924,11 @@ void WS2812FX::show() {
+     return; // no pixels allocated, nothing to show
+   }
+   #endif
++  BusManager::updateGammaUse(); // update gamma use in case something changed
+   unsigned long showNow = millis();
+   size_t diff = showNow - _lastShow;
+   const uint32_t tCompose = micros();
+   uint32_t tWait = tCompose, tPaint = tCompose; // set before painting
+-  // use color gamma correction if enabled, not in realtime mode with gamma disabled or currently overriding RT mode
+-  bool useGammaCorrection = gammaCorrectCol && !(realtimeMode && arlsDisableGammaCorrection && !realtimeOverride);
+ 
+   size_t totalLen = getLengthTotal();
+   // CCT per-pixel tracking: only needed when multiple active segments have *different* CCT values.
+@@ -2001,9 +2000,8 @@ void WS2812FX::show() {
+     }
+ 
+     const uint32_t c = _pixels[i]; // need a copy, do not modify _pixels directly (no byte access allowed on ESP32)
+-    // gamma correction if enabled, applied by each bus (16-bit LED types at 16-bit precision); note: applying gamma after brightness has too much color loss
+-    if (c > 0 && useGammaCorrection) BusManager::setPixelColorGamma(getMappedPixelIndex(i), c);
+-    else                             BusManager::setPixelColor(getMappedPixelIndex(i), c);
++    // each bus applies color gamma (unity tables while it is off; 16-bit LED types at 16-bit precision)
++    BusManager::setPixelColorGamma(getMappedPixelIndex(i), c);
+   }
+   Bus::setCCT(oldCCT);  // restore old CCT for ABL adjustments
+ 
+diff --git a/wled00/FXparticleSystem.cpp b/wled00/FXparticleSystem.cpp
+index 9f8051e..b1b469b 100644
+--- a/wled00/FXparticleSystem.cpp
++++ b/wled00/FXparticleSystem.cpp
+@@ -606,7 +606,7 @@ void ParticleSystem2D::render() {
+         hsv2rgb_spectrum(baseHSV, baseRGB); // convert back to RGB
+       }
+     }
+-    if (gammaCorrectCol) brightness = gamma8(brightness); // apply gamma correction, used for gamma-inverted brightness distribution
++    brightness = gamma8(brightness); // apply gamma correction, used for gamma-inverted brightness distribution
+     renderParticle(i, brightness, baseRGB, particlesettings.wrapX, particlesettings.wrapY);
+   }
+ 
+@@ -676,10 +676,8 @@ void WLED_O2_ATTR ParticleSystem2D::renderParticle(const uint32_t particleindex,
+   // - scale brigthness with gamma correction (done in render())
+   // - apply inverse gamma correction to brightness values
+   // - gamma is applied again in show() -> the resulting brightness distribution is linear but gamma corrected in total
+-  if (gammaCorrectCol) {
+-    for (uint32_t i = 0; i < 4; i++) {
+-      pxlbrightness[i] = gamma8inv(pxlbrightness[i]); // use look-up-table for invers gamma
+-    }
++  for (uint32_t i = 0; i < 4; i++) {
++    pxlbrightness[i] = gamma8inv(pxlbrightness[i]); // use look-up-table for invers gamma
+   }
+ 
+   // standard rendering (2x2 pixels)
+@@ -801,9 +799,7 @@ void WLED_O2_ATTR ParticleSystem2D::renderLargeParticle(const uint32_t size, con
+       if (pixel_brightness == 0) continue; // skip black pixels
+ 
+       // apply inverse gamma correction if needed, if this is skipped, particles flicker due to changing total brightness
+-      if (gammaCorrectCol) {
+-        pixel_brightness = gamma8inv(pixel_brightness); // invert brigthess so brightness distribution is linear after gamma correction
+-      }
++      pixel_brightness = gamma8inv(pixel_brightness); // invert brigthess so brightness distribution is linear after gamma correction
+       // Render pixel
+       uint32_t idx = render_x + (maxYpixel - render_y) * matrixX; // flip y coordinate (0,0 is bottom left in PS but top left in framebuffer)
+       framebuffer[idx] = fast_color_scaleAdd(framebuffer[idx], color, pixel_brightness);
+@@ -1463,7 +1459,7 @@ void ParticleSystem1D::render() {
+         hsv2rgb_spectrum(baseHSV, baseRGB); // convert back to RGB
+       }
+     }
+-    if (gammaCorrectCol) brightness = gamma8(brightness); // apply gamma correction, used for gamma-inverted brightness distribution
++    brightness = gamma8(brightness); // apply gamma correction, used for gamma-inverted brightness distribution
+     renderParticle(i, brightness, baseRGB, particlesettings.wrap);
+   }
+   // apply smear-blur to rendered frame
+@@ -1530,10 +1526,8 @@ void WLED_O2_ATTR ParticleSystem1D::renderParticle(const uint32_t particleindex,
+   // - scale brigthness with gamma correction (done in render())
+   // - apply inverse gamma correction to brightness values
+   // - gamma is applied again in show() -> the resulting brightness distribution is linear but gamma corrected in total -> fixes brightness fluctuations
+-  if (gammaCorrectCol) {
+-    pxlbrightness[0] = gamma8inv(pxlbrightness[0]); // use look-up-table for invers gamma
+-    pxlbrightness[1] = gamma8inv(pxlbrightness[1]);
+-  }
++  pxlbrightness[0] = gamma8inv(pxlbrightness[0]); // use look-up-table for invers gamma
++  pxlbrightness[1] = gamma8inv(pxlbrightness[1]);
+ 
+   // check if any pixels are out of frame
+   if (pixco[0] < 0) { // left pixels out of frame
+diff --git a/wled00/bus_config.h b/wled00/bus_config.h
+index f37260e..5d92497 100644
+--- a/wled00/bus_config.h
++++ b/wled00/bus_config.h
+@@ -64,6 +64,7 @@ struct BusChannelLayout {
+   bool     invertOutput = false;  // invert the hardware output signal polarity
+   bool     custom       = false;  // user-entered override active (replaces CustomBusConfig::active())
+   uint8_t  gapBits[WLEDpixelBus::MAX_CUSTOM_CHANNELS] = {}; // zero bits sent before each wire channel, bit-packed when any > 0 (Govee G1151: 2,2,2,2,2)
++  bool     gapOnes = false; // the gap bits are ones (Govee G1151: the 2 bit current fields are 0b11)
+   uint16_t t0h = 300;  // '0' bit high time, ns
+   uint16_t t0l = 900;  // '0' bit low  time, ns
+   uint16_t t1h = 700;  // '1' bit high time, ns
+diff --git a/wled00/bus_manager.cpp b/wled00/bus_manager.cpp
+index da4c73a..a0f65bb 100644
+--- a/wled00/bus_manager.cpp
++++ b/wled00/bus_manager.cpp
+@@ -68,13 +68,13 @@ uint8_t ColorOrderMap::getPixelColorOrder(uint16_t pix, uint8_t defaultColorOrde
+ }
+ 
+ 
+-void Bus::calculateCCT(uint32_t c, uint8_t &ww, uint8_t &cw) {
++void Bus::calculateCCT(uint32_t c, uint8_t &ww, uint8_t &cw, int16_t cctValue) {
+   unsigned cct = 0; //0 - full warm white, 255 - full cold white
+   unsigned w = W(c);
+ 
+-  if (_cct > -1) {                                    // using RGB?
+-    if (_cct >= 1900)    cct = (_cct - 1900) >> 5;    // convert K in relative format
+-    else if (_cct < 256) cct = _cct;                  // already relative
++  if (cctValue > -1) {                                       // using RGB?
++    if (cctValue >= 1900)    cct = (cctValue - 1900) >> 5;   // convert K in relative format
++    else if (cctValue < 256) cct = cctValue;                 // already relative
+   } else {
+     cct = (approximateKelvinFromRGB(c) - 1900) >> 5;  // convert K (from RGB value) to relative format
+   }
+@@ -121,17 +121,17 @@ uint32_t Bus::autoWhite(uint32_t c) const {
+   return c;
+ }
+ 
+-uint32_t Bus::autoWhiteCalc(uint32_t c, uint8_t &ww, uint8_t &cw) const {
++uint32_t Bus::autoWhiteCalc(uint32_t c, uint8_t &ww, uint8_t &cw, int16_t cctValue) const {
+   CRGBW cIn = c; // save original color for CCT calculation
+   c = autoWhite(c);
+   if (_hasCCT) {
+     cIn.w = W(c); // need original rgb values in case CCT is derived from RGB
+-    calculateCCT(cIn, ww, cw);
++    calculateCCT(cIn, ww, cw, cctValue);
+   }
+   return c;
+ }
+ 
+-void Bus::setPixelColorGamma(unsigned pix, uint32_t c) { setPixelColor(pix, gamma32(c)); }
++void Bus::setPixelColorGamma(unsigned pix, uint32_t c) { setPixelColor(pix, c); } // each bus applies its own gamma (network and on/off: none)
+ 
+ // frame[0..total) holds the physical pixels of all buses (no LED map): paint this bus's part as WS2812FX::show() does pixel by pixel
+ void Bus::paintGamma(const uint32_t* frame, unsigned total) {
+@@ -281,8 +281,8 @@ BusDigital::BusDigital(const BusConfig &bc)
+ // if limit is set too low, brightness is limited to 1 to at least show some light
+ // to disable brightness limiter for a bus, set LED current to 0
+ 
+-void BusDigital::setBrightness(uint8_t b) {
+-  _bri = b;
++void BusDigital::setBrightness16(uint16_t b) {
++  _bri16 = b;
+   if (!_busPtr) return;
+   if (_type == TYPE_TM1814 || _type == TYPE_TM1815) {
+     // coarse brightness via per-strip hardware drive current (64 steps), 0 is 6.5mA, 63 is 38mA
+@@ -307,7 +307,7 @@ void BusDigital::setBrightness(uint8_t b) {
+     _busPtr->setBusBri(255);
+     _busPtr->setEncBri(b);
+   } else {
+-    _busPtr->setBusBri(b);                // used by color_fade() in setPixelColor()
++    _busPtr->setBusBri(b >> 8);           // used by color_fade() in setPixelColor()
+   }
+ }
+ 
+@@ -324,13 +324,14 @@ void BusDigital::estimateCurrent() {
+   // Scale colorSum back to the full _bri level so ABL sees the correct hardware power draw.
+   if (_type == TYPE_TM1814 || _type == TYPE_TM1815 || _type == TYPE_APA102) {
+     const uint8_t busBri = _busPtr->getBusBri();
+-    if (busBri > 0) colorSum = ((uint64_t)colorSum * _bri) / busBri;
++    if (busBri > 0) colorSum = ((uint64_t)colorSum * _bri16) / ((uint32_t)busBri << 8);
+   } else if (wire16()) {
+     // 16-bit types: colors were accumulated at full brightness, the encoder applies _bri later (setEncBri())
+-    colorSum = ((uint64_t)colorSum * _bri) / 255;
++    colorSum = ((uint64_t)colorSum * _bri16) / (255U << 8);
+   }
+   // colorSum has all the values of color channels summed, max would be getLength()*(3*255 + (255 if hasWhite()): convert to milliAmps
+-  uint32_t clrUnitsPerChannel = hasWhite() ? 4*255 : 3*255;
++  // WWA drives 3 channels (CW, WW, WW), other CCT types RGB + WW + CW (wled/WLED#5895)
++  uint32_t clrUnitsPerChannel = _type == TYPE_WS2812_WWA ? 3*255 : hasCCT() ? 5*255 : hasWhite() ? 4*255 : 3*255;
+   _milliAmpsTotal = ((uint64_t)colorSum * actualMilliampsPerLed) / clrUnitsPerChannel + getLength(); // add 1mA standby current per LED
+ }
+ 
+@@ -378,9 +379,9 @@ void BusDigital::applyBriLimit(uint8_t newBri) {
+ void BusDigital::show() {
+   if (!_valid) return;
+   if (BusManager::_useABL)
+-    _totalBusBri = (_totalBusBri * _bri) / 255;      // total applied brightness for use in restoreColorLossy (see applyBriLimit())
++    _totalBusBri = ((uint32_t)_totalBusBri * _bri16) / (255U << 8); // total applied brightness for use in restoreColorLossy (see applyBriLimit())
+   else
+-    _totalBusBri = _bri; // if not using ABL, total bus brightness is just the bus brightness
++    _totalBusBri = _bri16 >> 8; // if not using ABL, total bus brightness is just the bus brightness
+   #ifndef WLED_DISABLE_GLOBAL_PIXELBUFFER
+   _paintFrame = nullptr; // a later frame painted pixel by pixel must not be repainted from it
+   #endif
+@@ -415,17 +416,15 @@ void BusDigital::setPixelColor(unsigned pix, uint32_t c) {
+   pix += _skip;
+   CctPixel cct{};
+   if (c > 0) {
++    uint8_t bri = _busPtr->getBusBri();
++    bri = gamma8inv(bri); // gamma-invert brightness so dimming is linear after gamma correction (gammaCorrectBri if used is applied in setBrightness())
++    c = color_fade(c, bri, false); // apply software brightness scaling (no op for 16bit types, residual scale if HW current scaling is used)
++    c = gamma32(c); // apply gamma correction if (currently) used
+     if (Bus::_cct >= 1900) c = colorBalanceFromKelvin(Bus::_cct, c); //color correction from CCT
+     if (hasWhite()) {
+-      c = autoWhiteCalc(c, cct.ww, cct.cw);
++      c = autoWhiteCalc(c, cct.ww, cct.cw, Bus::_cct);
+     }
+-    const uint8_t bri = _busPtr->getBusBri();
+-    c = color_fade(c, bri, true); // apply software brightness scaling (no op for 16bit types, residual scale if HW current scaling is used)
+-    if (hasCCT()) {
+-      cct.cw = ((uint16_t)(cct.cw + 1) * bri) >> 8;
+-      cct.ww = ((uint16_t)(cct.ww + 1) * bri) >> 8;
+-    }
+-    if (BusManager::_useABL) addColorSum(R(c), G(c), B(c), W(c)); // 16-bit types: unscaled (bri 255 above), brightness applied in estimateCurrent()
++    if (BusManager::_useABL) addColorSum(R(c), G(c), B(c), W(c), cct.ww, cct.cw); // 16-bit types: unscaled (bri 255 above), brightness applied in estimateCurrent()
+   }
+ 
+   if (__builtin_expect(_hasColorOrderMap, 0)) {
+@@ -438,12 +437,13 @@ void BusDigital::setPixelColor(unsigned pix, uint32_t c) {
+ }
+ 
+ #ifndef WLED_DISABLE_GLOBAL_PIXELBUFFER
+-// setPixelColor(pix, gamma32(c)), except that 16-bit LED types get gamma at 16-bit precision: gamma32() rounds to 8 bits
+-// first, which merges the dark levels. Only used where every later step gives the same result before or after gamma.
++// setPixelColor(pix, c), except that 16-bit LED types get gamma at 16-bit precision: gamma32() rounds to 8 bits first, which
++// merges the dark levels. Only used where every later step gives the same result before or after gamma (16-bit types have no
++// software brightness, so setPixelColor() also applies gamma first).
+ void BusDigital::setPixelColorGamma(unsigned pix, uint32_t c) {
+   const unsigned aWM = (_gAWM < AW_GLOBAL_DISABLED) ? _gAWM : _autoWhiteMode;
+   if (!_valid || !wire16() || Bus::_cct >= 1900 || _hasColorOrderMap || aWM == RGBW_MODE_AUTO_ACCURATE) {
+-    setPixelColor(pix, gamma32(c)); // Kelvin color balance, white subtraction and per-range color order: 8-bit path
++    setPixelColor(pix, c); // Kelvin color balance, white subtraction and per-range color order: 8-bit path
+     return;
+   }
+   if (_reversed) pix = _len - pix - 1;
+@@ -457,12 +457,13 @@ void BusDigital::setPixelColorGamma(unsigned pix, uint32_t c) {
+     v[WLEDpixelBus::CH_W] = gamma16(W(c));
+     if (hasCCT()) { // split white into WW/CW with the fractions setPixelColor() uses (calculateCCT() scales linearly with W)
+       uint8_t fw, fc;
+-      calculateCCT(gamma32(c) | 0xFF000000, fw, fc);
++      calculateCCT(gamma32(c) | 0xFF000000, fw, fc, Bus::_cct);
+       v[WLEDpixelBus::CH_WW] = (uint32_t)v[WLEDpixelBus::CH_W] * fw / 255;
+       v[WLEDpixelBus::CH_CW] = (uint32_t)v[WLEDpixelBus::CH_W] * fc / 255;
+     }
+     if (BusManager::_useABL) // same estimate as setPixelColor(): the 8-bit gamma corrected channels, brightness applied in estimateCurrent()
+-      addColorSum(v[WLEDpixelBus::CH_R] >> 8, v[WLEDpixelBus::CH_G] >> 8, v[WLEDpixelBus::CH_B] >> 8, v[WLEDpixelBus::CH_W] >> 8);
++      addColorSum(v[WLEDpixelBus::CH_R] >> 8, v[WLEDpixelBus::CH_G] >> 8, v[WLEDpixelBus::CH_B] >> 8, v[WLEDpixelBus::CH_W] >> 8,
++                  v[WLEDpixelBus::CH_WW] >> 8, v[WLEDpixelBus::CH_CW] >> 8);
+   }
+   _busPtr->setPixelColor16(pix, v);
+ }
+@@ -528,14 +529,17 @@ bool IRAM_ATTR BusDigital::paint16(const uint32_t* frame, unsigned n, uint8_t li
+       v[WLEDpixelBus::CH_G] = lut[G(c)];
+       v[WLEDpixelBus::CH_B] = lut[B(c)];
+       v[WLEDpixelBus::CH_W] = lut[W(c)];
++      uint32_t ww16 = 0, cw16 = 0; // WW/CW before the brightness, for the current estimate (wled/WLED#5895)
+       if (cct && W(c)) { // no white, no split: WW = CW = 0
+         uint8_t fw, fc;
+-        calculateCCT(gamma32(c) | 0xFF000000, fw, fc);
++        calculateCCT(gamma32(c) | 0xFF000000, fw, fc, Bus::_cct);
+         const uint32_t w16 = gamma16(W(c));
+-        v[WLEDpixelBus::CH_WW] = briScale16(w16 * fw / 255, s);
+-        v[WLEDpixelBus::CH_CW] = briScale16(w16 * fc / 255, s);
++        ww16 = w16 * fw / 255;
++        cw16 = w16 * fc / 255;
++        v[WLEDpixelBus::CH_WW] = briScale16(ww16, s);
++        v[WLEDpixelBus::CH_CW] = briScale16(cw16, s);
+       }
+-      if (abl) addColorSum(gamma16(R(c)) >> 8, gamma16(G(c)) >> 8, gamma16(B(c)) >> 8, gamma16(W(c)) >> 8);
++      if (abl) addColorSum(gamma16(R(c)) >> 8, gamma16(G(c)) >> 8, gamma16(B(c)) >> 8, gamma16(W(c)) >> 8, ww16 >> 8, cw16 >> 8);
+       for (uint8_t k = 0; k < nch; k++) w[k] = v[src[k]];
+     });
+   _paintFrame = frame;
+@@ -553,7 +557,7 @@ bool IRAM_ATTR BusDigital::paint8(const uint32_t* frame, unsigned n) {
+ 
+   const int16_t kelvin = Bus::_cct >= 1900 ? Bus::_cct : 0;
+   const bool white = hasWhite(), cct = hasCCT(), abl = BusManager::_useABL;
+-  const uint8_t bri = _busPtr->getBusBri();
++  const uint8_t briInv = gamma8inv(_busPtr->getBusBri());
+   const bool reversed = _reversed;
+   const unsigned last = _len - 1, skip = _skip;
+ 
+@@ -563,16 +567,11 @@ bool IRAM_ATTR BusDigital::paint8(const uint32_t* frame, unsigned n) {
+       uint32_t c = frame[i];
+       wc.wwcw = 0;
+       if (c == 0) return c;
++      c = color_fade(c, briInv, false);
+       c = gamma32(c);
+-      if (c == 0) return c; // setPixelColor() skips the rest for black too
+       if (kelvin) c = colorBalanceFromKelvin(kelvin, c);
+-      if (white) c = autoWhiteCalc(c, wc.ww, wc.cw);
+-      c = color_fade(c, bri, true);
+-      if (cct) {
+-        wc.cw = ((uint16_t)(wc.cw + 1) * bri) >> 8;
+-        wc.ww = ((uint16_t)(wc.ww + 1) * bri) >> 8;
+-      }
+-      if (abl) addColorSum(R(c), G(c), B(c), W(c));
++      if (white) c = autoWhiteCalc(c, wc.ww, wc.cw, Bus::_cct);
++      if (abl) addColorSum(R(c), G(c), B(c), W(c), wc.ww, wc.cw);
+       return c;
+     });
+   return true;
+@@ -651,7 +650,7 @@ size_t BusDigital::getPins(uint8_t* pinArray) const {
+ }
+ 
+ size_t BusDigital::getBusSize() const {
+-  return sizeof(BusDigital) + (isOk() && _busPtr ? _busPtr->getEncodeBufferSize() : 0);  // does not include common I2S DMA buffer
++  return sizeof(BusDigital) + (isOk() && _busPtr ? _busPtr->getEncodeBufferSize() + _busPtr->getFramingDataSize() : 0);  // does not include common I2S DMA buffer
+ }
+ 
+ void BusDigital::setColorOrder(uint8_t colorOrder) {
+@@ -692,7 +691,7 @@ void BusDigital::begin() {
+   if (!_valid) return;
+   if (!_busPtr->begin()) { cleanup(); return; }
+   // TM1914: write the static mode-setting prefix once after the encode buffer is allocated.
+-  if (_busProperties.prefixLen > 0)
++  if (_busProperties.prefixLen > 0 && _busProperties.prefixData)
+     _busPtr->updatePrefix(_busProperties.prefixData, _busProperties.prefixLen);
+ }
+ 
+@@ -790,62 +789,14 @@ BusPwm::BusPwm(const BusConfig &bc)
+ 
+ void BusPwm::setPixelColor(unsigned pix, uint32_t c) {
+   if (pix != 0 || !_valid) return; //only react to first pixel
+-  if (Bus::_cct >= 1900 && (_type == TYPE_ANALOG_3CH || _type == TYPE_ANALOG_4CH)) {
+-    c = colorBalanceFromKelvin(Bus::_cct, c); //color correction from CCT
+-  }
+-  uint8_t cctWW, cctCW;
+-  if (_type != TYPE_ANALOG_3CH) c = autoWhiteCalc(c, cctWW, cctCW);
+-  uint8_t r = R(c), g = G(c), b = B(c), w = W(c);
+-  // note: no color scaling, brightness is applied in show()
+-
+-  switch (_type) {
+-    case TYPE_ANALOG_1CH: //one channel (white), relies on auto white calculation
+-      _data[0] = w;
+-      break;
+-    case TYPE_ANALOG_2CH: //warm white + cold white
+-      if (cctICused) {
+-        _data[0] = w;
+-        _data[1] = Bus::_cct < 0 || Bus::_cct > 255 ? 127 : Bus::_cct;
+-      } else {
+-        _data[0] = cctWW;
+-        _data[1] = cctCW;
+-      }
+-      break;
+-    case TYPE_ANALOG_5CH: //RGB + warm white + cold white
+-      if (cctICused)
+-        _data[4] = Bus::_cct < 0 || Bus::_cct > 255 ? 127 : Bus::_cct;
+-      else {
+-        w = cctWW;
+-        _data[4] = cctCW;
+-      }
+-      // fall through to set RGBW channels
+-    case TYPE_ANALOG_4CH: //RGBW
+-      _data[3] = w;
+-    case TYPE_ANALOG_3CH: //standard dumb RGB
+-      _data[0] = r; _data[1] = g; _data[2] = b;
+-      break;
+-  }
++  _color = c;
++  _PWMcct = Bus::_cct; // store CCT value we got from the segment, used in show()
+ }
+ 
+ //does no index check
+ uint32_t BusPwm::getPixelColor(unsigned pix) const {
+   if (!_valid) return 0;
+-  // TODO getting the reverse from CCT is involved (a quick approximation when CCT blending is ste to 0 implemented)
+-  switch (_type) {
+-    case TYPE_ANALOG_1CH: //one channel (white), relies on auto white calculation
+-      return RGBW32(0, 0, 0, _data[0]);
+-    case TYPE_ANALOG_2CH: //warm white + cold white
+-      if (cctICused) return RGBW32(0, 0, 0, _data[0]);
+-      else           return RGBW32(0, 0, 0, _data[0] + _data[1]);
+-    case TYPE_ANALOG_5CH: //RGB + warm white + cold white
+-      if (cctICused) return RGBW32(_data[0], _data[1], _data[2], _data[3]);
+-      else           return RGBW32(_data[0], _data[1], _data[2], _data[3] + _data[4]);
+-    case TYPE_ANALOG_4CH: //RGBW
+-      return RGBW32(_data[0], _data[1], _data[2], _data[3]);
+-    case TYPE_ANALOG_3CH: //standard dumb RGB
+-      return RGBW32(_data[0], _data[1], _data[2], 0);
+-  }
+-  return RGBW32(_data[0], _data[0], _data[0], _data[0]);
++  return _color;
+ }
+ 
+ void BusPwm::show() {
+@@ -854,80 +805,177 @@ void BusPwm::show() {
+ #ifdef ESP8266
+    const unsigned analogPeriod = F_CPU / _frequency;
+    const unsigned maxBri = analogPeriod;  // compute to clock cycle accuracy
+-   constexpr bool dithering = false;
+    constexpr unsigned bitShift = 8;  // 256 clocks for dead time, ~3us at 80MHz
+ #else
+   // if _needsRefresh is true (UI hack) we are using dithering (credit @dedehai & @zalatnaicsongor)
+   // https://github.com/wled/WLED/pull/4115 and https://github.com/zalatnaicsongor/WLED/pull/1)
+-  const bool     dithering = _needsRefresh; // avoid working with bitfield
++  const bool     dithering = _needsRefresh; // dithering uses "pulse spreading" with longer pulses for better low duty cycle resolution on slow hardware
+   const unsigned maxBri = (1<<_depth);      // possible values: 16384 (14), 8192 (13), 4096 (12), 2048 (11), 1024 (10), 512 (9) and 256 (8)
+   const unsigned bitShift = dithering * 4;  // if dithering, _depth is 12 bit but LEDC channel is set to 8 bit (using 4 fractional bits)
+ #endif
+   // use CIE brightness formula (linear + cubic) to approximate human eye perceived brightness
+   // see: https://en.wikipedia.org/wiki/Lightness
+-  unsigned pwmBri = _bri;
+-  if (pwmBri < 21) {                                   // linear response for values [0-20]
+-    pwmBri = (pwmBri * maxBri + 2300 / 2) / 2300 ;     // adding '0.5' before division for correct rounding, 2300 gives a good match to CIE curve
++  float briFloat = float(_bri16) / 256.0f;
++  if (briFloat > 255.0f) briFloat = 255.0f; // safety clamp in case the brightness is larger than 255<<8 (Q8.8 upstream)
++  float pwmBri = briFloat;
++  if (pwmBri < 20.0f) {                                // linear response for values [0-20]
++    pwmBri = (pwmBri * maxBri + 0.5) / 2300.0f;        // adding 0.5 before division for correct rounding, 2300 gives a good match to CIE curve
+   } else {                                             // cubic response for values [21-255]
+-    float temp = float(pwmBri + 41) / float(255 + 41); // 41 is to match offset & slope to linear part
+-    temp = temp * temp * temp * (float)maxBri;
+-    pwmBri = (unsigned)temp;                           // pwmBri is in range [0-maxBri] C
+-  }
+-
+-  [[maybe_unused]] unsigned hPoint = 0;  // phase shift (0 - maxBri)
+-  // we will be phase shifting every channel by previous pulse length (plus dead time if required)
+-  // phase shifting is only mandatory when using H-bridge to drive reverse-polarity PWM CCT (2 wire) LED type
+-  // CCT additive blending must be 0 (WW & CW will not overlap) otherwise signals *will* overlap
+-  // for all other cases it will just try to "spread" the load on PSU
+-  // Phase shifting requires that LEDC timers are synchronised (see setup()). For PWM CCT (and H-bridge) it is
+-  // also mandatory that both channels use the same timer (pinManager takes care of that).
++    float temp = (pwmBri + 41.0f) / (255.0f + 41.0f);  // 41 is to match offset & slope to linear part
++    pwmBri = temp * temp * temp * maxBri;              // pwmBri is in range [0-maxBri]
++  }
++
++  unsigned duty[numPins]; // duty cycle at channel resolution
++  unsigned totalDuty = 0; // sum of all channel duties
++
++  const int16_t PWMcct = _PWMcct;
++  uint32_t c = _color;
++  if (PWMcct >= 1900 && (_type == TYPE_ANALOG_3CH || _type == TYPE_ANALOG_4CH)) {
++    c = colorBalanceFromKelvin(PWMcct, c); //color correction from CCT
++  }
++  CctPixel cct{};
++  if (_type != TYPE_ANALOG_3CH) c = autoWhiteCalc(c, cct.ww, cct.cw, PWMcct); // TODO: if we do autoWhite before gamma the outcome may be color skewed. Needs investigation.
++  uint8_t r = R(c), g = G(c), b = B(c), w = W(c);
++
++  auto calcChannelDuty = [&](uint8_t val) -> float {
++    if (applyGamma) return powf((float)val / 255.0f, gammaCorrectVal) * pwmBri; // apply full resolution gamma correction: way more accurate than using gamma8(val)
++    return (val * pwmBri) / 255.0f;
++  };
++
++  switch (_type) {
++    case TYPE_ANALOG_1CH:
++      duty[0] = (unsigned)calcChannelDuty(w);
++      break;
++    case TYPE_ANALOG_2CH:
++      if (cctICused) {
++        duty[0] = (unsigned)calcChannelDuty(w);
++        uint8_t cctVal = (PWMcct < 0 || PWMcct > 255) ? 127 : PWMcct;
++        duty[1] = (unsigned)((cctVal * pwmBri) / 255);
++      } else {
++        // Apply gamma to white intensity before splitting WW/CW so CCT slider does not dim midpoint
++        float wDuty = calcChannelDuty(w);
++        duty[0] = w ? (unsigned)(wDuty * cct.ww / w) : 0;
++        duty[1] = w ? (unsigned)(wDuty * cct.cw / w) : 0;
++      }
++      break;
++    case TYPE_ANALOG_5CH:
++      if (cctICused) {
++        duty[3] = (unsigned)calcChannelDuty(w);
++        uint8_t cctVal = (PWMcct < 0 || PWMcct > 255) ? 127 : PWMcct;
++        duty[4] = (unsigned)((cctVal * pwmBri) / 255);
++      } else {
++        float wDuty = calcChannelDuty(w);
++        duty[3] = w ? (unsigned)(wDuty * cct.ww / w) : 0;
++        duty[4] = w ? (unsigned)(wDuty * cct.cw / w) : 0;
++      }
++      duty[0] = (unsigned)calcChannelDuty(r);
++      duty[1] = (unsigned)calcChannelDuty(g);
++      duty[2] = (unsigned)calcChannelDuty(b);
++      break;
++    case TYPE_ANALOG_4CH:
++      duty[3] = (unsigned)calcChannelDuty(w);
++      // fall through
++    case TYPE_ANALOG_3CH:
++      duty[0] = (unsigned)calcChannelDuty(r);
++      duty[1] = (unsigned)calcChannelDuty(g);
++      duty[2] = (unsigned)calcChannelDuty(b);
++      break;
++  }
++
++  for (unsigned i = 0; i < numPins; i++) {
++    totalDuty += duty[i];
++  }
++
++  #ifdef ESP8266
++  unsigned hPoint = 0;  // phase shift (0 - maxBri)
+   for (unsigned i = 0; i < numPins; i++) {
+-    unsigned duty = (_data[i] * pwmBri) / 255;
+     unsigned deadTime = 0;
+ 
+-    if (_type == TYPE_ANALOG_2CH && Bus::_cctBlend <= 0) {
+-      // add dead time between signals (when using dithering, two full 8bit pulses are required)
+-      deadTime = (1+dithering) << bitShift;
+-      // we only need to take care of shortening the signal at (almost) full brightness otherwise pulses may overlap
+-      if (_bri >= 254 && duty >= maxBri / 2 && duty < maxBri) {
+-        duty -= deadTime << 1; // shorten duty of larger signal except if full on
++    if (_type == TYPE_ANALOG_2CH && Bus::_cctBlend <= 0 && !cctICused) {
++      deadTime = 1 << bitShift;
++      // only shorten the larger signal at (almost) full brightness, otherwise pulses may overlap
++      if ((_bri16 >> 8) >= 254 && duty[i] >= maxBri / 2 && duty[i] < maxBri) {
++        duty[i] -= deadTime << 1;
+       }
+     }
+     if (_reversed) {
+-      if (i) hPoint += duty;  // align start at time zero
+-      duty = maxBri - duty;
++      if (i) hPoint += duty[i];  // align start at time zero
++      duty[i] = maxBri - duty[i];
+     }
+-    #ifdef ESP8266
+     //stopWaveform(_pins[i]);  // can cause the waveform to miss a cycle. instead we risk crossovers.
+-    startWaveformClockCycles(_pins[i], duty, analogPeriod - duty, 0, i ? _pins[0] : -1, hPoint, false);
+-    #else
++    startWaveformClockCycles(_pins[i], duty[i], analogPeriod - duty[i], 0, i ? _pins[0] : -1, hPoint, false);
++
++    if (!_reversed) hPoint += duty[i];
++    hPoint += deadTime;                      // offset to cascade the signals
++    if (hPoint >= maxBri) hPoint -= maxBri;  // offset is out of bounds, reset
++  }
++  return;
++  #else
++  // TODO: different PWM buses are not shifted towards each other, i.e. 2 PWM white channels run in sync (no load spreading)
++  // we will be phase shifting every channel to distribute pulses as evenly as possible across the PWM cycle
++  // CCT (2 wire) LED type absolutely require phase shifting, for other cases it helps spread the load on the PSU
++  // CCT additive blending must be 0 so WW & CW can never overlap (mendatory for 2 wire CCT LEDs)
++  // Accurate phase shifting requires that LEDC timers are synchronised (see setup()). For PWM CCT (and H-bridge) it is
++  // also mandatory that both channels use the same timer to make it clock-accurate (pinManager takes care of that)
++  // newer LEDC hardware does not support duty wraparound at maxBri i.e. duty+phaseShift must be less than maxBri or duty is reduced by hardware
++  // for 2-pin CCT add dead time between signals to prevent shoot-through in case the hardware does not prevent it internally
++
++  int pulseGap = 0; // gap added between pulses, positive: spread apart, negative: overlap
++  unsigned runningDuty = 0; // sum of all previous channel duties (+gaps if dutySum < maxBri)
++
++  int undershoot = maxBri - totalDuty;   // >=0 means signals will fit within one period, <0 means they will overlap
++  pulseGap = undershoot / (int)numPins;  // if smaller than 0, distribution formula is used, runningDuty + gap otherwise
++
++  for (unsigned i = 0; i < numPins; i++) {
++    constexpr unsigned DEADTIME_NS = 500; // 500ns should be safe for most drivers that do not have internal shoot-through protection, with dithering this is a min value
++    if (_type == TYPE_ANALOG_2CH && Bus::_cctBlend <= 0 && !cctICused) {
++      unsigned deadTime = 0; // dead time prevents both signals being "high" at the same time (even if signal is inverted), intended for discrete h-bridge drivers
++      // add dead time between "high" signals to prevent shoot-through +2 ensures proper spacing in dithering as the signal jitters by 1 (8bit) tick
++      // a tick when dithering can be higher than 500ns (1/4.8kHz/256 = 800ns), the +2 adds less than 50ns when not dithering, we add it as a safety
++      deadTime = (2 << bitShift) + (uint64_t(DEADTIME_NS) * _frequency * maxBri) / 1000000000ULL; // _frequency * maxBri is 1/pwmtick,
++      int dutyOvershoot = (totalDuty + (deadTime * 2)) - maxBri;
++      // if total pwmBri plus two dead-time zones exceed maxBri, shorten the duty proportionally except if one is at 0%
++      if (duty[i] < maxBri && dutyOvershoot > 0 && duty[0] > 0 && duty[1] > 0) {
++        int dutyAdjust = (dutyOvershoot * duty[i]) / totalDuty; // adjust proportionally to signals contribution
++        if (dutyAdjust < duty[i]) duty[i] -= dutyAdjust; // subtract overshoot, guard against negative values (should never happen)
++        pulseGap = deadTime; // we changed duty, now exactly two deadTime gaps fit
++      }
++      // warning: on ESP8266 dead time is not 100% safe, it has lots of jitter. DO NOT use drivers without internal dead time
++    }
++    // phase shift the signals to spread the pulses: spreads the load and ensures deadTime gaps
++    // formulas ensure that there are no maxBri boundary crossings as it is not supported by newer LEDC hardware (C5, C61, P4)
++    // note: perceptually load spreading can cause "rainbow tearing" if the frequency is low (<6kHz), we use 5kHz or more
++    unsigned phaseShift = 0;
++    if( pulseGap < 0) // signals do not fit one period and will overlap
++      phaseShift = (duty[i] < maxBri) ? (uint32_t)((uint64_t)(maxBri - duty[i]) * runningDuty / (totalDuty - duty[i])) : 0;
++      // note: phaseShift + duty[i] <= maxBri because runningDuty/(totalDuty - duty[i]) <= 1 so pulses always fit
++      // phase shift is proportional to running duty, scaled by "off" duration duty[i] (i.e. shorter pulses get shifted more)
++    else
++      phaseShift = runningDuty; // previous duties + gaps for an even distribution
++
++    // dithering requires a gap of one pulse at the "top": hardware adds "1 << bitShift" to duty for dithering
++    if (dithering && phaseShift > 0) {
++      int ditherJitter = 1 << bitShift;
++      if (phaseShift + duty[i] >= maxBri - ditherJitter) phaseShift -= ditherJitter;
++      if (phaseShift > maxBri) phaseShift = 0; // safeguard if "negative", should not happen
++    }
++
+     unsigned channel = _ledcStart + i;
+-    unsigned gr = channel/8;  // high/low speed group
+-    unsigned ch = channel%8;  // group channel
+-    // directly write to LEDC struct as there is no HAL exposed function for dithering
+-    // duty has 20 bit resolution with 4 fractional bits (24 bits in total)
+-    #if defined(CONFIG_IDF_TARGET_ESP32C5) || defined(CONFIG_IDF_TARGET_ESP32C6) || defined(CONFIG_IDF_TARGET_ESP32C61) || defined(CONFIG_IDF_TARGET_ESP32P4)
+-    // TODO: we need a full rewrite of the "analog LEDs" driver!
+-    //   see https://github.com/wled/WLED/pull/5048#discussion_r2794185845
+-
+-    // the .duty_init.duty member seems to only affect fade operations, and its necessary to also trigger an update with
+-    // LEDC.channel_group[gr].channel[ch].conf0.para_up = 1;
+-    // --> research latest (V5.5.x) esp-idf documentation on how to set the duty cycle registers (by API calls?).
+-    //    https://docs.espressif.com/projects/esp-idf/en/v5.5.2/esp32c5/api-reference/peripherals/ledc.html#_CPPv424ledc_set_duty_and_update11ledc_mode_t14ledc_channel_t8uint32_t8uint32_t
+-    //   LEDC.channel_group[gr].channel[ch].duty_init.duty = duty << ((!dithering)*4);  // C5 LEDC struct uses duty_init, but requires additional steps to activate
+-    // TODO: find out if / how dithering support can be implemented on P4
+-    ledc_set_duty_and_update((ledc_mode_t)gr, (ledc_channel_t)ch, duty >> bitShift, hPoint >> bitShift);
++    unsigned gr = channel / SOC_LEDC_CHANNEL_NUM;  // high/low speed group
++    unsigned ch = channel % SOC_LEDC_CHANNEL_NUM;  // group channel
++    // directly write to LEDC struct as there is no HAL exposed function for dithering, lowest four duty bits are used for dithering if set
++    #if defined(CONFIG_IDF_TARGET_ESP32C5) || defined(CONFIG_IDF_TARGET_ESP32C61) || defined(CONFIG_IDF_TARGET_ESP32P4)
++    LEDC.channel_group[gr].channel[ch].duty_init.duty = duty[i] << ((!dithering)*4); // C5/C61/P4 name the duty register "duty_init"
+     #else
+-    LEDC.channel_group[gr].channel[ch].duty.duty = duty << ((!dithering)*4);  // lowest 4 bits are used for dithering, shift by 4 bits if not using dithering
+-    LEDC.channel_group[gr].channel[ch].hpoint.hpoint = hPoint >> bitShift;    // hPoint is at _depth resolution (needs shifting if dithering)
++    LEDC.channel_group[gr].channel[ch].duty.duty = duty[i] << ((!dithering)*4);   // lowest 4 bits are used for dithering, shift by 4 bits if not using dithering
++    #endif
++    unsigned hpoint = duty[i] < maxBri ? phaseShift >> bitShift : 0; // do not shift if fully on (causes duty reduction in LEDC without duty wraparound support)
++    LEDC.channel_group[gr].channel[ch].hpoint.hpoint = hpoint; // phaseShift is at _depth resolution, needs shifting if dithering
+     ledc_update_duty((ledc_mode_t)gr, (ledc_channel_t)ch);
+-    #endif // ESP32C5
+-    #endif // 8266
+-
+-    if (!_reversed) hPoint += duty;
+-    hPoint += deadTime;        // offset to cascade the signals
+-    if (hPoint >= maxBri) hPoint -= maxBri; // offset is out of bounds, reset
++    runningDuty += duty[i];
++    if (pulseGap > 0) runningDuty += pulseGap; // note: calulation of pulseGap ensures runningDuty+duty[i] <= maxBri
+   }
++  #endif
+ }
+ 
+ size_t BusPwm::getPins(uint8_t* pinArray) const {
+@@ -991,7 +1039,7 @@ BusOnOff::BusOnOff(const BusConfig &bc)
+ 
+ void BusOnOff::setPixelColor(unsigned pix, uint32_t c) {
+   if (pix != 0 || !_valid) return; //only react to first pixel
+-  _data = (c > 0) && bool(_bri) ? 0xFF : 0; // if any color channel is on and brightness is not zero, set to on
++  _data = (c > 0) && _bri16 ? 0xFF : 0; // if any color channel is on and brightness is not zero, set to on
+ }
+ 
+ uint32_t BusOnOff::getPixelColor(unsigned pix) const {
+@@ -1052,7 +1100,8 @@ BusNetwork::BusNetwork(const BusConfig &bc)
+ void BusNetwork::setPixelColor(unsigned pix, uint32_t c) {
+   if (!_valid || pix >= _len) return;
+   uint8_t ww, cw; // dummy, unused
+-  if (_hasWhite) c = autoWhiteCalc(c, ww, cw);
++  // note: gamma correction is done by the receiver
++  if (_hasWhite) c = autoWhiteCalc(c, ww, cw, Bus::_cct);
+   if (Bus::_cct >= 1900) c = colorBalanceFromKelvin(Bus::_cct, c); //color correction from CCT
+   unsigned offset = pix * _UDPchannels;
+   _data[offset]   = R(c);
+@@ -1070,7 +1119,7 @@ uint32_t BusNetwork::getPixelColor(unsigned pix) const {
+ void BusNetwork::show() {
+   if (!_valid || !canShow()) return;
+   _broadcastLock = true;
+-  realtimeBroadcast(_UDPtype, _client, _len, _data, _bri, hasWhite());
++  realtimeBroadcast(_UDPtype, _client, _len, _data, _bri16 >> 8, hasWhite());
+   _broadcastLock = false;
+ }
+ 
+@@ -1460,6 +1509,7 @@ BusHub75Matrix::BusHub75Matrix(const BusConfig &bc) : Bus(bc.type, bc.start, bc.
+ 
+ void IRAM_ATTR BusHub75Matrix::setPixelColor(unsigned pix, uint32_t c) {
+   if (!_valid) return; // note: no need to check pix >= _len as that is checked in containsPixel()
++  c = gamma32(c); // apply gamma correction if (currently) used  Note: brightness scaling is done by hardware driver, see setBrightness16()
+   // if (_cct >= 1900) c = colorBalanceFromKelvin(_cct, c); //color correction from CCT
+ 
+   if (_ledBuffer) {
+@@ -1492,15 +1542,15 @@ void IRAM_ATTR BusHub75Matrix::setPixelColor(unsigned pix, uint32_t c) {
+ uint32_t BusHub75Matrix::getPixelColor(unsigned pix) const {
+   if (!_valid) return IS_BLACK; // note: no need to check pix >= _len as that is checked in containsPixel()
+   if (_ledBuffer)
+-    return uint32_t(_ledBuffer[pix]);  // fastled-slim already returns RGB, no need to mask out the upper byte
++    return gamma32inv(uint32_t(_ledBuffer[pix]));  // fastled-slim already returns RGB, no need to mask out the upper byte
+   else
+     return getBitFromArray(_ledsDirty, pix) ? IS_DARKGREY: IS_BLACK;   // just a hack - we only know if the pixel is black or not
+ }
+ 
+ void BusHub75Matrix::setBrightness(uint8_t b) {
+-  _bri = b;
++  _bri16 = (uint16_t)b << 8;
+   if (!_valid || !display) return;
+-  display->setBrightness(_bri); 
++  display->setBrightness(_bri16 >> 8); 
+ }
+ 
+ void BusHub75Matrix::show(void) {
+@@ -1817,6 +1867,16 @@ void BusManager::off() {
+   _gMilliAmpsUsed = 0; // reset, assume no LED idle current if relay is off
+ }
+ 
++void BusManager::updateGammaUse(bool forceTableUpdate) {
++  const bool useGamma = gammaCorrectCol && !(realtimeMode && arlsDisableGammaCorrection && !realtimeOverride);
++  const bool changed = useGamma != applyGamma;
++  applyGamma = useGamma;
++  if (changed || forceTableUpdate) {
++    NeoGammaWLEDMethod::calcGammaTable(useGamma ? gammaCorrectVal : 1.0f);
++    BusManager::setBrightness16(scaledBri16(strip.getBrightness16())); // refresh all buses brightness (can be affected by gamma value)
++  }
++}
++
+ void BusManager::show() {
+   applyABL(); // apply brightness limit, updates _gMilliAmpsUsed
+   for (auto &bus : busses) {
+@@ -1861,11 +1921,8 @@ uint32_t BusManager::getPixelColor(unsigned pix) {
+ void BusManager::clearPixels(size_t n) {
+   // memset each bus encode buffer directly — vastly faster than N encode calls.
+   // All-zero bytes encode as black for all supported LED protocols (RGB, RGBW, GRB, I2S 4-step, etc).
+-  unsigned covered = 0;
+   for (auto &bus : busses) {
+-    if (covered >= n) break;
+-    bus->clearPixels();
+-    covered += bus->getLength();
++    if (bus->getStart() < n) bus->clearPixels();
+   }
+ }
+ 
+@@ -1940,12 +1997,11 @@ void BusManager::applyABL() {
+         milliAmpsSum = globalMax; // update total used current
+       }
+ 
+-      // apply brightness limit to each bus; resets bus _colorSum for next frame
++      // apply brightness limit to each bus; resets bus _colorSum and updates _totalBusBri for next frame
+       for (auto &bus : busses) {
+         if (bus->isDigital() && bus->isOk()) {
+           BusDigital &busd = static_cast<BusDigital&>(*bus);
+-          if (busd.getLEDCurrent() > 0)  // skip buses with LED current set to 0
+-            busd.applyBriLimit(newBri);
++          busd.applyBriLimit(busd.getLEDCurrent() > 0 ? newBri : 255);
+         }
+       }
+     }
+diff --git a/wled00/bus_manager.h b/wled00/bus_manager.h
+index 047d214..92d0960 100644
+--- a/wled00/bus_manager.h
++++ b/wled00/bus_manager.h
+@@ -15,6 +15,7 @@
+ 
+ #include "const.h"
+ #include "bus_config.h"
++#include "colors.h"
+ #include "pin_manager.h"
+ #include <vector>
+ #include <memory>
+@@ -106,7 +107,7 @@ class Bus {
+   public:
+     Bus(uint8_t type, uint16_t start, uint8_t aw, uint16_t len = 1, bool reversed = false, bool refresh = false)
+     : _type(type)
+-    , _bri(255)
++    , _bri16(255U << 8)
+     , _totalBusBri(255)
+     , _start(start)
+     , _len(std::max(len,(uint16_t)1))
+@@ -125,7 +126,8 @@ class Bus {
+     virtual void     clearPixels()                              {} // zero encode buffer to black (no-op for non-digital buses)
+     virtual void     setStatusPixel(uint32_t c)                 {}
+     virtual void     setPixelColor(unsigned pix, uint32_t c)    = 0;
+-    virtual void     setBrightness(uint8_t b)                   { _bri = b; };
++    virtual void     setBrightness(uint8_t b)                   { setBrightness16((uint16_t)b << 8); };
++    virtual void     setBrightness16(uint16_t b)                { _bri16 = b; };
+     virtual void     setColorOrder(uint8_t co)                  {}
+     virtual uint32_t getPixelColor(unsigned pix) const          { return 0; }
+     virtual size_t   getPins(uint8_t* pinArray = nullptr) const { return 0; }
+@@ -135,7 +137,7 @@ class Bus {
+     virtual uint16_t getFrequency() const                       { return 0U; }
+     virtual uint16_t getLEDCurrent() const                      { return 0; }
+     virtual uint16_t getUsedCurrent() const                     { return 0; }
+-    virtual void     setPixelColorGamma(unsigned pix, uint32_t c); // setPixelColor() with color gamma applied
++    virtual void     setPixelColorGamma(unsigned pix, uint32_t c); // setPixelColor(): each bus applies its own color gamma (wled/WLED#5975)
+     virtual void     paintGamma(const uint32_t* frame, unsigned total); // this bus's pixels of the frame buffer, with color gamma
+     virtual uint32_t getFrameTimeUs() const                     { return 0; } // time to send one frame (data + reset gap), 0 = not known
+     virtual uint16_t getMaxCurrent() const                      { return 0; }
+@@ -198,11 +200,11 @@ class Bus {
+         if (_cctBlend > WLED_MAX_CCT_BLEND) _cctBlend = WLED_MAX_CCT_BLEND;
+       #endif
+     }
+-    static void calculateCCT(uint32_t c, uint8_t &ww, uint8_t &cw);
++    static void calculateCCT(uint32_t c, uint8_t &ww, uint8_t &cw, int16_t cctValue);
+ 
+   protected:
+     uint8_t  _type;
+-    uint8_t  _bri;    // bus brightness
++    uint16_t _bri16;  // Q8.8 bus brightness
+     uint8_t  _totalBusBri; // total brightness applied to colors in bus buffers (_bri + ABL)
+     uint8_t  _autoWhiteMode; // global Auto White Calculation override
+     uint16_t _start;
+@@ -231,7 +233,7 @@ class Bus {
+     uint8_t _busSpeedFactor = 100; // percent, default 100 = default timings
+ 
+     uint32_t autoWhite(uint32_t c) const;                              // white channel from RGB (auto white mode)
+-    uint32_t autoWhiteCalc(uint32_t c, uint8_t &ww, uint8_t &cw) const; // autoWhite() and the WW/CW split
++    uint32_t autoWhiteCalc(uint32_t c, uint8_t &ww, uint8_t &cw, int16_t cctValue) const; // autoWhite() and the WW/CW split
+ };
+ 
+ 
+@@ -266,7 +268,7 @@ class BusDigital : public Bus {
+     const WLEDpixelBus::PixelBus* getPixelBus() const { return _busPtr; } // diagnostics (/json/info)
+     uint32_t getShowCount(bool ok) const { return ok ? _showOk : _showFail; }
+     void     setCurrentLimit(uint16_t milliAmps) { _milliAmpsLimit = milliAmps; }
+-    void     setBrightness(uint8_t b) override;
++    void     setBrightness16(uint16_t b) override;
+     void     estimateCurrent(); // estimate used current from summed colors
+     void     applyBriLimit(uint8_t newBri);
+     size_t   getBusSize() const override;
+@@ -289,8 +291,8 @@ class BusDigital : public Bus {
+     uint16_t _milliAmpsLimit;
+     uint16_t _frequencykHz;
+     uint32_t _colorSum = 0;           // sum of brightness-scaled channel bytes; updated in setPixelColor() when ABL active
+-    inline void addColorSum(unsigned r, unsigned g, unsigned b, unsigned w) { // for ABL current estimation
+-      _colorSum += (_milliAmpsPerLed < 255) ? r + g + b + w                              // normal ABL
++    inline void addColorSum(unsigned r, unsigned g, unsigned b, unsigned w, unsigned ww, unsigned cw) { // for ABL current estimation
++      _colorSum += (_milliAmpsPerLed < 255) ? (_type == TYPE_WS2812_WWA ? cw + 2 * ww : r + g + b + (hasCCT() ? ww + cw : w)) // normal ABL (wled/WLED#5895)
+                  : ((r > g) ? ((r > b) ? r : b) : ((g > b) ? g : b));                    // wacky WS2815 power model: max of RGB, no W (issue #549)
+     }
+     uint32_t _showOk = 0, _showFail = 0; // frames the driver accepted / refused (diagnostics)
+@@ -311,7 +313,7 @@ class BusDigital : public Bus {
+ 
+     static uint16_t _milliAmpsTotal; // is overwitten/recalculated on each show()
+ 
+-    inline uint32_t restoreColorLossy(uint32_t c, uint8_t restoreBri) const {
++    inline uint32_t restoreColorLossy(uint32_t c, uint8_t restoreBri) const { // undo brightness and ABL in post-gamma space, then gamma32inv() (wled/WLED#5975)
+       if (restoreBri < 255) {
+         uint8_t* chan = (uint8_t*) &c;
+         for (uint_fast8_t i=0; i<4; i++) {
+@@ -319,7 +321,7 @@ class BusDigital : public Bus {
+           chan[i] = ((val << 8) + restoreBri) / (restoreBri + 1); //adding _bri slightly improves recovery / stops degradation on re-scale
+         }
+       }
+-      return c;
++      return gamma32inv(c);
+     }
+ };
+ 
+@@ -341,7 +343,8 @@ class BusPwm : public Bus {
+ 
+   private:
+     uint8_t _pins[OUTPUT_MAX_PINS];
+-    uint8_t _data[OUTPUT_MAX_PINS];
++    uint32_t _color = 0;
++    int16_t  _PWMcct = -1;
+     #ifdef ARDUINO_ARCH_ESP32
+     uint8_t _ledcStart;
+     #endif
+@@ -528,6 +531,7 @@ namespace BusManager {
+   #endif
+   [[gnu::hot]] uint32_t getPixelColor(unsigned pix);
+   void        clearPixels(size_t n); // zero all bus encode buffers for first n physical pixels
++  void        updateGammaUse(bool forceTableUpdate = false);
+   void        show();
+   bool        canAllShow();
+   uint32_t    getMaxFrameTimeUs(); // longest time any bus takes to send one frame, in us
+diff --git a/wled00/bus_wrapper.h b/wled00/bus_wrapper.h
+index 83adc40..d9453a0 100644
+--- a/wled00/bus_wrapper.h
++++ b/wled00/bus_wrapper.h
+@@ -180,6 +180,7 @@ inline void resolveChannelLayout(BusChannelLayout& ch, uint8_t busType, uint8_t
+   ch.invertMask = 0;
+   ch.is16bit = busTypeIs16bit(busType);
+   memcpy(ch.gapBits, busTypeGapBits(busType), sizeof(ch.gapBits));
++  ch.gapOnes = busType == TYPE_G1151;
+   ch.invertOutput = busType == TYPE_TM1814 || busType == TYPE_TM1815 || busType == TYPE_TM1914;
+   const WLEDpixelBus::LedTiming timing = ledTypeTiming(busType);
+   ch.t0h = timing.t0h_ns; ch.t0l = timing.t0l_ns;
+@@ -192,16 +193,19 @@ inline void resolveBusConfigLayout(BusConfig& bc) { resolveChannelLayout(bc.chan
+ 
+ // Type-derived hardware properties: prefix/suffix bytes and output inversion (special chip types only)
+ inline void applyTypeFraming(WLEDpixelBus::BusProperties& props, uint8_t busType) {
+-  if (busType == TYPE_TM1814 || busType == TYPE_TM1815) {
++  if (busType == TYPE_UCS7604) {
++    props.prefixLen = WLEDpixelBus::UCS7604_PREFIX_LEN;
++    props.prefixData = UCS7604_PREFIX;
++  } else if (busType == TYPE_TM1814 || busType == TYPE_TM1815) {
+     props.prefixLen = WLEDpixelBus::TM1814_PREFIX_LEN; // prefix data is calculated per frame and contains brightness scaling
+     props.invertOutput = true;
+   } else if (busType == TYPE_TM1914) {
+     props.prefixLen = WLEDpixelBus::TM1914_PREFIX_LEN;
+-    memcpy(props.prefixData, TM1914_PREFIX, sizeof(TM1914_PREFIX));
++    props.prefixData = TM1914_PREFIX;
+     props.invertOutput = true;
+   } else if (busType == TYPE_SM16825) {
+     props.suffixLen = WLEDpixelBus::SM16825_SUFFIX_LEN;
+-    memcpy(props.suffixData, SM16825_SUFFIX, sizeof(SM16825_SUFFIX));
++    props.suffixData = SM16825_SUFFIX;
+   }
+ }
+ 
+@@ -215,6 +219,7 @@ inline WLEDpixelBus::BusProperties makeBusProperties(const BusChannelLayout& lay
+   props.is16bit = layout.is16bit;
+   props.invertOutput = layout.invertOutput;
+   memcpy(props.gapBits, layout.gapBits, sizeof(props.gapBits));
++  props.gapOnes = layout.gapOnes;
+   props.timing = WLEDpixelBus::LedTiming(layout.t0h, layout.t0l, layout.t1h, layout.t1l, layout.trst);
+   applyTypeFraming(props, protocolType);
+   return props;
+diff --git a/wled00/cfg.cpp b/wled00/cfg.cpp
+index 190b470..12ba0b3 100644
+--- a/wled00/cfg.cpp
++++ b/wled00/cfg.cpp
+@@ -581,7 +581,7 @@ bool deserializeConfig(JsonObject doc, bool fromFS) {
+     gammaCorrectBri = false;
+     gammaCorrectCol = false;
+   }
+-  NeoGammaWLEDMethod::calcGammaTable(gammaCorrectVal); // fill look-up tables (can be unity mapped if gamma=1.0)
++  BusManager::updateGammaUse(true);
+ 
+   JsonObject light_tr = light["tr"];
+   int tdd = light_tr["dur"] | -1;
+diff --git a/wled00/colors.cpp b/wled00/colors.cpp
+index 2c6fabf..0ceaef9 100644
+--- a/wled00/colors.cpp
++++ b/wled00/colors.cpp
+@@ -649,7 +649,52 @@ uint16_t approximateKelvinFromRGB(uint32_t rgb) {
+   }
+ }
+ 
+-// gamma lookup tables used for color correction (filled on 1st use (cfg.cpp & set.cpp))
++namespace {
++struct GammaCurve {
++  // generate gamma curves with a "linear toe" for better low end colors
++  static constexpr float SRGB_BLACK = 0.0009f; // lower black level means shorter toe (0 is what WLED 16.0 used, 0.003 = sRGB but it does not look good)
++
++  float g = 1.0f, ginv = 1.0f;
++  float b = 0.0f, c = 0.0f;
++  float c1 = 1.0f;
++  float k = 1.0f, kinv = 1.0f;
++
++  explicit GammaCurve(float gamma) {
++    setup(gamma);
++  }
++
++  // setup constants so the exp. curve & toe generate a continuous function with a continuouse derivative
++  void setup(float gamma) {
++    // note: gamma must be > 0, this is ensured in set.cpp and cfg.cpp
++    g = gamma;
++    ginv = 1.0f / gamma;
++    const float t = powf(SRGB_BLACK, ginv);
++    b = t / (g - t * (g - 1.0f)); // horizontal coordinate of transition point
++    c = b * (g - 1.0f);           // horizontal offset for exponential part
++    c1 = 1.0f + c;                // factor for exponential normalisation (so curve ends at 1.0)
++    k = SRGB_BLACK / b;           // slope for linear toe
++    kinv = b / SRGB_BLACK;        // inverse slope for linear toe
++  }
++
++  float decode(float x) const {
++    return (x <= b) ? x * k : powf((x + c) / c1, g); // decode sRGB to linear RGB
++  }
++
++  float encode(float y) const {
++    return (y <= SRGB_BLACK) ? y * kinv : c1 * powf(y, ginv) - c; // encode sRGB from linear RGB
++  }
++
++  void fillTables(uint8_t *dec, uint8_t *enc) const {
++    for (int i = 0; i < 256; i++) {
++      const float x = (float)i * (1.0f / 255.0f);
++      dec[i] = (uint8_t)(decode(x) * 255.0f + 0.5f);
++      if (enc) enc[i] = (uint8_t)(encode(x) * 255.0f + 0.5f);
++    }
++  }
++};
++}
++
++// gamma lookup tables used for color correction (filled on 1st use (cfg.cpp & set.cpp), updated in BusManager::updateGammaUse())
+ uint8_t NeoGammaWLEDMethod::gammaGen = 0;
+ uint8_t NeoGammaWLEDMethod::gammaT[256];
+ uint8_t NeoGammaWLEDMethod::gammaT_inv[256];
+@@ -660,20 +705,11 @@ uint16_t NeoGammaWLEDMethod::gammaT16[256]; // 512 bytes, used by 16-bit LED typ
+ // re-calculates & fills gamma tables
+ void NeoGammaWLEDMethod::calcGammaTable(float gamma)
+ {
+-  float gamma_inv = 1.0f / gamma; // inverse gamma
+-  for (size_t i = 1; i < 256; i++) {
+-    gammaT[i] = (int)(powf((float)i / 255.0f, gamma) * 255.0f + 0.5f);
+-    gammaT_inv[i] = (int)(powf(((float)i - 0.5f) / 255.0f, gamma_inv) * 255.0f + 0.5f);
+-    #ifndef WLED_DISABLE_GLOBAL_PIXELBUFFER
+-    gammaT16[i] = (uint16_t)(powf((float)i / 255.0f, gamma) * 65535.0f + 0.5f);
+-    #endif
+-    //DEBUG_PRINTF_P(PSTR("gammaT[%d] = %d gammaT_inv[%d] = %d\n"), i, gammaT[i], i, gammaT_inv[i]);
+-  }
+-  gammaT[0] = 0;
+-  gammaT_inv[0] = 0;
++  const GammaCurve curve(gamma);
++  curve.fillTables(gammaT, gammaT_inv);
+   gammaGen++;
+   #ifndef WLED_DISABLE_GLOBAL_PIXELBUFFER
+-  gammaT16[0] = 0;
++  for (int i = 0; i < 256; i++) gammaT16[i] = (uint16_t)(curve.decode((float)i * (1.0f / 255.0f)) * 65535.0f + 0.5f); // same curve at 16 bits
+   #endif
+ }
+ 
+@@ -684,7 +720,6 @@ uint8_t NeoGammaWLEDMethod::Correct(uint8_t value)
+ 
+ uint32_t NeoGammaWLEDMethod::inverseGamma32(uint32_t color)
+ {
+-  if (!gammaCorrectCol) return color;
+   uint8_t w = W(color);
+   uint8_t r = R(color);
+   uint8_t g = G(color);
+diff --git a/wled00/colors.h b/wled00/colors.h
+index 6498082..de47088 100644
+--- a/wled00/colors.h
++++ b/wled00/colors.h
+@@ -52,10 +52,8 @@ class NeoGammaWLEDMethod {
+ #ifndef WLED_DISABLE_GLOBAL_PIXELBUFFER
+     static inline uint16_t rawGamma16(uint8_t val) { return gammaT16[val]; } // 16-bit result for 16-bit LED types (unity mapping if gamma is off)
+ #endif
+-    static inline uint32_t Correct32(uint32_t color) { // apply Gamma to RGBW32 color (WLED specific, not used by NPB)
+-      uint8_t  w = byte(color>>24), r = byte(color>>16), g = byte(color>>8), b = byte(color); // extract r, g, b, w channels
+-      w = gammaT[w]; r = gammaT[r]; g = gammaT[g]; b = gammaT[b];
+-      return (uint32_t(w) << 24) | (uint32_t(r) << 16) | (uint32_t(g) << 8) | uint32_t(b);
++    static inline uint32_t Correct32(uint32_t color) {                              // apply Gamma to RGBW32 color
++      return RGBW32(gammaT[R(color)], gammaT[G(color)], gammaT[B(color)], gammaT[W(color)]);
+     }
+   private:
+     static uint8_t gammaGen;
+diff --git a/wled00/const.h b/wled00/const.h
+index f0f281c..b99b103 100644
+--- a/wled00/const.h
++++ b/wled00/const.h
+@@ -375,6 +375,7 @@ static_assert(WLED_MAX_BUSSES <= 32, "WLED_MAX_BUSSES exceeds hard limit");
+ #define TYPE_TM1914              33            //RGB
+ #define TYPE_SM16825             34            //RGB + WW + CW
+ #define TYPE_TM1815              35            //RGBW (half speed TM1814)
++#define TYPE_UCS7604             37            //RGBW (16-bit), wled/WLED#5973 (36 there, taken here by TYPE_G1151)
+ #define TYPE_G1151               36            //Govee G1151 (Strip Light 2 Pro): 90 bit per IC, 16 bit G R B CW WW, each after 2 control bits
+ //TODO add support for SM16714, see https://wled.discourse.group/t/sm16714-pixel-ic/9794
+ #define TYPE_DIGITAL_MAX         39            // last usable digital type
+diff --git a/wled00/led.cpp b/wled00/led.cpp
+index be3e3d4..6699161 100644
+--- a/wled00/led.cpp
++++ b/wled00/led.cpp
+@@ -41,7 +41,7 @@ void applyValuesToSelectedSegs() {
+ 
+ void toggleOnOff()
+ {
+-  briOld = briT; // briT = 0 when off, briT = bri when on or in between while transitioning, store current value so brightness does not jump when toggling on/off during a transition
++  briOld16 = briT16; // adopt current brightness so toggling during a transition does not jump
+   if (bri == 0) {
+     bri = briLast;
+     strip.setPowerFlag(TRANSITION_POWER_ON | TRANSITION_POWER_TRIGGER);
+@@ -55,32 +55,32 @@ void toggleOnOff()
+ 
+ 
+ //scales the brightness with the briMultiplier factor
+-byte scaledBri(byte in)
++uint16_t scaledBri16(uint16_t in)
+ {
+-  unsigned val = ((unsigned)in*briMultiplier)/100;
+-  if (val > 255) val = 255;
+-  return (byte)val;
++  uint32_t val = ((uint32_t)in * briMultiplier) / 100;
++  if (val > (255U << 8)) val = 255U << 8;
++  return (uint16_t)val;
+ }
+ 
+ 
+-//applies global temporary brightness (briT) to strip
++//applies global temporary brightness (briT16) to strip
+ void applyBri() {
+   if (realtimeOverride || !(realtimeMode && arlsForceMaxBri))
+-    strip.setBrightness(briT);
++    strip.setBrightness16(briT16);
+ }
+ 
+ 
+ //applies global brightness and sets it as the "current" brightness (no transition)
+ void applyFinalBri() {
+-  briOld = bri;
+-  briT = bri;
++  briOld16 = (uint16_t)bri << 8;
++  briT16 = briOld16;
+   applyBri();
+   strip.trigger(); // force one last update
+ }
+ 
+ // local function to handle global brightness transition, called from stateUpdated(). Note: power flags are set in toggleOnOff()
+ void handleBriChange() {
+-  //DEBUG_PRINTF_P(PSTR("state update: briT: %d bri: %d briOld: %d, isPoweron: %d , isPoweroff %d, trigger: %d\n"), (int)briT, (int)bri, (int)briOld, (int)strip.isPoweringOn(), (int)strip.isPoweringOff(), (int)strip.isPowerTrigger());
++  //DEBUG_PRINTF_P(PSTR("state update: briT16: %d bri: %d briOld16: %d, isPoweron: %d , isPoweroff %d, trigger: %d\n"), (int)briT16, (int)bri, (int)briOld16, (int)strip.isPoweringOn(), (int)strip.isPoweringOff(), (int)strip.isPowerTrigger());
+   if (strip.getTransition() == 0) {
+     jsonTransitionOnce = false;
+     transitionActive = false;
+@@ -89,10 +89,10 @@ void handleBriChange() {
+   } else {
+     uint32_t now = millis();
+ 
+-    if ((!strip.isPoweringOn() && bri > 0 && (briOld == 0 || strip.isPoweringOff()))) {
++    if ((!strip.isPoweringOn() && bri > 0 && (briOld16 == 0 || strip.isPoweringOff()))) {
+       // Brightness was increased from zero; treat as power on if we're not already
+       strip.setPowerFlag(TRANSITION_POWER_ON | TRANSITION_POWER_TRIGGER);
+-    } else if (!strip.isPoweringOff() && bri == 0 && (briOld > 0 || strip.isPoweringOn())) {
++    } else if (!strip.isPoweringOff() && bri == 0 && (briOld16 > 0 || strip.isPoweringOn())) {
+       // Brightness was decreased to zero; treat as power off if we're not already
+       strip.setPowerFlag(TRANSITION_POWER_OFF | TRANSITION_POWER_TRIGGER);
+     }
+@@ -105,13 +105,15 @@ void handleBriChange() {
+         int duration = strip.getTransition();
+         int elapsed  = constrain((int)(now - transitionStartTime), 0, duration); // duration may have changed mid-flight
+         int progress = duration - elapsed;
+-        int delta    = (bri > 0 || blendingStyle == TRANSITION_FADE) ? (int)briT - (int)bri : 0; // spatial power-off doesn't fade
++        const int32_t targetBri = (uint16_t)bri << 8;
++        int32_t delta = (bri > 0 || blendingStyle == TRANSITION_FADE) ? (int32_t)briT16 - targetBri : 0; // spatial power-off doesn't fade
+         if (delta) {
+-          int room = (delta > 0) ? 255 - bri : bri;                           // headroom for the fade start on briT's side of bri
+-          elapsed  = max(elapsed, (duration * abs(delta) + room - 1) / room); // target moved: stretch so the start stays in range
++          int32_t room = (delta > 0) ? (255U << 8) - targetBri : targetBri; // headroom for the fade start on briT's side of bri
++          int32_t absDelta = delta > 0 ? delta : -delta;
++          elapsed = max(elapsed, (int)((duration * (int64_t)absDelta + room - 1) / room)); // target moved: stretch so the start stays in range
+         }
+-        if (elapsed) briOld = bri + delta * duration / elapsed;               // extrapolate from bri back through briT
+-        transitionStartTime = now - (duration - elapsed);                     // invert progress        
++        if (elapsed) briOld16 = targetBri + (int32_t)((int64_t)delta * duration / elapsed); // extrapolate from bri back through briT
++        transitionStartTime = now - (duration - elapsed); // invert progress
+         strip.clearPowerFlag((bri > 0) ? TRANSITION_POWER_OFF : TRANSITION_POWER_ON); // bri carries the target state
+       }
+       else
+@@ -123,7 +125,7 @@ void handleBriChange() {
+           strip.restartRuntime();         // and restart any running effect when powering on
+           if (blendingStyle != TRANSITION_FADE) applyFinalBri(); // set brightness immediately, otherwise it will fade-in -> this does not yet work. need to set to bri old? or bri last?
+         }
+-        briOld = briT;  // Adopt the current state of any existing fade transition
++        briOld16 = briT16;  // Adopt the current state of any existing fade transition
+         transitionStartTime = now;  // (Re)start global transition timer
+       }
+ 
+@@ -133,13 +135,13 @@ void handleBriChange() {
+ 
+       strip.clearPowerFlag(TRANSITION_POWER_TRIGGER);
+     } else {
+-      if (bri == briOld) return; // no change found
++      if (((uint16_t)bri << 8) == briOld16) return; // no change found
+ 
+       // Purely a brightness change.
+       // Strictly speaking someone might have set brightness 0->0 so we have to ignore that case during power off.
+       if (!strip.isPoweringOff()) {
+         // Any existing transition re-starts from where we are
+-        briOld = briT;
++        briOld16 = briT16;
+         transitionStartTime = now;
+       }
+     }
+@@ -156,11 +158,11 @@ void stateUpdated(byte callMode) {
+   //                     6: fx changed 7: hue 8: preset cycle 9: blynk 10: alexa 11: ws send only 12: button preset
+   setValuesFromFirstSelectedSeg();  // a much better approach would be to use main segment: setValuesFromMainSeg()
+ 
+-  if (bri != briOld || stateChanged) {
++  if (((uint16_t)bri << 8) != briOld16 || stateChanged) {
+     if (stateChanged) currentPreset = 0; //something changed, so we are no longer in the preset
+ 
+     if (callMode != CALL_MODE_NOTIFICATION && callMode != CALL_MODE_NO_NOTIFY) notify(callMode);
+-    if (bri != briOld && nodeBroadcastEnabled) sendSysInfoUDP(); // update on state
++    if (((uint16_t)bri << 8) != briOld16 && nodeBroadcastEnabled) sendSysInfoUDP(); // update on state
+ 
+     //set flag to update ws and mqtt
+     interfaceUpdateCallMode = callMode;
+@@ -177,7 +179,7 @@ void stateUpdated(byte callMode) {
+     nightlightDelayMs -= (now - nightlightStartTime);
+     nightlightStartTime = now;
+   }
+-  if (briT == 0) {
++  if (briT16 == 0) {
+     if (callMode != CALL_MODE_NOTIFICATION) strip.resetTimebase(); //effect start from beginning
+   }
+ 
+@@ -234,13 +236,13 @@ void handleTransitions() {
+       applyFinalBri();
+       return;
+     }
+-    // fade global brightness from briOld to bri, skip if powering off using spatial transition (avoid fading in parallel)
+-    // note: power on sets briOld = bri so it wont fade but still allows global brightness change during that transition which then will fade
++    // fade global brightness from briOld16 to bri, skip if powering off using spatial transition (avoid fading in parallel)
++    // note: power on starts at the target brightness, but a later brightness change can still fade
+     if (!strip.isPoweringOff() || blendingStyle == TRANSITION_FADE) {
+-      byte briTO = briT;
+-      int deltaBri = (int)bri - (int)briOld;
+-      briT = briOld + (deltaBri * progress / duration);
+-      if (briTO != briT) applyBri();
++      uint16_t briTO = briT16;
++      int32_t deltaBri = (int32_t)((uint16_t)bri << 8) - (int32_t)briOld16;
++      briT16 = (uint16_t)((int32_t)briOld16 + ((int64_t)deltaBri * progress / duration));
++      if (briTO != briT16) applyBri();
+     }
+   }
+ }
+diff --git a/wled00/led_types.h b/wled00/led_types.h
+index 380d9a9..abbb022 100644
+--- a/wled00/led_types.h
++++ b/wled00/led_types.h
+@@ -32,11 +32,12 @@ inline constexpr LedTypeDef LED_TYPE_TABLE[] = {
+   { TYPE_WS2812_RGB,    "WS281x RGB",             0,                                  "GRB",    300,  900,  700,  500,  100, {} },
+   { TYPE_WS2811_400KHZ, "400kHz RGB",             0,                                  "GRB",    800, 1700, 1600,  900,  300, {} },
+   { TYPE_TM1829,        "TM1829 RGB",             0,                                  "BRG",    300,  900,  800,  400,  200, {} },
+-  { TYPE_UCS8903,       "UCS8903 RGB",            LT_16BIT,                           "RGB",    400,  850,  800,  450,  500, {} },
++  { TYPE_UCS8903,       "UCS8903 RGB",            LT_16BIT,                           "RGB",    420,  850,  840,  430,  500, {} },
+   { TYPE_APA106,        "APA106/PL9823 RGB",      0,                                  "GRB",    350, 1350, 1350,  350,   50, {} },
+   { TYPE_TM1914,        "TM1914 RGB",             0,                                  "GRB",    360,  890,  720,  530,  200, {} },
+   { TYPE_SK6812_RGBW,   "SK6812/WS2814 RGBW",     LT_W,                               "GRBW",   300,  900,  800,  450,  200, {} },
+-  { TYPE_UCS8904,       "UCS8904 RGBW",           LT_W | LT_16BIT,                    "RGBW",   400,  850,  800,  450,  500, {} },
++  { TYPE_UCS8904,       "UCS8904 RGBW",           LT_W | LT_16BIT,                    "RGBW",   420,  850,  840,  430,  500, {} },
++  { TYPE_UCS7604,       "UCS7604 RGBW",           LT_W | LT_16BIT,                    "RGBW",   420,  850,  840,  430,  500, {} },
+   { TYPE_TM1814,        "TM1814 RGBW",            LT_W | LT_REFRESH,                  "WRGB",   360,  890,  720,  530,  200, {} },
+   { TYPE_TM1815,        "TM1815 RGBW",            LT_W | LT_REFRESH,                  "WRGB",   740, 1780, 1440, 1060,  200, {} },
+   { TYPE_FW1906,        "FW1906/WS2811 RGBCCT",   LT_W | LT_CCT,                      "GRBCW-", 400,  850,  800,  450,  300, {} },
+diff --git a/wled00/set.cpp b/wled00/set.cpp
+index 037dbea..b682609 100644
+--- a/wled00/set.cpp
++++ b/wled00/set.cpp
+@@ -451,7 +451,7 @@ void handleSettingsSet(AsyncWebServerRequest *request, byte subPage)
+       gammaCorrectBri = false;
+       gammaCorrectCol = false;
+     }
+-    NeoGammaWLEDMethod::calcGammaTable(gammaCorrectVal); // fill look-up tables
++    BusManager::updateGammaUse(true);
+ 
+     t = request->arg(F("TD")).toInt();
+     if (t >= 0) transitionDelayDefault = t;
+diff --git a/wled00/src/WLEDpixelBus/WLEDpixelBus.cpp b/wled00/src/WLEDpixelBus/WLEDpixelBus.cpp
+index 3c1a448..5808aed 100644
+--- a/wled00/src/WLEDpixelBus/WLEDpixelBus.cpp
++++ b/wled00/src/WLEDpixelBus/WLEDpixelBus.cpp
+@@ -236,13 +236,13 @@ PixelBus* createBus(BusDriver driver, int8_t pin, const BusProperties& propertie
+   // Apply framing and signal properties before begin() so buffer allocation and
+   // peripheral setup see the complete bus description.
+   if (bus) {
+-    bus->setPrefixLen(properties.prefixLen);
+-    bus->setPrefixData(properties.prefixData, properties.prefixLen);
+-    bus->setSuffixLen(properties.suffixLen);
+-    bus->setSuffixData(properties.suffixData, properties.suffixLen);
++    if (!bus->setFraming(properties.prefixData, properties.prefixLen, properties.suffixData, properties.suffixLen)) {
++      delete bus;
++      return nullptr;
++    }
+     bus->setInverted(properties.invertOutput);
+     bus->setEncoder(ColorEncoder(properties.channelColors, properties.numChannels, properties.invertMask, properties.is16bit));
+-    bus->setGapBits(properties.gapBits);
++    bus->setGapBits(properties.gapBits, properties.gapOnes);
+   }
+ 
+   return bus;
+diff --git a/wled00/src/WLEDpixelBus/WLEDpixelBus.h b/wled00/src/WLEDpixelBus/WLEDpixelBus.h
+index 2fe2e02..8b36420 100644
+--- a/wled00/src/WLEDpixelBus/WLEDpixelBus.h
++++ b/wled00/src/WLEDpixelBus/WLEDpixelBus.h
+@@ -105,6 +105,7 @@ static constexpr uint8_t MAX_CUSTOM_CHANNELS = 6; // note: changing this wont pr
+ static constexpr uint8_t TM1814_PREFIX_LEN  = 8; // C1+C2 current-config prefix
+ static constexpr uint8_t TM1914_PREFIX_LEN  = 6; // mode-setting prefix
+ static constexpr uint8_t SM16825_SUFFIX_LEN = 4; // per-frame configuration suffix
++static constexpr uint8_t UCS7604_PREFIX_LEN = 15; // mode and current prefix (wled/WLED#5973; prefix/suffix: 255 bytes max)
+ 
+ /**
+  * White-channel swap selector, decoded from the upper nibble of WLED's color-order byte.
+@@ -119,8 +120,6 @@ enum WSwap : uint8_t {
+   WSWAP_WWCW = 4, // swap WW & CW
+ };
+ 
+-static constexpr uint8_t MAX_PREFIX_BYTES = 8;
+-static constexpr uint8_t MAX_SUFFIX_BYTES = 8;
+ 
+ // Wire description of a one-wire digital bus. User color order is not a field:
+ // BusDigital bakes it into channelColors once, before the encoder is built.
+@@ -133,11 +132,12 @@ struct BusProperties {
+   bool     invertOutput = false;
+   LedTiming timing = LedTiming(300, 900, 700, 500, 300);
+   uint8_t  prefixLen = 0;
+-  uint8_t  prefixData[MAX_PREFIX_BYTES] = {};
++  const uint8_t* prefixData = nullptr;
+   uint8_t  suffixLen = 0;
+-  uint8_t  suffixData[MAX_SUFFIX_BYTES] = {};
++  const uint8_t* suffixData = nullptr;
+   uint8_t  gapBits[MAX_CUSTOM_CHANNELS] = {}; // zero bits sent before each wire channel, pixels are bit-packed when any is > 0 (Govee G1151: 2,2,2,2,2)
+   uint8_t  gapTotal() const { uint8_t t = 0; for (uint8_t g : gapBits) t += g; return t; }
++  bool     gapOnes = false; // the gap bits are sent as ones, not zeros (Govee G1151: its 2 bit current fields)
+ };
+ 
+ /**
+@@ -225,12 +225,12 @@ public:
+   void     encodeGeneric(uint32_t c, const CctPixel& cct, uint8_t* out) const;
+ 
+   // all 16-bit types: encode from a 16-bit value per color source (v[ChannelSource], v[CH_UNUSED] = 0), scaled by bri
+-  inline void encode16(const uint16_t* v, uint8_t* out, uint8_t bri) const {
++  inline void encode16(const uint16_t* v, uint8_t* out, uint16_t bri) const { // bri: Q8.8
+     const uint8_t n = getColorChannels();
+     for (uint8_t i = 0; i < n; i++) {
+       uint32_t x = _channelMap[i] <= CH_CW ? v[_channelMap[i]] : 0;
+       if (_invertMask & (1u << i)) x ^= 0xFFFF;
+-      x = (x * bri + 127) / 255;
++      x = (x * bri + (255U << 7)) / (255U << 8);
+       out[i*2]   = x >> 8;
+       out[i*2+1] = x & 0xFF;
+     }
+@@ -267,17 +267,17 @@ protected:
+   size_t   _encodeBufferSize = 0;     // allocated size in bytes
+   uint16_t _numPixels = 0;
+   uint8_t  _prefixLen = 0;            // byte length of chip prefix at start of _encodeBuffer
+-  uint8_t  _prefixData[MAX_PREFIX_BYTES] = {};
++  uint8_t* _framingData = nullptr;    // prefix followed by suffix; allocated only when framing bytes are needed
+   ColorEncoder _encoder;              // color encoder, set by derived class constructors
+   uint8_t  _ledType   = 0;            // LED chip type (e.g. 31=TM1814); 0 = generic
+   uint8_t* _pixelData = nullptr;      // _encodeBuffer + _prefixLen, cached to avoid per-call addition
+   uint8_t  _suffixLen = 0;            // byte length of chip suffix appended after pixel data
+-  uint8_t  _suffixData[MAX_SUFFIX_BYTES] = {};
+   bool     _inverted  = false;        // physical output signal inversion (polarity)
+   uint8_t  _busBri = 255;  // brightness for color_fade() in setPixelColor() (software scaling, can be on top of hardware scaling)
+-  uint8_t  _encBri = 255;  // encoder brightness for 16-bit types (SM16825/UCS8903/UCS8904):
++  uint16_t _encBri = 255U << 8;  // Q8.8 encoder brightness for 16-bit types (SM16825/UCS8903/UCS8904):
+   uint8_t  _padBits = 0;   // zero bits per pixel (sum of _gapBits), pixels are bit-packed in _pixelData when > 0
+   uint8_t  _gapBits[MAX_CUSTOM_CHANNELS] = {}; // zero bits before each wire channel
++  bool     _gapOnes = false;                   // ... or one bits
+ 
+   // AI: below section was generated by an AI
+   // Bit-packed pixels (_padBits > 0): a pixel occupies getPixelBytes()*8 + _padBits bits, MSB first, and is not byte aligned;
+@@ -303,12 +303,12 @@ protected:
+   // from bit on, as one bit stream: whole bytes are stored, only the first and last byte keep their bits outside the pixel.
+   // chBits <= 16, gaps[c] <= 16: the accumulator never holds more than 7 + 16 meaningful bits.
+   template <typename Get>
+-  [[gnu::always_inline]] static constexpr void packStream(uint8_t* dst, size_t bit, uint8_t nch, uint8_t chBits, const uint8_t* gaps, Get get) {
++  [[gnu::always_inline]] static constexpr void packStream(uint8_t* dst, size_t bit, uint8_t nch, uint8_t chBits, const uint8_t* gaps, Get get, bool ones = false) {
+     uint8_t* out = dst + (bit >> 3);
+     uint32_t n   = bit & 7;                              // bits in acc not stored yet
+     uint32_t acc = n ? (uint32_t)(*out >> (8 - n)) : 0;  // the first byte's bits before bit are kept
+     for (uint8_t c = 0; c < nch; c++) {
+-      acc <<= gaps[c]; n += gaps[c];
++      acc <<= gaps[c]; if (ones) acc |= (1u << gaps[c]) - 1; n += gaps[c];
+       while (n >= 8) { n -= 8; *out++ = (uint8_t)(acc >> n); }
+       acc = (acc << chBits) | get(c); n += chBits;
+       while (n >= 8) { n -= 8; *out++ = (uint8_t)(acc >> n); }
+@@ -316,9 +316,9 @@ protected:
+     if (n) *out = (uint8_t)((*out & (0xFFu >> n)) | (acc << (8 - n))); // last byte: the next pixel's bits are kept
+   }
+   // copy nch byte aligned channels of chBytes each from src into dst starting at bit, gaps[c] zero bits before channel c
+-  static constexpr void packChannels(uint8_t* dst, size_t bit, const uint8_t* src, uint8_t chBytes, uint8_t nch, const uint8_t* gaps) {
+-    if (chBytes == 2) packStream(dst, bit, nch, 16, gaps, [src](uint8_t c) { return (uint32_t)src[2 * c] << 8 | src[2 * c + 1]; });
+-    else              packStream(dst, bit, nch, 8,  gaps, [src](uint8_t c) { return (uint32_t)src[c]; });
++  static constexpr void packChannels(uint8_t* dst, size_t bit, const uint8_t* src, uint8_t chBytes, uint8_t nch, const uint8_t* gaps, bool ones = false) {
++    if (chBytes == 2) packStream(dst, bit, nch, 16, gaps, [src](uint8_t c) { return (uint32_t)src[2 * c] << 8 | src[2 * c + 1]; }, ones);
++    else              packStream(dst, bit, nch, 8,  gaps, [src](uint8_t c) { return (uint32_t)src[c]; }, ones);
+   }
+   // inverse of packChannels()
+   static constexpr void unpackChannels(uint8_t* dst, const uint8_t* src, size_t bit, uint8_t chBytes, uint8_t nch, const uint8_t* gaps) {
+@@ -332,7 +332,7 @@ protected:
+   // copy a byte aligned encoded pixel into the bit-packed buffer at pixel pos (checked in WLEDpixelBus_PackTest.cpp)
+   void packPixel(size_t pos, const uint8_t* scratch) {
+     const uint8_t chBytes = _encoder.is16bit() ? 2 : 1;
+-    packChannels(_pixelData, pos * packedPixelBits(), scratch, chBytes, _encoder.getPixelBytes() / chBytes, _gapBits);
++    packChannels(_pixelData, pos * packedPixelBits(), scratch, chBytes, _encoder.getPixelBytes() / chBytes, _gapBits, _gapOnes);
+   }
+   // inverse of packPixel(): copy pixel pos out of the bit-packed buffer into a byte aligned scratch buffer
+   void unpackPixel(size_t pos, uint8_t* scratch) const {
+@@ -341,24 +341,44 @@ protected:
+   }
+   // AI: end
+ 
++  void savePrefixData(const uint8_t* data, uint8_t len) {
++    if (!data || !_framingData || !_prefixLen || !len) return;
++    if (len > _prefixLen) len = _prefixLen;
++    if (data != _framingData) memcpy(_framingData, data, len);
++  }
++
++  void saveSuffixData(const uint8_t* data, uint8_t len) {
++    if (!data || !_framingData || !_suffixLen || !len) return;
++    if (len > _suffixLen) len = _suffixLen;
++    uint8_t* suffixData = _framingData + _prefixLen;
++    if (data != suffixData) memcpy(suffixData, data, len);
++  }
++
+ public:
+   virtual ~PixelBus() {
+     if (_encodeBuffer) { free(_encodeBuffer); _encodeBuffer = nullptr; }
++    free(_framingData);
+   }
+ 
+   /**
+-   * Reserve prefix bytes before pixel data. Must be called BEFORE begin().
+-   * allocateEncodeBuffer() reserves the prefix region; updatePrefix() fills or updates it.
+-   * @param len  Number of prefix bytes to reserve
++   * Reserve prefix and suffix bytes and keep their data (heap, only when there are any). Must be called BEFORE begin().
++   * allocateEncodeBuffer() writes them; updatePrefix()/updateSuffix() change them. False if out of memory.
+    */
+-  void setPrefixLen(uint8_t len) {
+-    _prefixLen = len > MAX_PREFIX_BYTES ? MAX_PREFIX_BYTES : len;
+-  }
+-
+-  void setPrefixData(const uint8_t* data, uint8_t len) {
+-    if (!data) return;
+-    if (len > MAX_PREFIX_BYTES) len = MAX_PREFIX_BYTES;
+-    memcpy(_prefixData, data, len);
++  bool setFraming(const uint8_t* prefixData, uint8_t prefixLen, const uint8_t* suffixData, uint8_t suffixLen) {
++    const size_t framingBytes = (size_t)prefixLen + suffixLen;
++    uint8_t* framingData = nullptr;
++    free(_framingData); // free old data
++    _framingData = nullptr;
++    if (framingBytes) {
++      framingData = (uint8_t*)calloc(framingBytes, sizeof(uint8_t));
++      if (!framingData) return false;
++      if (prefixData && prefixLen) memcpy(framingData, prefixData, prefixLen);
++      if (suffixData && suffixLen) memcpy(framingData + prefixLen, suffixData, suffixLen);
++      _framingData = framingData;
++    }
++    _prefixLen = prefixLen;
++    _suffixLen = suffixLen;
++    return true;
+   }
+ 
+   /**
+@@ -368,8 +388,10 @@ public:
+    * @param len   Must be <= _prefixLen (will be clamped)
+    */
+   virtual void updatePrefix(const uint8_t* data, uint8_t len) {
+-    if (!_encodeBuffer || len == 0) return;
++    if (!data || !_prefixLen || len == 0) return;
+     if (len > _prefixLen) len = _prefixLen;
++    savePrefixData(data, len);
++    if (!_encodeBuffer) return;
+     memcpy(_encodeBuffer, data, len);
+   }
+ 
+@@ -385,7 +407,8 @@ public:
+    * Must be called BEFORE begin().
+    * Only supported by drivers that transmit _encodeBufferSize bytes (RMT, I2S, PARLIO, parallel SPI), see createBus().
+    */
+-  void setGapBits(const uint8_t* gaps) {
++  void setGapBits(const uint8_t* gaps, bool ones = false) {
++    _gapOnes = ones;
+     _padBits = 0;
+     for (uint8_t c = 0; c < MAX_CUSTOM_CHANNELS; c++) { _gapBits[c] = gaps[c] > 16 ? 16 : gaps[c]; _padBits += _gapBits[c]; }
+   }
+@@ -396,7 +419,7 @@ public:
+   }
+ 
+   void setBusBri(uint8_t b) { _busBri = b; } // TODO: brightness scaling/parameters may need some refinement
+-  void setEncBri(uint8_t b) { _encBri = b; }
++  void setEncBri(uint16_t b) { _encBri = b; }
+   inline uint8_t getBusBri() const { return _busBri; }
+ 
+   /**
+@@ -423,21 +446,6 @@ public:
+   bool hasPrefix() const { return _prefixLen > 0; }
+   uint8_t getPrefixLen() const { return _prefixLen; }
+ 
+-  /**
+-   * Reserve suffix bytes after pixel data. Must be called BEFORE begin().
+-   * allocateEncodeBuffer() initialises the suffix region; updateSuffix() overwrites it.
+-   * @param len  Number of suffix bytes to reserve
+-   */
+-  void setSuffixLen(uint8_t len) {
+-    _suffixLen = len > MAX_SUFFIX_BYTES ? MAX_SUFFIX_BYTES : len;
+-  }
+-
+-  void setSuffixData(const uint8_t* data, uint8_t len) {
+-    if (!data) return;
+-    if (len > MAX_SUFFIX_BYTES) len = MAX_SUFFIX_BYTES;
+-    memcpy(_suffixData, data, len);
+-  }
+-
+   /**
+    * Overwrite the suffix bytes in _encodeBuffer.
+    * Must be called AFTER begin() (i.e. after allocateEncodeBuffer()). No-op if buffer not ready.
+@@ -445,8 +453,10 @@ public:
+    * @param len   Must be <= _suffixLen (will be clamped)
+    */
+   virtual void updateSuffix(const uint8_t* data, uint8_t len) {
+-    if (!_pixelData || _suffixLen == 0 || len == 0) return;
++    if (!data || !_suffixLen || len == 0) return;
+     if (len > _suffixLen) len = _suffixLen;
++    saveSuffixData(data, len);
++    if (!_pixelData) return;
+     memcpy(_pixelData + getPixelDataBytes(_numPixels), data, len);
+   }
+ 
+@@ -498,10 +508,11 @@ public:
+     if (_padBits) {
+       uint8_t gaps[MAX_CUSTOM_CHANNELS];
+       memcpy(gaps, _gapBits, sizeof(gaps));
++      const bool ones = _gapOnes;
+       const size_t bits = packedPixelBits();
+       for (unsigned i = 0; i < n; i++) {
+         fill(i, w);
+-        packStream(data, (size_t)pos(i) * bits, nch, 16, gaps, [&w](uint8_t c) __attribute__((always_inline)) { return (uint32_t)w[c]; });
++        packStream(data, (size_t)pos(i) * bits, nch, 16, gaps, [&w](uint8_t c) __attribute__((always_inline)) { return (uint32_t)w[c]; }, ones);
+       }
+       return;
+     }
+@@ -598,6 +609,21 @@ public:
+   virtual void clearEncodeBuffer() {
+     if (_pixelData && _numPixels > 0) {
+       memset(_pixelData, 0, getPixelDataBytes(_numPixels));
++      fillGapBits(_numPixels);
++    }
++  }
++
++  // gaps sent as ones: set them in every pixel (the pixel packer keeps the bits it does not write)
++  void fillGapBits(size_t numPixels) {
++    if (!_gapOnes || !_padBits || !_pixelData) return;
++    const uint8_t chBytes = _encoder.is16bit() ? 2 : 1;
++    const uint8_t nch = _encoder.getPixelBytes() / chBytes;
++    for (size_t p = 0; p < numPixels; p++) {
++      size_t bit = p * packedPixelBits();
++      for (uint8_t c = 0; c < nch; c++) {
++        for (uint8_t g = 0; g < _gapBits[c]; g++, bit++) _pixelData[bit >> 3] |= 0x80 >> (bit & 7);
++        bit += chBytes * 8;
++      }
+     }
+   }
+ 
+@@ -636,6 +662,7 @@ public:
+    * @param numChannels bytes per pixel in the encoded stream
+    */
+   virtual bool allocateEncodeBuffer(uint16_t numPixels, uint8_t numChannels) {
++    if ((_prefixLen || _suffixLen) && !_framingData) return false;
+     const size_t pixelBytes = _padBits ? getPixelDataBytes(numPixels) : (size_t)numPixels * numChannels; // bit-packed pixels need fewer, non multiple bytes
+     // note: if suffix is used, pixelBytes must align with physical bus requirements, we assume pixels*channels matches a physically possible layout
+     size_t needed = _prefixLen + pixelBytes + _suffixLen;
+@@ -651,12 +678,14 @@ public:
+     memset(_encodeBuffer, 0, needed);
+     _encodeBufferSize = needed;
+     _pixelData = _encodeBuffer + _prefixLen;
+-    if (_prefixLen > 0) memcpy(_encodeBuffer, _prefixData, _prefixLen);
+-    if (_suffixLen > 0) memcpy(_pixelData + pixelBytes, _suffixData, _suffixLen);
++    if (_prefixLen > 0) memcpy(_encodeBuffer, _framingData, _prefixLen);
++    if (_suffixLen > 0) memcpy(_pixelData + pixelBytes, _framingData + _prefixLen, _suffixLen);
++    fillGapBits(numPixels);
+     return true;
+   }
+ 
+   size_t   getEncodeBufferSize() const { return _encodeBufferSize; }
++  size_t   getFramingDataSize() const { return _prefixLen + _suffixLen; }
+   const uint8_t* getEncodeBuffer() const { return _encodeBuffer; } // diagnostics (/json/info)
+   virtual uint16_t getNumPixels() const { return _numPixels; }
+   void setNumPixels(uint16_t n) { _numPixels = n; }
+diff --git a/wled00/src/WLEDpixelBus/WLEDpixelBus_ESP8266.cpp b/wled00/src/WLEDpixelBus/WLEDpixelBus_ESP8266.cpp
+index c34c832..d6cff42 100644
+--- a/wled00/src/WLEDpixelBus/WLEDpixelBus_ESP8266.cpp
++++ b/wled00/src/WLEDpixelBus/WLEDpixelBus_ESP8266.cpp
+@@ -224,6 +224,7 @@ Esp8266DmaBus::~Esp8266DmaBus() {
+ //   Idle/reset are handled by _idleBuf + descriptor chain.
+ // ---------------------------------------------------------------------------
+ bool Esp8266DmaBus::allocateEncodeBuffer(uint16_t numPixels, uint8_t numChannels) {
++  if ((_prefixLen || _suffixLen) && !_framingData) return false;
+   // 4-step I2S encoding: each source byte → 4 encoded bytes
+   const size_t sourcePixelBytes = (size_t)numPixels * numChannels;
+   const size_t prefixBytes = (size_t)_prefixLen * 4;
+@@ -237,12 +238,13 @@ bool Esp8266DmaBus::allocateEncodeBuffer(uint16_t numPixels, uint8_t numChannels
+   memset(_encodeBuffer, 0, needed);
+   _encodeBufferSize = needed;
+   _pixelData = _encodeBuffer + prefixBytes;
+-  updatePrefix(_prefixData, _prefixLen);
++  updatePrefix(_framingData, _prefixLen);
+   if (_suffixLen > 0) {
+     uint32_t* dst = (uint32_t*)(_pixelData + pixelBytes);
+-    for (uint8_t i = 0; i < _suffixLen; i++) {
++    const uint8_t* suffixData = _framingData + _prefixLen;
++    for (size_t i = 0; i < _suffixLen; i++) {
+       uint32_t word = 0;
+-      uint8_t v = _suffixData[i];
++      uint8_t v = suffixData[i];
+       for (int bit = 7; bit >= 0; bit--) {
+         word <<= 4;
+         if (_inverted) word |= (v & (1 << bit)) ? 0x1u : 0x7u;
+@@ -568,8 +570,9 @@ void Esp8266DmaBus::scaleAll(uint8_t scale) {
+ }
+ 
+ void Esp8266DmaBus::updatePrefix(const uint8_t* data, uint8_t len) {
+-  if (!_encodeBuffer || !data || _prefixLen == 0 || len == 0) return;
++  if (!_pixelData || !data || _prefixLen == 0 || len == 0) return;
+   if (len > _prefixLen) len = _prefixLen;
++  savePrefixData(data, len);
+   uint32_t* dst = (uint32_t*)_encodeBuffer;
+   for (uint8_t i = 0; i < len; i++) {
+     uint32_t word = 0;
+@@ -586,6 +589,7 @@ void Esp8266DmaBus::updatePrefix(const uint8_t* data, uint8_t len) {
+ void Esp8266DmaBus::updateSuffix(const uint8_t* data, uint8_t len) {
+   if (!_pixelData || !data || _suffixLen == 0 || len == 0) return;
+   if (len > _suffixLen) len = _suffixLen;
++  saveSuffixData(data, len);
+   const size_t pixelBytes = (size_t)_numPixels * _encoder.getPixelBytes();
+   uint32_t* dst = (uint32_t*)(_pixelData + pixelBytes * 4);
+   for (uint8_t i = 0; i < len; i++) {
+diff --git a/wled00/src/WLEDpixelBus/WLEDpixelBus_Features.h b/wled00/src/WLEDpixelBus/WLEDpixelBus_Features.h
+index f8a4efd..b83a65a 100644
+--- a/wled00/src/WLEDpixelBus/WLEDpixelBus_Features.h
++++ b/wled00/src/WLEDpixelBus/WLEDpixelBus_Features.h
+@@ -30,6 +30,10 @@ static constexpr uint8_t SM16825_SUFFIX[4] = { 0xFF, 0xFF, 0xFF, 0x9F }; // set
+ //static constexpr uint8_t TM1914_PREFIX[6] = { 0xFF, 0xFF, 0xFA, 0x00, 0x00, 0x05 }; DIN only
+ //static constexpr uint8_t TM1914_PREFIX[6] = { 0xFF, 0xFF, 0xF5, 0x00, 0x00, 0x0A }; FDIN only
+ static constexpr uint8_t TM1914_PREFIX[6] = { 0xFF, 0xFF, 0xFF, 0x00, 0x00, 0x00 };
++// UCS7604 prefix: the mode (800kHz, 16bit) and the 5 current scale settings (set to max), see datasheet and fastled issue #2088
++static constexpr uint8_t UCS7604_PREFIX[15] = {
++  0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x00, 0x03, 0x8B, 0x0F, 0x0F, 0x0F, 0x0F, 0x00, 0x00
++};
+ 
+ 
+ namespace WLEDpixelBus {
+@@ -51,34 +55,33 @@ namespace WLEDpixelBus {
+  * @param stepOut     Output: current step to program into the chip (0..numSteps-1).
+  * @param scaleOut    Output: color scale to apply to pixel data (0..255; 255 = no change).
+  */
+-inline void mapBrightnessToCurrentStep(uint8_t brightness, uint8_t numSteps, uint8_t minBri, uint8_t& stepOut, uint8_t& scaleOut) {
++inline void mapBrightnessToCurrentStep(uint16_t brightness, uint8_t numSteps, uint8_t minBri, uint8_t& stepOut, uint8_t& scaleOut) {
+   if (brightness == 0 || numSteps == 0) {
+     stepOut = 0; scaleOut = 0;
+     return;
+   }
+ 
+   const uint8_t maxStep = numSteps - 1;
+-  // Q16.8 step size: (255 - minBri) / maxStep
+-  const uint32_t range   = 255 - minBri;
+-  const uint32_t stepFP  = (range << 8) / maxStep;  // Q16.8
++  const uint32_t minBriFP = (uint32_t)minBri << 8;
+ 
+-  if (brightness <= minBri) {
++  if (brightness <= minBriFP) {
+     // Below minimum current floor: use step 0, scale colors down proportionally.
+     stepOut  = 0;
+-    scaleOut = ((uint16_t)brightness * 255) / minBri;
++    scaleOut = ((uint32_t)brightness * 255) / minBriFP;
+     return;
+   }
+ 
++  const uint32_t range = (255U << 8) - minBriFP;
++  const uint32_t stepFP = range / maxStep;
+   // Compute ceiling step: smallest step whose brightness >= target.
+-  const uint32_t diffFP = (uint32_t)(brightness - minBri) << 8;  // Q16.8
+-  uint32_t step = (diffFP + stepFP - 1) / stepFP;                 // ceiling division
++  const uint32_t diffFP = brightness - minBriFP;
++  uint32_t step = (diffFP + stepFP - 1) / stepFP;
+   if (step > maxStep) step = maxStep;
+ 
+   // Actual brightness at this step (integer floor, guaranteed >= brightness).
+-  const uint32_t curBri = minBri + (step * range) / maxStep;
+-
++  const uint32_t curBri = minBriFP + (step * range) / maxStep;
+   stepOut  = (uint8_t)step;
+-  scaleOut = (uint8_t)(((uint16_t)brightness * 255) / curBri);  // always <= 255
++  scaleOut = (uint8_t)(((uint32_t)brightness * 255) / curBri);
+ }
+ 
+ } // namespace WLEDpixelBus
+diff --git a/wled00/src/WLEDpixelBus/WLEDpixelBus_Timings.h b/wled00/src/WLEDpixelBus/WLEDpixelBus_Timings.h
+index 1d4c422..d8fa7cc 100644
+--- a/wled00/src/WLEDpixelBus/WLEDpixelBus_Timings.h
++++ b/wled00/src/WLEDpixelBus/WLEDpixelBus_Timings.h
+@@ -55,7 +55,7 @@ inline size_t calc4StepResetDmaBytes(const LedTiming& timing, uint8_t dmaBytesPe
+   uint32_t resetNs = timing.reset_us * 1000;
+   uint32_t bitPeriodNs = timing.bitPeriod() + 1; // +1 to prevent div by zero
+   uint32_t zeroCycles = resetNs / bitPeriodNs;
+-  return (size_t)zeroCycles * dmaBytesPerLedBit;
++  return (size_t)zeroCycles * dmaBytesPerLedBit + 4; // add 4 bytes to ensure non zero and for safety (wled/WLED#5969)
+ }
+ 
+ // Compute DMA buffer size aligned to 4 bytes and clamped to bounds.
+diff --git a/wled00/udp.cpp b/wled00/udp.cpp
+index 0cc2bcd..b5ae36a 100644
+--- a/wled00/udp.cpp
++++ b/wled00/udp.cpp
+@@ -430,11 +430,7 @@ void realtimeLock(uint32_t timeoutMs, byte md)
+     realtimeTimeout = (timeoutMs == 255001 || timeoutMs == 65000) ? UINT32_MAX : millis() + timeoutMs;
+   }
+   realtimeMode = md;
+-  // switch gamma table to unity when realtime mode disables gamma correction, restore otherwise
+-  if (arlsDisableGammaCorrection && md != REALTIME_MODE_INACTIVE)
+-    NeoGammaWLEDMethod::calcGammaTable(1.0f);
+-  else
+-    NeoGammaWLEDMethod::calcGammaTable(gammaCorrectVal);
++  BusManager::updateGammaUse();
+ 
+   if (realtimeOverride) return;
+   if (arlsForceMaxBri) strip.setBrightness(255, true);
+@@ -444,10 +440,10 @@ void realtimeLock(uint32_t timeoutMs, byte md)
+ void exitRealtime() {
+   if (!realtimeMode) return;
+   if (realtimeOverride == REALTIME_OVERRIDE_ONCE) realtimeOverride = REALTIME_OVERRIDE_NONE;
+-  strip.setBrightness(bri, true);
+   realtimeTimeout = 0; // cancel realtime mode immediately
+   realtimeMode = REALTIME_MODE_INACTIVE; // inform UI immediately
+-  NeoGammaWLEDMethod::calcGammaTable(gammaCorrectVal); // restore gamma table after realtime mode
++  BusManager::updateGammaUse();
++  strip.setBrightness(bri, true);
+   realtimeIP[0] = 0;
+   if (useMainSegmentOnly) { // unfreeze live segment again
+     strip.getMainSegment().freeze = false;
+diff --git a/wled00/wled.h b/wled00/wled.h
+index 100b2aa..18f3f21 100644
+--- a/wled00/wled.h
++++ b/wled00/wled.h
+@@ -392,6 +392,7 @@ WLED_GLOBAL bool cctICused          _INIT(true);  // CCT IC used (Athom 15W bulb
+ WLED_GLOBAL bool cctICused          _INIT(false); // CCT IC used (Athom 15W bulbs)
+ #endif
+ WLED_GLOBAL bool gammaCorrectCol    _INIT(true);  // use gamma correction on colors
++WLED_GLOBAL bool applyGamma         _INIT(true);  // apply gamma correction to colors if not (temporarily) disabled
+ WLED_GLOBAL bool gammaCorrectBri    _INIT(false); // use gamma correction on brightness
+ WLED_GLOBAL float gammaCorrectVal   _INIT(2.2f);  // gamma correction value
+ 

@@ -10,31 +10,6 @@ use esp_hal::{Async, Blocking};
 use pixelbus_core::color::rgbw32;
 use pixelbus_core::timing::LedTiming;
 
-/// malloc/free for the C++ code linked into the bench and size binaries: a bump arena (they build a few buses and
-/// never need memory back). Only linked where C++ is.
-#[cfg(feature = "cpp")]
-pub mod cpp_rt {
-  use core::ptr::addr_of_mut;
-  const ARENA_BYTES: usize = 96 * 1024;
-  static mut ARENA: [u8; ARENA_BYTES] = [0; ARENA_BYTES];
-  static mut ARENA_USED: usize = 0;
-
-  #[no_mangle]
-  extern "C" fn malloc(n: usize) -> *mut u8 {
-    // single core and no interrupt allocates: plain statics are enough
-    unsafe {
-      let at = (ARENA_USED + 7) & !7;
-      if at + n > ARENA_BYTES {
-        return core::ptr::null_mut();
-      }
-      ARENA_USED = at + n;
-      addr_of_mut!(ARENA).cast::<u8>().add(at)
-    }
-  }
-  #[no_mangle]
-  extern "C" fn free(_: *mut u8) {}
-}
-
 /// RMT source clock used here: 80 MHz APB with divider 1, 12.5 ns per tick.
 pub const RMT_HZ: u32 = 80_000_000;
 

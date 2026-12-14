@@ -121,37 +121,37 @@ fn ui_file_matches() -> bool {
   ok
 }
 // AI: end
-static JS_IRO: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/JS_iro"));
-static FAVICON: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/favicon"));
+static JS_IRO: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/wled-ui/JS_iro"));
+static FAVICON: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/wled-ui/favicon"));
 /// WLED's settings pages the node has (including the read-only Pins diagnostic), their style sheet and script, the
 /// message template
 #[cfg(feature = "classic-settings")]
-static PAGE_SETTINGS: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/PAGE_settings"));
+static PAGE_SETTINGS: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/wled-ui/PAGE_settings"));
 #[cfg(feature = "classic-settings")]
-static PAGE_SETTINGS_UI: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/PAGE_settings_ui"));
+static PAGE_SETTINGS_UI: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/wled-ui/PAGE_settings_ui"));
 #[cfg(feature = "classic-settings")]
-static PAGE_SETTINGS_SYNC: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/PAGE_settings_sync"));
+static PAGE_SETTINGS_SYNC: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/wled-ui/PAGE_settings_sync"));
 #[cfg(feature = "classic-settings")]
-static PAGE_SETTINGS_TIME: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/PAGE_settings_time"));
+static PAGE_SETTINGS_TIME: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/wled-ui/PAGE_settings_time"));
 #[cfg(feature = "classic-settings")]
-static PAGE_SETTINGS_LEDS: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/PAGE_settings_leds"));
+static PAGE_SETTINGS_LEDS: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/wled-ui/PAGE_settings_leds"));
 #[cfg(feature = "classic-settings")]
-static PAGE_SETTINGS_2D: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/PAGE_settings_2D"));
+static PAGE_SETTINGS_2D: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/wled-ui/PAGE_settings_2D"));
 #[cfg(feature = "classic-settings")]
-static PAGE_SETTINGS_WIFI: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/PAGE_settings_wifi"));
+static PAGE_SETTINGS_WIFI: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/wled-ui/PAGE_settings_wifi"));
 #[cfg(feature = "classic-settings")]
-static PAGE_SETTINGS_UM: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/PAGE_settings_um"));
-static PAGE_SETTINGS_CSS: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/PAGE_settingsCss"));
-static JS_COMMON: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/JS_common"));
-static PAGE_MSG: &str = include_str!(concat!(env!("OUT_DIR"), "/PAGE_msg"));
+static PAGE_SETTINGS_UM: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/wled-ui/PAGE_settings_um"));
+static PAGE_SETTINGS_CSS: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/wled-ui/PAGE_settingsCss"));
+static JS_COMMON: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/wled-ui/JS_common"));
+static PAGE_MSG: &str = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/wled-ui/PAGE_msg"));
 /// WLED's update page (/update)
-static PAGE_UPDATE: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/PAGE_update"));
+static PAGE_UPDATE: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/wled-ui/PAGE_update"));
 /// WLED's live view pages (the UI's Peek: /liveview, and /liveview2D on a matrix, both over the WebSocket) and its
 /// "not found" page
-static PAGE_LIVEVIEW: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/PAGE_liveview"));
-static PAGE_LIVEVIEW_2D: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/PAGE_liveviewws2D"));
-static PAGE_404: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/PAGE_404"));
-/// pages build.rs does not extract (it cannot change for now): tools/patch_wled_ui.py writes them to wled-ui/
+static PAGE_LIVEVIEW: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/wled-ui/PAGE_liveview"));
+static PAGE_LIVEVIEW_2D: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/wled-ui/PAGE_liveviewws2D"));
+static PAGE_404: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/wled-ui/PAGE_404"));
+/// (more of WLED's pages, as tools/patch_wled_ui.py writes them to wled-ui/)
 #[cfg(feature = "classic-settings")]
 static PAGE_SETTINGS_SEC: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/wled-ui/PAGE_settings_sec"));
 static PAGE_SETTINGS_PIN: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/wled-ui/PAGE_settings_pin"));

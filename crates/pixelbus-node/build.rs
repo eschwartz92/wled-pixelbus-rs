@@ -36,60 +36,14 @@ fn main() {
   web_ui();
 }
 
-/// WLED's web UI as WLED ships it: the gzipped pages that WLED's `npm run build` (tools/cdata.js) generated into
-/// html_ui.h, js_iro.h and html_other.h of the WLED tree, written to OUT_DIR as plain files for include_bytes!.
-/// Source: $WLED_SRC (.cargo/config.toml: wled-ui/, which tools/patch_wled_ui.py writes from WLED's tree and the
-/// repository keeps, so that a checkout builds on its own).
+/// The pages' ETag: WLED's WEB_BUILD_TIME (wled-ui/WEB_BUILD_TIME; wled-ui/ holds WLED's pages as tools/patch_wled_ui.py
+/// writes them, and http.rs includes them from there) with the new UI's hash
 fn web_ui() {
   use std::path::PathBuf;
-  println!("cargo:rerun-if-env-changed=WLED_SRC");
   let manifest = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap());
-  let wled = std::env::var_os("WLED_SRC").map(PathBuf::from).unwrap_or_else(|| manifest.join("../../../WLED-pixelbus/wled00"));
-  let out = PathBuf::from(std::env::var("OUT_DIR").unwrap());
-  if std::env::var_os("CARGO_FEATURE_DMX_OUTPUT").is_some() {
-    // Read WLED's unchanged page sources: no npm, generated-header edit, or extra dependency. (wled-ui/ holds the
-    // page beside the headers; a WLED tree's wled00 has it in data/)
-    let page = [wled.join("settings_dmx.htm"), wled.join("data/settings_dmx.htm")].into_iter().find(|p| p.exists()).expect("settings_dmx.htm");
-    println!("cargo:rerun-if-changed={}", page.display());
-    std::fs::copy(page, out.join("PAGE_settings_dmx")).unwrap();
-    let other = wled.join("html_other.h");
-    println!("cargo:rerun-if-changed={}", other.display());
-    let text = std::fs::read_to_string(other).unwrap();
-    let map = text.split("const char PAGE_dmxmap[] PROGMEM = R\"=====(").nth(1).and_then(|s| s.split(")=====\"").next()).expect("PAGE_dmxmap");
-    std::fs::write(out.join("PAGE_dmxmap"), map).unwrap();
-  }
-  let read = |f: &str| {
-    let p = wled.join(f);
-    println!("cargo:rerun-if-changed={}", p.display());
-    std::fs::read_to_string(&p).unwrap_or_else(|e| panic!("{}: {e} (set WLED_SRC to WLED's wled00 directory)", p.display()))
-  };
-  // (and the settings pages the node has, their style sheet and script, all gzipped by cdata.js)
-  let settings = ["PAGE_settingsCss", "PAGE_settings", "PAGE_settings_ui", "PAGE_settings_sync", "PAGE_settings_time", "PAGE_settings_leds", "PAGE_settings_2D", "PAGE_settings_wifi", "PAGE_settings_um", "JS_common"].map(|n| ("html_settings.h", n));
-  for (file, name) in [("js_iro.h", "JS_iro"), ("html_other.h", "favicon"), ("html_other.h", "PAGE_update"), ("html_other.h", "PAGE_liveview"), ("html_other.h", "PAGE_liveviewws2D"), ("html_other.h", "PAGE_404")].into_iter().chain(settings) {
-    let src = read(file);
-    let start = src.find(&format!("const uint8_t {name}[] PROGMEM = {{")).unwrap_or_else(|| panic!("{name} not in {file}"));
-    let body = &src[start..];
-    let body = &body[body.find('{').unwrap() + 1..body.find("};").unwrap()];
-    let bytes: Vec<u8> = body
-      .split(|c: char| c == ',' || c.is_whitespace())
-      .filter(|t| !t.is_empty())
-      .map(|t| t.strip_prefix("0x").map_or_else(|| t.parse(), |h| u8::from_str_radix(h, 16)).unwrap_or_else(|_| panic!("{name}: bad byte {t:?}")))
-      .collect();
-    let len: usize = src
-      .split(&format!("{name}_length = "))
-      .nth(1)
-      .and_then(|s| s.split(';').next())
-      .and_then(|s| s.trim().parse().ok())
-      .unwrap_or_else(|| panic!("{name}_length not in {file}"));
-    assert_eq!(bytes.len(), len, "{name}: length");
-    std::fs::write(out.join(name), bytes).unwrap();
-  }
-  // the message page's template (serveMessage(): "%MSG%" filled in), a plain string in html_other.h
-  let other = read("html_other.h");
-  let msg = other.split("const char PAGE_msg[] PROGMEM = R\"=====(").nth(1).and_then(|s| s.split(")=====\"").next()).expect("PAGE_msg");
-  std::fs::write(out.join("PAGE_msg"), msg).unwrap();
-  // WEB_BUILD_TIME: the ETag, as WLED derives it from the build
-  let t = read("html_ui.h").split("#define WEB_BUILD_TIME ").nth(1).and_then(|s| s.split_whitespace().next()).expect("WEB_BUILD_TIME").to_string();
+  let wbt = manifest.join("wled-ui/WEB_BUILD_TIME");
+  println!("cargo:rerun-if-changed={}", wbt.display());
+  let t = std::fs::read_to_string(&wbt).expect("wled-ui/WEB_BUILD_TIME").trim().to_string();
   // (and the new UI's content: a browser that has an older copy of it must fetch the new one after an update)
   let ui = std::fs::read(manifest.join("ui.html.gz")).expect("ui.html.gz (python tools/ui_pack.py)");
   println!("cargo:rerun-if-changed={}", manifest.join("ui.html.gz").display());

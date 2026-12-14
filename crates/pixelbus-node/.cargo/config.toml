@@ -17,7 +17,4 @@ build-std-features = ["optimize_for_size"]
 
 [env]
 ESP_LOG = "info"
-# WLED's web UI with the node's fixes: tools/patch_wled_ui.py writes it from the WLED tree (run it again after
-# rebuilding WLED's UI)
-WLED_SRC = { value = "wled-ui", relative = true }
 # AI: end

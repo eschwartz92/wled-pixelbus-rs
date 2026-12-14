@@ -13,8 +13,6 @@ pub mod bus_analog;
 pub mod color;
 pub mod encoder;
 pub mod features;
-#[cfg(feature = "ffi")]
-pub mod ffi;
 pub mod i2s;
 pub mod layout;
 pub mod led_types;
