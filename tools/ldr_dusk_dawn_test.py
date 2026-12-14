@@ -9,7 +9,7 @@ microphone on GPIO32/15, GPIO33-35 free. Takes about 90 s.
 
 usage: python tools/ldr_dusk_dawn_test.py [host]
 """
-import json, sys, time, urllib.parse, urllib.request
+import json, sys, time, urllib.request
 
 HOST = sys.argv[1] if len(sys.argv) > 1 else __import__("os").environ.get("PIXELBUS_HOST", "4.3.2.1")
 NAME = "LDR_Dusk_Dawn_v2"
@@ -75,11 +75,9 @@ check("the LEDs' pin (no analog channel): disabled, the LEDs keep it", ldr()["En
 set_ldr(Enabled=True, **{"LDR Pin": 32})
 check("the microphone's pin: disabled", ldr()["Enabled"] is False and owner(32).get("o") != 43, (ldr(), owner(32)))
 check("info: disabled", u().get("LDR dusk/dawn enabled") == [False] and "LDR reading" not in u(), {k: v for k, v in u().items() if "LDR" in k})
-# the Usermods page: one field changed, the rest kept (a hidden "number" field before each number input)
-form = urllib.parse.urlencode([(f"{NAME}:LDR Pin", "number"), (f"{NAME}:LDR Pin", "35")]).encode()
-urllib.request.urlopen(f"http://{HOST}/settings/um", form, timeout=8).read()
-time.sleep(1.5)
-check("Usermods page save: GPIO35 taken, the rest kept", ldr()["LDR Pin"] == 35 and ldr()["Threshold"] == ldr0["Threshold"] and owner(35).get("o") == 43, (ldr(), owner(35)))
+# one field changed, the rest kept (the usermod's readFromConfig() keeps what the object leaves out)
+set_ldr(**{"LDR Pin": 35})
+check("one field saved: GPIO35 taken, the rest kept", ldr()["LDR Pin"] == 35 and ldr()["Threshold"] == ldr0["Threshold"] and owner(35).get("o") == 43, (ldr(), owner(35)))
 
 # readings: presets 3 (on) and 4 (off) told apart by their brightness
 post("/json/state", {"on": True, "bri": 128, "tt": 0, "psave": 3, "ib": True, "n": "LDR on"})

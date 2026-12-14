@@ -1417,13 +1417,13 @@ pub fn write_config(mut w: &mut dyn Write, c: &Config, l: &Light, clock: &Clock,
 // AI: end
 
 /// The settings of a `POST /json/cfg` body that the node does not have: each key path of `req` that is not in `doc` (the configuration as `/json/cfg`
-/// shows it), as "path: not a setting of this firmware", at most eight. The answer's "rejected" list (WLED silently ignores them). "sv", "rb" and "pin" are
-/// the request's own; lists (Wi-Fi networks, LED outputs, timers) are checked by their key, not item by item.
+/// shows it), as "path: not a setting of this firmware", at most eight. The answer's "rejected" list (WLED silently ignores them). "sv", "rb", "pin" and "setpin"
+/// (the node's key for a new PIN) are the request's own; lists (Wi-Fi networks, LED outputs, timers) are checked by their key, not item by item.
 pub fn unknown_keys(req: &[u8], doc: &[u8]) -> alloc::vec::Vec<alloc::string::String> {
   fn walk(req: &[u8], doc: &[u8], path: &str, out: &mut alloc::vec::Vec<alloc::string::String>) {
     for (k, v) in json::members(req) {
       let Ok(key) = core::str::from_utf8(k) else { continue };
-      if path.is_empty() && matches!(key, "sv" | "rb" | "pin") || out.len() >= 8 {
+      if path.is_empty() && matches!(key, "sv" | "rb" | "pin" | "setpin") || out.len() >= 8 {
         continue;
       }
       let full = if path.is_empty() { alloc::string::String::from(key) } else { alloc::format!("{path}.{key}") };

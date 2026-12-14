@@ -7,6 +7,7 @@ Identifiers (category: where they come from):
   win    HTTP API parameters of set.cpp handleSet()
   form   settings form fields of set.cpp handleSettingsSet() (per-bus/per-network fields as e.g. "LC#")
   sjs    fields the settings pages' scripts set (xml.cpp getSettingsJS())
+         (form and sjs: N-A since 2026-12-14, the node serves no settings pages; their settings are cfg rows)
   cfg    cfg.json keys (cfg.cpp)
   route  web server routes (wled_server.cpp)
   fx     effects registered in FX.cpp (id: name)
@@ -130,28 +131,17 @@ def extract():
 RUST = {
     "json": ["crates/pixelbus-api/src/lib.rs", "crates/pixelbus-api/src/presets.rs", "crates/pixelbus-api/src/playlist.rs", "crates/pixelbus-api/src/nodes.rs"],
     "win": ["crates/pixelbus-api/src/http_api.rs"],
-    "form": ["crates/pixelbus-api/src/settings.rs"],
-    "sjs": ["crates/pixelbus-api/src/settings.rs"],
+    "form": [],
+    "sjs": [],
     "cfg": ["crates/pixelbus-api/src/cfg.rs", "crates/pixelbus-api/src/leds.rs"],
     "route": ["crates/pixelbus-node/src/http.rs"],
 }
 
 
 def guess(cat, k, rust):
-    multi = k.endswith("#")
-    if cat == "sjs":
-        # shown on the page (the scripts' writers) and taken by its form (the *_set handlers): the page shows the
-        # node's value; shown only: a fixed value
-        key = k.rstrip("#")
-        shown, taken = f'"{key}' in rust["sjs"], f'"{key}' in rust["form"]
-        if shown and taken:
-            return ("Partial", "first guess: first bus/network only") if multi else ("Done", "first guess: shown and taken")
-        return ("Partial", "shown with a fixed value, not taken") if shown else ("Missing", "")
-    if cat == "form":
-        key = k.rstrip("#")
-        if f'"{key}' in rust["form"]:
-            return ("Partial", "first guess: first bus/network only") if multi else ("Done", "first guess: taken by the form handler")
-        return ("Missing", "")
+    if cat in ("sjs", "form"):
+        # (the node serves no settings pages since 2026-12-14: a new field of WLED's pages is a cfg row's business)
+        return "N-A", "page removed 2026-12-14: the setting is in /json/cfg (cfg rows)"
     if cat == "fx":
         return "Done", "ported, difftested (RESULTS.md \"Effect engine\")"
     if cat in ("type", "um"):
@@ -159,7 +149,7 @@ def guess(cat, k, rust):
     key = k.rstrip("#")
     if cat == "route":
         return ("Done", "") if f'b"{key}"' in rust[cat] else ("Missing", "")
-    if cat in ("win", "form"):
+    if cat == "win":
         key = key.lstrip("&").rstrip("=")
     return ("Done", "first guess: found in the Rust module") if f'"{key}' in rust[cat] else ("Missing", "")
 
@@ -201,10 +191,6 @@ for c in REGUESS:
     rows[c] = {}
 if SEED:
     rust = {c: "".join(read(os.path.join(ROOT, f)) for f in fs) for c, fs in RUST.items()}
-    # settings.rs: the page scripts' writers come first, then the form handlers (leds_set, two_d_set, settings_set)
-    st = read(os.path.join(ROOT, "crates/pixelbus-api/src/settings.rs"))
-    a, b = st.find("fn leds_set("), st.find("pub fn write_message(")
-    rust["sjs"], rust["form"] = st[:a], st[a:b]
     for c in CATS:
         block = table(c, ids, rows, rust)
         pat = re.compile(rf"<!-- scan:{c}:begin -->.*?<!-- scan:{c}:end -->", re.S)

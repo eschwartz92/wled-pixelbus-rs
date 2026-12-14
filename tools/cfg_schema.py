@@ -128,9 +128,9 @@ SECTIONS = [
         f("ol.min", "Overlay first LED", I), f("ol.max", "Overlay last LED", I),
     ]),
     ("system", "System", [
-        f("pin", "Settings PIN (4 digits; empty to keep)", "password", max=4, help="Asked for before settings are shown or changed, when the lock is on"), f("ota.psk", "OTA password", "password", max=32, help="Needed to change the lock settings; never shown"),
+        f("setpin", "New settings PIN (4 digits; empty to keep)", "password", max=4, help="Asked for before settings are changed; send an empty setpin to /json/cfg to remove it"), f("ota.psk", "OTA password", "password", max=32, help="Needed to change the lock settings; never shown"),
         f("ap.psk", "Access point password", "password", max=63, restart=True), f("if.mqtt.psk", "MQTT password", "password", max=64, restart=True),
-        f("ota.lock", "Lock settings with a PIN", B), f("ota.lock-wifi", "Lock Wi-Fi settings", B),
+        f("ota.lock", "Lock firmware updates (the OTA password unlocks)", B), f("ota.lock-wifi", "Lock Wi-Fi settings", B),
         f("ota.aota", "ArduinoOTA", B, restart=True), f("ota.same-subnet", "Only update from the same network", B),
         f("id.sui", "Show the simple UI first", B),
         f("hw.baud", "Serial speed", I, unit="x 100 baud", restart=True),

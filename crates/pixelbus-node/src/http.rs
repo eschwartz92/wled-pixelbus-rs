@@ -126,22 +126,6 @@ static JS_IRO: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/wled
 static FAVICON: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/wled-ui/favicon"));
 /// WLED's settings pages the node has (including the read-only Pins diagnostic), their style sheet and script, the
 /// message template
-#[cfg(feature = "classic-settings")]
-static PAGE_SETTINGS: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/wled-ui/PAGE_settings"));
-#[cfg(feature = "classic-settings")]
-static PAGE_SETTINGS_UI: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/wled-ui/PAGE_settings_ui"));
-#[cfg(feature = "classic-settings")]
-static PAGE_SETTINGS_SYNC: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/wled-ui/PAGE_settings_sync"));
-#[cfg(feature = "classic-settings")]
-static PAGE_SETTINGS_TIME: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/wled-ui/PAGE_settings_time"));
-#[cfg(feature = "classic-settings")]
-static PAGE_SETTINGS_LEDS: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/wled-ui/PAGE_settings_leds"));
-#[cfg(feature = "classic-settings")]
-static PAGE_SETTINGS_2D: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/wled-ui/PAGE_settings_2D"));
-#[cfg(feature = "classic-settings")]
-static PAGE_SETTINGS_WIFI: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/wled-ui/PAGE_settings_wifi"));
-#[cfg(feature = "classic-settings")]
-static PAGE_SETTINGS_UM: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/wled-ui/PAGE_settings_um"));
 static PAGE_SETTINGS_CSS: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/wled-ui/PAGE_settingsCss"));
 static JS_COMMON: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/wled-ui/JS_common"));
 static PAGE_MSG: &str = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/wled-ui/PAGE_msg"));
@@ -153,13 +137,7 @@ static PAGE_LIVEVIEW: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"),
 static PAGE_LIVEVIEW_2D: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/wled-ui/PAGE_liveviewws2D"));
 static PAGE_404: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/wled-ui/PAGE_404"));
 /// (more of WLED's pages, as tools/patch_wled_ui.py writes them to wled-ui/)
-#[cfg(feature = "classic-settings")]
-static PAGE_SETTINGS_SEC: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/wled-ui/PAGE_settings_sec"));
 static PAGE_SETTINGS_PIN: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/wled-ui/PAGE_settings_pin"));
-#[cfg(feature = "classic-settings")]
-static PAGE_SETTINGS_PININFO: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/wled-ui/PAGE_settings_pininfo"));
-#[cfg(feature = "classic-settings")]
-static PAGE_WELCOME: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/wled-ui/PAGE_welcome"));
 /// WLED_ENABLE_USERMOD_PAGE's /u: data/usermod.htm, the page a usermod's author puts there (WLED's as built)
 #[cfg(feature = "usermod-page")]
 static PAGE_USERMOD: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/wled-ui/PAGE_usermod"));
@@ -534,32 +512,6 @@ enum Doc {
   Config,
   /// GPIO capabilities and configured ownership (/json/pins)
   Pins(Vec<PinInfo<'static>>),
-  /// /settings/s.js?p=N (a script, not JSON)
-  SettingsJs(u8),
-}
-
-/// `getSettingsJS()` for page `p` with the settings as they are now; None for a page the node does not have
-fn settings_js(w: &mut impl Write, p: u8) -> Option<fmt::Result> {
-  let (boot_preset, led_limit) = (crate::presets::meta().0, crate::config::led_limit());
-  critical_section::with(|cs| {
-    let (c, l, mut clock) = (crate::CONFIG.borrow_ref(cs), crate::LIGHT.borrow_ref(cs), crate::CLOCK.borrow_ref_mut(cs));
-    // (the usermods' pins and their part of the Usermods page)
-    let (um_pins, um_script) = crate::usermods::page(&c);
-    let extra = pixelbus_api::settings::Extra {
-      boot_preset,
-      led_limit,
-      rmt_outputs: crate::outputs::RMT_OUTPUTS as u8,
-      default_pskl: crate::PASS.len() as u8,
-      ip: crate::IP.load(core::sync::atomic::Ordering::Relaxed).to_be_bytes(),
-      ethernet_active: crate::ETHERNET_PRIMARY.load(core::sync::atomic::Ordering::Relaxed),
-      ap_active: crate::AP_ACTIVE.load(core::sync::atomic::Ordering::Relaxed),
-      hue_status: crate::hue::ERROR.load(core::sync::atomic::Ordering::Relaxed),
-      um_pins: &um_pins,
-      um_script: &um_script,
-      last_ir_code: crate::ir_input::LAST_CODE.load(core::sync::atomic::Ordering::Relaxed),
-    };
-    pixelbus_api::settings::settings_js(w, p, &c, &l, &mut clock, crate::now_ms(), &extra)
-  })
 }
 
 impl Doc {
@@ -611,11 +563,6 @@ impl Doc {
         // WLED's tool pages the light has: built in (`wled-tools`), or put on its file system (tools/wled_tools_upload.py)
         w.write_str(",\"tools\":[")?;
         let mut first = true;
-        // AI: ("settings": WLED's classic settings pages, a build option; the page shows its link to them only then)
-        if cfg!(feature = "classic-settings") {
-          w.write_str("\"settings\"")?;
-          first = false;
-        }
         for page in ["cpal", "pixelforge", "pixart"] {
           let path = alloc::format!("/{page}.htm");
           if cfg!(feature = "wled-tools") || crate::fs::exists(&path) || crate::fs::exists(&alloc::format!("{path}.gz")) {
@@ -637,7 +584,6 @@ impl Doc {
       Doc::Live(px, bri, full) => pixelbus_api::write_live(w, px, *bri, crate::leds().matrix, *full),
       Doc::Config => crate::config::write(w),
       Doc::Pins(pins) => write_pins(w, pins),
-      Doc::SettingsJs(p) => settings_js(w, *p).unwrap_or(Ok(())),
     }
   }
 }
@@ -1117,7 +1063,7 @@ fn query_page(q: &[u8]) -> i32 {
 
 /// Answers one request; bodies are written into `out`
 #[allow(clippy::too_many_arguments)]
-async fn route(method: &[u8], target: &[u8], etag: Option<&[u8]>, body: &[u8], out: &mut [u8], stack: Stack<'static>, mac: [u8; 6], leds: u16, lc: u8, peer: [u8; 4], captive: bool) -> Resp {
+async fn route(method: &[u8], target: &[u8], etag: Option<&[u8]>, body: &[u8], out: &mut [u8], stack: Stack<'static>, mac: [u8; 6], leds: u16, lc: u8, _peer: [u8; 4], captive: bool) -> Resp {
   let mut w = Buf { b: out, n: 0 };
   let (path, query) = match target.iter().position(|&c| c == b'?') {
     Some(i) => (&target[..i], &target[i + 1..]),
@@ -1472,8 +1418,6 @@ async fn route(method: &[u8], target: &[u8], etag: Option<&[u8]>, body: &[u8], o
       // the configuration as a file (the Security page's "Backup configuration"; no passwords, as WLED's cfg.json)
       b"/cfg.json" if get => Resp::Doc(Doc::Config),
       b"/liveview" if get => stat("text/html", PAGE_LIVEVIEW, true),
-      #[cfg(feature = "classic-settings")]
-      b"/welcome" if get => stat("text/html", PAGE_WELCOME, true),
       b"/liveview2D" if get => stat("text/html", PAGE_LIVEVIEW_2D, true),
       // the UI's custom CSS: skin.css from the file system, else an empty style sheet (the UI's start fails on
       // anything else)
@@ -1525,146 +1469,6 @@ async fn route(method: &[u8], target: &[u8], etag: Option<&[u8]>, body: &[u8], o
         }
       }
       // AI: end
-      #[cfg(feature = "classic-settings")]
-      _ if path.starts_with(b"/settings") => {
-        // serveSettings(): the page by what the URL contains, as WLED looks for it
-        let page = if contains(path, ".js") {
-          0xFE
-        } else if contains(path, ".css") {
-          0xFD
-        // (no "dmx": a build without WLED_ENABLE_DMX, whose /settings/dmx is the menu)
-        } else if let Some(&(name, p)) = [("wifi", 1u8), ("leds", 2), ("ui", 3), ("sync", 4), ("time", 5), ("sec", 6), ("um", 8), ("2D", 10), ("pins", 11), ("lock", 251)].iter().find(|(k, _)| contains(path, k)) {
-          let _ = name;
-          p
-        } else {
-          0
-        };
-        #[cfg(feature = "dmx-output")]
-        let page = if page == 0 && contains(path, "dmx") { 7 } else { page };
-        let (has, title) = match page {
-          0 => (true, "Settings"),
-          3 => (true, "UI"),
-          4 => (true, "Sync"),
-          5 => (true, "Time"),
-          2 => (true, "LED"),
-          10 => (true, "2D"),
-          1 => (true, "WiFi"),
-          6 => (true, "Security"),
-          7 => (cfg!(feature = "dmx-output"), "DMX"),
-          8 => (true, "Usermods"),
-          11 => (true, "Pins"),
-          _ => (false, "Lock"),
-        };
-        // the PIN page instead while the settings are locked (every page but the menu, its style sheet and script)
-        let sec = crate::config(|c| c.sec);
-        let post = method == b"POST";
-        let pin_required = crate::config::pin_set() && !crate::config::correct_pin() && page > 0 && page < 251;
-        let denied = |w: &mut Buf, sub: &str, option: u8| {
-          let _ = pixelbus_api::settings::write_message(w, PAGE_MSG, "Access Denied", sub, option);
-          Resp::Body { status: "401 Unauthorized", ctype: "text/html", len: w.n }
-        };
-        // the OTA lock with "lock Wi-Fi" closes the Wi-Fi page; PIN tries within the cooldown fail hard
-        if (page == 1 && sec.wifi_lock && sec.ota_lock) || (post && pin_required && !crate::config::cooldown_over()) {
-          return denied(&mut w, UNLOCK_OTA, 254);
-        }
-        if post {
-          if !in_local_subnet(peer, stack) {
-            return denied(&mut w, "Redirecting...", 123);
-          }
-          if pin_required {
-            // the PIN page's form, posted to the page it stood in for: on the right PIN that page
-            let mut b = [0u8; 8];
-            let pin = pixelbus_api::settings::Form(body).arg("PIN", &mut b).as_bytes().to_vec();
-            crate::config::check_settings_pin(&pin);
-            if !crate::config::correct_pin() {
-              let _ = pixelbus_api::settings::write_message(&mut w, PAGE_MSG, "PIN rejected", "Redirecting...", 3);
-              return Resp::Body { status: "401 Unauthorized", ctype: "text/html", len: w.n };
-            }
-          } else if page == pixelbus_api::settings::PINS {
-            // Pin Info is a live read-only diagnostic; WLED's page has no form to post.
-            return json_body("405 Method Not Allowed", 0);
-          } else if has && page != 0 && page != 251 {
-            let r = crate::config::settings_post(page, body).await;
-            if r.factory_reset {
-              let _ = pixelbus_api::settings::write_message(&mut w, PAGE_MSG, "All Settings erased.", "Connect to WLED-AP to setup again", 255);
-              return Resp::Body { status: "200 OK", ctype: "text/html", len: w.n };
-            }
-            // AI: below section was generated by an AI
-            if r.unauthorized {
-              let _ = pixelbus_api::settings::write_message(&mut w, PAGE_MSG, "Error", "Password incorrect", 254);
-              return Resp::Body { status: "401 Unauthorized", ctype: "text/html", len: w.n };
-            }
-            // AI: end
-            let mut head = [0u8; 40];
-            let mut h = Buf { b: &mut head, n: 0 };
-            let _ = write!(h, "{title} settings saved.");
-            let hn = h.n;
-            let head = core::str::from_utf8(&head[..hn]).unwrap_or("");
-            // (a new LED setup: the node starts again with it; the page reloads after 9 s, as WLED's after Wi-Fi changes)
-            let _ = if r.leds_changed || r.wifi_changed || r.realtime_port_changed || r.sync_ports_changed || r.inputs_changed {
-              pixelbus_api::settings::write_message(&mut w, PAGE_MSG, head, "Restarting, please wait ~10 seconds...", 129)
-            } else {
-              pixelbus_api::settings::write_message(&mut w, PAGE_MSG, head, "Redirecting...", 1)
-            };
-            return Resp::Body { status: "200 OK", ctype: "text/html", len: w.n };
-          }
-        } else if !get {
-          return json_body("405 Method Not Allowed", 0);
-        } else if pin_required {
-          return Resp::PinPage;
-        }
-        if page == 251 {
-          // the lock page: locked again (with a PIN)
-          crate::config::lock();
-          let head = if crate::config::pin_set() { "Settings locked" } else { "No PIN set" };
-          let _ = pixelbus_api::settings::write_message(&mut w, PAGE_MSG, head, "Redirecting...", 1);
-          return Resp::Body { status: "200 OK", ctype: "text/html", len: w.n };
-        }
-        match page {
-          0xFE if contains(path, "common.js") => stat("application/javascript", JS_COMMON, true),
-          0xFE => {
-            // /settings/s.js?p=N: the page's values (getSettingsJS)
-            // request->arg("p").toInt()
-            let p = query.split(|&c| c == b'&').find_map(|kv| kv.strip_prefix(b"p=")).map_or(0, |v| v.iter().take_while(|c| c.is_ascii_digit()).fold(0u32, |n, &c| n.saturating_mul(10).saturating_add((c - b'0') as u32))).min(255) as u8;
-            if p > 0 && crate::config::pin_set() && !crate::config::correct_pin() {
-              let _ = w.write_str("alert('PIN incorrect.');");
-              return Resp::Body { status: "401 Unauthorized", ctype: "application/javascript", len: w.n };
-            }
-            // (rendered chunk by chunk: the LED page's is larger than the answer buffer)
-            let mut probe = Window { b: &mut [], skip: 0, n: 0, total: 0 };
-            match settings_js(&mut probe, p) {
-              Some(_) => Resp::Doc(Doc::SettingsJs(p)),
-              None => {
-                let _ = w.write_str("alert('Settings for this request are not implemented.');");
-                Resp::Body { status: "501 Not Implemented", ctype: "application/javascript", len: w.n }
-              }
-            }
-          }
-          0xFD => stat("text/css", PAGE_SETTINGS_CSS, true),
-          0 => stat("text/html", PAGE_SETTINGS, true),
-          3 => stat("text/html", PAGE_SETTINGS_UI, true),
-          4 => stat("text/html", PAGE_SETTINGS_SYNC, true),
-          5 => stat("text/html", PAGE_SETTINGS_TIME, true),
-          2 => stat("text/html", PAGE_SETTINGS_LEDS, true),
-          10 => stat("text/html", PAGE_SETTINGS_2D, true),
-          1 => stat("text/html", PAGE_SETTINGS_WIFI, true),
-          6 => stat("text/html", PAGE_SETTINGS_SEC, true),
-          11 => stat("text/html", PAGE_SETTINGS_PININFO, true),
-          8 => stat("text/html", PAGE_SETTINGS_UM, true),
-          // AI: below section was generated by an AI
-          #[cfg(feature = "dmx-output")]
-          7 => stat("text/html", include_bytes!("../wled-ui/PAGE_settings_dmx"), true),
-          // AI: end
-          _ => {
-            let mut sub = [0u8; 80];
-            let mut h = Buf { b: &mut sub, n: 0 };
-            let _ = write!(h, "pixelbus-node has no {title} settings yet.");
-            let hn = h.n;
-            let _ = pixelbus_api::settings::write_message(&mut w, PAGE_MSG, "Not available", core::str::from_utf8(&sub[..hn]).unwrap_or(""), 253);
-            Resp::Body { status: "501 Not Implemented", ctype: "text/html", len: w.n }
-          }
-        }
-      }
       // the usermods' routes (server.on() in their setup, ahead of the not-found handler)
       _ if um_route.is_some() => {
         let (ctype, body) = um_route.take().unwrap_or(("text/plain", alloc::string::String::new()));
@@ -1738,6 +1542,23 @@ async fn route(method: &[u8], target: &[u8], etag: Option<&[u8]>, body: &[u8], o
         let _ = w.write_str(r#"{"error":1}"#); // ERR_DENIED
         return json_body("401 Unauthorized", w.n);
       }
+      // AI: below section was generated by an AI
+      // a new settings PIN ("setpin": 4 digits, "" for none; the Security page's PIN field), then the rest as usual
+      if let Some(pixelbus_api::json::Val::Obj(o)) = pixelbus_api::json::parse(body) {
+        if let Some(pixelbus_api::json::Val::Str(p)) = pixelbus_api::json::get(o, "setpin") {
+          if !crate::config::set_pin(p) {
+            let _ = w.write_str(r#"{"error":9}"#); // ERR_JSON: not 4 digits
+            return json_body("400 Bad Request", w.n);
+          }
+        }
+        // "lock Wi-Fi" (with the OTA lock): no change to the networks or the access point (the Wi-Fi page it closed)
+        let wifi = pixelbus_api::json::get(o, "nw").is_some() || pixelbus_api::json::get(o, "ap").is_some();
+        if wifi && crate::config(|c| c.sec.ota_lock && c.sec.wifi_lock) {
+          let _ = w.write_str(r#"{"error":1}"#); // ERR_DENIED
+          return json_body("401 Unauthorized", w.n);
+        }
+      }
+      // AI: end
       // a factory reset: the file system emptied and a restart into the defaults (WLED's "RS" of the Security page), asked for as {"factory_reset":"ERASE"}
       if let Some(pixelbus_api::json::Val::Obj(o)) = pixelbus_api::json::parse(body) {
         if matches!(pixelbus_api::json::get(o, "factory_reset"), Some(pixelbus_api::json::Val::Str(b"ERASE"))) {
@@ -2423,7 +2244,7 @@ async fn serve(s: &mut TcpSocket<'_>, req: &mut [u8], out: &mut [u8], stack: Sta
       }
     }
     Resp::Doc(doc) => {
-      let ctype = if matches!(doc, Doc::SettingsJs(_)) { "application/javascript" } else { "application/json" };
+      let ctype = "application/json";
       // the length first, then the document chunk by chunk (the header goes with the first)
       let mut count = Window { b: &mut [], skip: 0, n: 0, total: 0 };
       let _ = doc.write(&mut count, lc);

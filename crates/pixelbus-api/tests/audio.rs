@@ -7,7 +7,6 @@
 use pixelbus_api::audio::{self, Audio, Host, InfoFacts, Settings};
 use pixelbus_api::cfg::{apply_config, write_config, Config, Facts};
 use pixelbus_api::clock::Clock;
-use pixelbus_api::settings::{settings_js, settings_set, um_form_json, Extra, Form, LEDS, UM};
 use pixelbus_api::usermod::{Cx, InfoCx, Usermods};
 use pixelbus_api::{write_state, write_state_um, Light};
 use pixelbus_fx::Segment;
@@ -54,21 +53,6 @@ fn usermods() -> Usermods {
   u
 }
 
-fn extra<'a>(pins: &'a [i32], script: &'a str) -> Extra<'a> {
-  Extra {
-    boot_preset: 0,
-    led_limit: 300,
-    rmt_outputs: 4,
-    default_pskl: 10,
-    ip: [10, 0, 0, 12],
-    ethernet_active: false,
-    ap_active: false,
-    hue_status: 0,
-    um_pins: pins,
-    um_script: script,
-    last_ir_code: 0,
-  }
-}
 fn setup() -> (Config, Light, Clock) { (Config::new(true, "0.wled.pool.ntp.org"), Light::new(64, Segment::DEFAULT, 30), Clock::new(0, 0)) }
 
 /// WLED's own cfg.json for this board (its build's defaults), as found in its flash
@@ -109,47 +93,15 @@ fn cfg_json_um() {
 }
 
 #[test]
-fn usermods_page() {
+fn usermods_settings() {
   let _lock = HW_TEST_LOCK.lock().unwrap();
-  let (mut c, mut l, mut clock) = setup();
+  let (mut c, _, _) = setup();
   let mut um = usermods();
   let (pins, mut script) = (um.pins(&c), String::new());
   um.append_config_data(&mut script, &c).unwrap();
   assert_eq!(pins, [32, 15]);
-  let mut js = String::new();
-  settings_js(&mut js, UM, &c, &l, &mut clock, 0, &extra(&pins, &script)).unwrap().unwrap();
-  assert!(
-    js.contains("d.um_p=[-1,32,15];") && js.contains("numM=1;") && js.contains(r#"d.Sf.SDA.value=-1;"#) && js.contains("addInfo('SDA','21');"),
-    "{js}"
-  );
-  // (numM before the I2C and SPI pins, the usermods' script after them, as xml.cpp writes them)
-  assert!(js.find("numM=1;") < js.find("d.Sf.SDA") && js.find("addInfo('SCLK'") < js.find("ux='AudioReactive';"), "{js}");
-  assert!(
-    js.contains("ux='AudioReactive';")
-      && js.contains("addOption(dd,'Generic PDM',5);")
-      && js.contains("addOption(dd,'None - network receive only',254);"),
-    "{js}"
-  );
-  // the LED page sees the microphone's pins as taken
-  let mut js = String::new();
-  settings_js(&mut js, LEDS, &c, &l, &mut clock, 0, &extra(&pins, &script)).unwrap().unwrap();
-  assert!(js.contains("d.um_p=[-1,32,15];"));
-  // the form as settings_um.htm posts it: a type field first (a checkbox's "false"), then the value
-  let form = "SDA=-1&SCL=-1&AudioReactive%3Aenabled=false&AudioReactive%3Aenabled=true&AudioReactive%3Aadd-palettes=false\
-&AudioReactive%3Adigitalmic%3Atype=number&AudioReactive%3Adigitalmic%3Atype=1\
-&AudioReactive%3Adigitalmic%3Apin%5B%5D=33&AudioReactive%3Adigitalmic%3Apin%5B%5D=25&AudioReactive%3Adigitalmic%3Apin%5B%5D=26&AudioReactive%3Adigitalmic%3Apin%5B%5D=-1\
-&AudioReactive%3Aconfig%3Asquelch=number&AudioReactive%3Aconfig%3Asquelch=12&AudioReactive%3Aconfig%3Again=number&AudioReactive%3Aconfig%3Again=80\
-&AudioReactive%3Aconfig%3AAGC=number&AudioReactive%3Aconfig%3AAGC=1&AudioReactive%3Afrequency%3Ascale=number&AudioReactive%3Afrequency%3Ascale=2\
-&AudioReactive%3Adynamics%3Alimiter=number&AudioReactive%3Adynamics%3Alimiter=0&AudioReactive%3Adynamics%3Arise=number&AudioReactive%3Adynamics%3Arise=50\
-&AudioReactive%3Adynamics%3Afall=number&AudioReactive%3Adynamics%3Afall=900&AudioReactive%3Async%3Aport=number&AudioReactive%3Async%3Aport=11988\
-&AudioReactive%3Async%3Amode=number&AudioReactive%3Async%3Amode=1&RBT=on";
-  let j = um_form_json(&Form(form.as_bytes()));
-  assert_eq!(
-    j,
-    r#"{"AudioReactive":{"enabled":true,"add-palettes":false,"digitalmic":{"type":1,"pin":[33,25,26,-1]},"config":{"squelch":12,"gain":80,"AGC":1},"frequency":{"scale":2},"dynamics":{"limiter":0,"rise":50,"fall":900},"sync":{"port":11988,"mode":1}}}"#
-  );
-  let r = settings_set(UM, &Form(form.as_bytes()), &mut c, &mut l, &mut clock);
-  assert!(r.ok && r.reboot);
+  // (the settings as the new page's Settings sends them in "um"; WLED's Usermods page is gone)
+  let j = r#"{"AudioReactive":{"enabled":true,"add-palettes":false,"digitalmic":{"type":1,"pin":[33,25,26,-1]},"config":{"squelch":12,"gain":80,"AGC":1},"frequency":{"scale":2},"dynamics":{"limiter":0,"rise":50,"fall":900},"sync":{"port":11988,"mode":1}}}"#;
   let hw = HW.load(Ordering::Relaxed);
   assert!(um.read_from_config(j.as_bytes(), &mut c));
   assert!(HW.load(Ordering::Relaxed) > hw);
@@ -159,9 +111,6 @@ fn usermods_page() {
     (true, 1, [33, 25, 26, -1], 12, 80, 1, 2, false, 50, 900, 1)
   );
   assert_eq!(um.pins(&c), [33, 25, 26]);
-  // floats and text, as set.cpp takes them
-  let j = um_form_json(&Form(b"M%3Aa=number&M%3Aa=1%2C5&M%3Ab=int&M%3Ab=7.9&M%3At=text&M%3At=hi&M%3Af%5B%5D=0.25&bad=1&%3Ax=1"));
-  assert_eq!(j, r#"{"M":{"a":1.5,"b":7,"t":"hi","f":[0.25]}}"#);
 }
 
 #[test]

@@ -21,14 +21,11 @@ APP_SLOT = 0x180000
 # (internal features that other features turn on; checked through those)
 INTERNAL = {"um-pins", "um-i2c"}
 BASES = {"wifi": [], "ethernet": ["ethernet-primary", "scenes"]}
-# (a base and a feature that are known not to fit the app slot together, on Ethernet beside the scene library: WLED's
-# settings pages, +64 KB, 1,593,696 bytes, and WPA Enterprise, 1,608,192 bytes, which docs/PARITY.md pairs with
-# no-2d-effects and no-particles; COMBOS has the builds they are used in)
-TOO_BIG = {("ethernet", "classic-settings"), ("ethernet", "wpa-enterprise")}
+# (a base and a feature that are known not to fit the app slot together, on Ethernet beside the scene library: WPA
+# Enterprise, 1,608,192 bytes, which docs/PARITY.md pairs with no-2d-effects and no-particles; COMBOS has its build)
+TOO_BIG = {("ethernet", "wpa-enterprise")}
 COMBOS = [
     ["ethernet-primary", "scenes", "mem-info"],
-    # (WLED's settings pages, +64 KB, do not fit beside the scene library on Ethernet: their board checks use this)
-    ["ethernet-primary", "classic-settings"],
     ["ethernet-primary", "scenes", "dmx-output", "dmx-input"],
     ["dmx-output", "dmx-input"],
     ["scenes", "wled-tools", "usermod-page"],

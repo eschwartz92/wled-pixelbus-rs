@@ -839,6 +839,8 @@ fn websocket(sim: &Sim, s: &mut TcpStream, mut buf: Vec<u8>) -> std::io::Result<
   // the live view and its rate ("lvms", the firmware's own; WLED's 40 ms without it)
   let (mut live, mut live_every, mut live_at) = (false, Duration::from_millis(40), Instant::now());
   let mut live_buf = Vec::new();
+  // (with "lvms", the firmware's own stream: a frame like the last sent waits, one a second still goes)
+  let (mut own, mut live_tag, mut live_sent) = (false, 0u32, Instant::now());
   let mut chunk = [0u8; 4096];
   loop {
     match s.read(&mut chunk) {
@@ -870,6 +872,7 @@ fn websocket(sim: &Sim, s: &mut TcpStream, mut buf: Vec<u8>) -> std::io::Result<
             live = t.contains("true");
             let ms = t.split("\"lvms\":").nth(1).and_then(|r| r.split(|c: char| !c.is_ascii_digit()).next()?.parse::<u64>().ok());
             live_every = Duration::from_millis(ms.map_or(40, |m| m.clamp(40, 1000)));
+            own = ms.is_some();
           } else if t.trim() == r#"{"v":true}"# {
             send_frame(s, OP_TEXT, sim.state_info().as_bytes())?;
           } else if let Ok(v) = sim.apply(&data) {
@@ -895,7 +898,11 @@ fn websocket(sim: &Sim, s: &mut TcpStream, mut buf: Vec<u8>) -> std::io::Result<
     if live && live_at.elapsed() >= live_every {
       live_at = Instant::now();
       sim.live_ws(&mut live_buf);
-      send_frame(s, OP_BINARY, &live_buf)?;
+      let tag = pixelbus_api::fnv1a(&live_buf);
+      if !(own && tag == live_tag && live_sent.elapsed() < Duration::from_secs(1)) {
+        (live_tag, live_sent) = (tag, Instant::now());
+        send_frame(s, OP_BINARY, &live_buf)?;
+      }
     }
   }
 }

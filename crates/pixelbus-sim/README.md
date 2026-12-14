@@ -28,7 +28,7 @@ sends live frames after `{"lv":true}`.
 and the files themselves (custom palettes `palette0.json` ... are loaded as the light loads them).
 
 **Not simulated:** LED outputs and their power limit, UDP sync and realtime input (the screen sync the light gets from a
-PC), the settings pages, OTA, usermods, audio, the Image effect's files, and time zones beyond `cfg.json` (the clock
+PC), OTA, usermods, audio, the Image effect's files, and time zones beyond `cfg.json` (the clock
 starts from the PC's, as UTC).
 
 Tests: `cargo test -p pixelbus-sim` (the routes through the router and over a socket, a preset saved and loaded, files,

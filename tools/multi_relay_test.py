@@ -10,7 +10,7 @@ light back at the end. Assumes the GL-C-619WL: LEDs on GPIO16, the relay on GPIO
 
 usage: python tools/multi_relay_test.py [--relay] [host]
 """
-import json, sys, time, urllib.parse, urllib.request
+import json, sys, time, urllib.request
 
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
 HOST = args[0] if args else __import__("os").environ.get("PIXELBUS_HOST", "4.3.2.1")
@@ -118,17 +118,12 @@ check("JSON state: one relay", relays_state().get(2) is True and gpio(14)["out"]
 post("/json/state", {"MultiRelay": [{"relay": 2, "on": "t"}, {"relay": 0, "on": False}]})
 check("JSON state: an array, a toggle, a relay that follows the light", relays_state() == {0: False, 2: False} and gpio(14)["out"] == 0 and gpio(13)["out"] == 0, relays_state())
 
-js = urllib.request.urlopen(f"http://{HOST}/settings/s.js?p=8", timeout=8).read().decode()
-check("page script: the usermod's hints and the expander's pins", "addInfo('MultiRelay:PCF8574-address',1,'<i>(not hex!)</i>');" in js and "d.extra.push({'MultiRelay':{pin:[['P0',100]" in js)
-check("page script: its pins in d.um_p", "13" in js.split("d.um_p=[", 1)[1].split("]", 1)[0].split(",") and "14" in js.split("d.um_p=[", 1)[1].split("]", 1)[0].split(","), js.split("d.um_p=", 1)[1][:40])
-# the Usermods page: one field changed, the rest kept (ArduinoJson's `|`); the old pin is released, the new one set up.
-# (the page sends a hidden "number" field before each number input; without it the value is a string, which `|` skips)
-form = urllib.parse.urlencode([("MultiRelay:relay-2:pin", "number"), ("MultiRelay:relay-2:pin", "4")]).encode()
-urllib.request.urlopen(f"http://{HOST}/settings/um", form, timeout=8).read()
+# one field changed, the rest kept (ArduinoJson's `|`); the old pin is released, the new one set up
+post("/json/cfg", {"um": {"MultiRelay": {"relay-2": {"pin": 4}}}})
 time.sleep(1.5)
 c = mr_cfg()
 pins = {p["p"]: p for p in get("/json/pins")["pins"] if p.get("a")}
-check("Usermods page save: relay 2 moved to GPIO4, the rest kept", c["relay-2"]["pin"] == 4 and c["relay-0"]["pin"] == 13 and c["enabled"] is True and pins.get(4, {}).get("o") == 13 and 14 not in pins, (c["relay-2"], pins.get(4), pins.get(14)))
+check("one field saved: relay 2 moved to GPIO4, the rest kept", c["relay-2"]["pin"] == 4 and c["relay-0"]["pin"] == 13 and c["enabled"] is True and pins.get(4, {}).get("o") == 13 and 14 not in pins, (c["relay-2"], pins.get(4), pins.get(14)))
 
 if "--relay" in sys.argv:
     # the board's relay given to the usermod for a moment

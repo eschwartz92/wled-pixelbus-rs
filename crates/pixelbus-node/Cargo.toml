@@ -68,9 +68,6 @@ um-boblight = ["pixelbus-api/um-boblight"]
 um-pwm-fan = ["um-pins", "pixelbus-api/um-pwm-fan"]
 um-pwm-outputs = ["um-pins", "pixelbus-api/um-pwm-outputs"]
 um-brightness-follow-sun = []
-# WLED's own settings pages (/settings/*, their form posts and scripts, the welcome page): the new page's Settings reaches every value, so the default build leaves them out
-# (about 70 KB); the board scripts that test those pages (settings_test, security_test, wifi_settings_test, leds_settings_test, dmx_pages_test, ...) need a build with this feature
-classic-settings = []
 # not a WLED usermod: the segments' color temperature follows the sun (roadmap 4H)
 um-circadian = []
 um-internal-temperature = []

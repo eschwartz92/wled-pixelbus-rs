@@ -411,9 +411,9 @@ const until = async (ok, ms = 10000) => { const end = Date.now() + ms; while (!(
     check("Settings: Everything else finds the values no section describes (found by walking the configuration)", (await page.locator('#setlist [id^="set_if_hue_recv"]').count()) >= 1 || (await page.locator("#setlist .slider").count()) >= 1, await page.locator("#setlist .slider").count());
     await page.click('nav button[data-p="more"]'); await sleep(800);
     check("More: the pin list names GPIO 16 and the backup links are there", (await page.locator("#pinlist").textContent()).includes("GPIO 16") && (await page.locator('#p-backup a[href*="cfg.json"]').count()) === 1, (await page.locator("#pinlist").textContent()).slice(0, 80));
-    // factory reset: the request is built right (captured, never delivered: it would erase this board); the classic pages link is hidden where the light has none
+    // factory reset: the request is built right (captured, never delivered: it would erase this board); no classic settings pages
     await sleep(500);
-    check("More: the classic WLED pages link is hidden on a build without them", await page.locator("#classiclink").evaluate((e) => e.classList.contains("hidden")) === ((await fetch(BASE + "/settings")).status !== 200));
+    check("More: no classic WLED settings link, and the light has no such pages (removed 2026-12-14)", (await page.locator("#classiclink").count()) === 0 && (await fetch(BASE + "/settings")).status === 404);
     let resetBody = null; await page.route("**/json/cfg", async (route) => { if (route.request().method() === "POST") { resetBody = route.request().postData(); await route.fulfill({ status: 500, contentType: "application/json", body: "{\"error\":\"captured\"}" }); } else await route.fallback(); });
     page.removeAllListeners("dialog"); page.on("dialog", (d) => d.accept(d.type() === "prompt" ? "ERASE" : undefined));
     await page.click("#factoryreset"); await sleep(600); await page.unroute("**/json/cfg");

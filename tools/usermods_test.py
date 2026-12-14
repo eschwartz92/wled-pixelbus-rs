@@ -48,8 +48,6 @@ try:
     check('cfg.json "um": the three objects', list(um0) == ["AudioReactive", "Autosave", "Brightness Follow Sun"], list(um0))
     check("Autosave's defaults", um0.get("Autosave") == {"enabled": True, "autoSaveAfterSec": 15, "autoSavePreset": 250, "autoSaveApplyOnBoot": False, "autoSaveIgnorePresets": True}, um0.get("Autosave"))
     check("Brightness Follow Sun's defaults", um0.get("Brightness Follow Sun") == {"Enabled": False, "Update Interval Sec": 60, "Min Brightness": 1, "Max Brightness": 255, "Relax Hour": 0}, um0.get("Brightness Follow Sun"))
-    script = raw("/settings/s.js?p=8").decode()
-    check('the Usermods page: "numM=3"', "numM=3;" in script, script[:200])
     check("info's Autosave button", "Autosave" in i.get("u", {}) and "enabled:false" in i["u"]["Autosave"][0], i.get("u", {}).get("Autosave"))
     js("/json/state", {"Autosave": {"enabled": False}})
     off = js("/json/info")["u"]["Autosave"][0]

@@ -3,54 +3,27 @@
 use pixelbus_api::{
   cfg::{self, Config, Facts},
   clock::Clock,
-  settings::{self, Extra, Form},
   Light,
 };
 use pixelbus_fx::Segment;
 
 #[test]
-fn forms_and_cfg_preserve_wled_fields_and_swapped_pin_names() {
+fn cfg_preserves_wled_fields_and_swapped_pin_names() {
   let (mut c, mut l, mut clock) = (Config::new(false, ""), Light::new(64, Segment::DEFAULT, 30), Clock::new(0, 0));
-  let r = settings::settings_set(7, &Form(b"PU=123&CN=15&CG=8&CS=20&SL=12&CH1=1&CH2=2&CH3=3&CH4=4&CH5=5&CH6=6&CH15=255"), &mut c, &mut l, &mut clock);
-  assert!(r.ok);
+  let set = br#"{"dmx":{"chan":15,"gap":8,"start":20,"start-led":12,"fixmap":[1,2,3,4,5,6,0,0,0,0,0,0,0,0,255],"e131proxy":123},"if":{"live":{"dmx":{"inputRxPin":17,"inputTxPin":18,"inputEnablePin":21,"dmxInputPort":1}}}}"#;
+  cfg::apply_config(set, &mut c, &mut l, &mut clock, false).unwrap();
   assert_eq!((c.dmx_output.proxy, c.dmx_output.channels, c.dmx_output.gap, c.dmx_output.start, c.dmx_output.start_led), (123, 15, 8, 20, 12));
   assert_eq!(c.dmx_output.map[14], 255);
-  settings::settings_set(4, &Form(b"IDMT=17&IDMR=18&IDME=21&IDMP=1"), &mut c, &mut l, &mut clock);
   let mut json = String::new();
   cfg::write_config(&mut json, &c, &l, &clock, &Facts::default()).unwrap();
-  assert!(json.contains("\"inputRxPin\":17,\"inputTxPin\":18,\"inputEnablePin\":21,\"dmxInputPort\":1"));
+  assert!(json.contains("\"inputRxPin\":17,\"inputTxPin\":18,\"inputEnablePin\":21,\"dmxInputPort\":1"), "{json}");
   let mut copy = Config::new(false, "");
   cfg::apply_config(json.as_bytes(), &mut copy, &mut l, &mut clock, true).unwrap();
   assert_eq!(copy.dmx_output, c.dmx_output);
   assert_eq!(copy.dmx_input, c.dmx_input);
-  for page in [0, 4, 7] {
-    let mut js = String::new();
-    settings::settings_js(&mut js, page, &c, &l, &mut clock, 0, &Extra::NONE).unwrap().unwrap();
-    assert!(js.contains(match page {
-      0 => "dmxbtn",
-      4 => "hideNoDMXInput();",
-      _ => "d.Sf.CH15.selectedIndex=255;",
-    }));
-    if page == 4 {
-      assert!(js.contains("hideNoDMXOutput();"));
-    }
-  }
-  let mut pins = String::new();
-  settings::settings_js(&mut pins, settings::PINS, &c, &l, &mut clock, 0, &Extra::NONE).unwrap().unwrap();
-  assert!(pins.contains("d.rsvd=[6,7,8,9,10,11,20,24,28,29,30,31,2]"));
-  let before = c.dmx_output;
-  settings::settings_set(7, &Form(b"PU=64000&CN=16&CG=513&CS=0&SL=16384"), &mut c, &mut l, &mut clock);
-  assert_eq!(
-    (c.dmx_output.proxy, c.dmx_output.channels, c.dmx_output.gap, c.dmx_output.start, c.dmx_output.start_led),
-    (before.proxy, before.channels, before.gap, before.start, before.start_led)
-  );
-  assert_eq!(c.dmx_output.map, [0; 15]); // missing CH fields use String::toInt() == 0
   let mut map = String::new();
-  before.map_js(&mut map, 30).unwrap();
+  c.dmx_output.map_js(&mut map, 30).unwrap();
   assert_eq!(map, "\nCN=15;\nCS=20;\nCG=8;\nLC=30;\nvar CH=[1,2,3,4,5,6,0,0,0,0,0,0,0,0,255,0];");
-  let result = settings::settings_set(4, &Form(b"IDMT=-1&IDMR=-1&IDME=-1&IDMP=0"), &mut c, &mut l, &mut clock);
-  assert!(result.inputs_changed);
-  assert_eq!(c.dmx_input, pixelbus_api::dmx_serial::Input::DEFAULT);
 }
 
 #[test]

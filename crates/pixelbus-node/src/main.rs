@@ -10,8 +10,6 @@
 //! Wire self-check (RMT read-back) and pad diagnostics: commit 3d53a75.
 #![no_std]
 #![no_main]
-// (the classic settings pages are a feature: without it their handlers are not reached)
-#![cfg_attr(not(feature = "classic-settings"), allow(dead_code, unused_variables))]
 
 extern crate alloc;
 

@@ -5,7 +5,6 @@
 use pixelbus_api::alexa::{Act, Bridge, Change, ColorMode, Device, LightFacts, Property, Settings};
 use pixelbus_api::cfg::{apply_config, write_config, Config, Facts};
 use pixelbus_api::clock::Clock;
-use pixelbus_api::settings::{settings_js, settings_set, Extra, Form, SYNC, TIME};
 use pixelbus_api::Light;
 use pixelbus_fx::Segment;
 
@@ -168,38 +167,15 @@ fn presets_and_macros() {
   assert_eq!((b.devices[0].value(), b.devices[0].rgb()), (200, 0xFF0000));
 }
 
-const EXTRA: Extra<'static> = Extra {
-  boot_preset: 0,
-  led_limit: 300,
-  rmt_outputs: 4,
-  default_pskl: 10,
-  ip: [10, 0, 0, 12],
-  ethernet_active: false,
-  ap_active: false,
-  hue_status: 0,
-  um_pins: &[],
-  um_script: "numM=0;",
-  last_ir_code: 0,
-};
 fn setup() -> (Config, Light, Clock) { (Config::new(true, "0.wled.pool.ntp.org"), Light::new(64, Segment::DEFAULT, 30), Clock::new(0, 0)) }
 
 #[test]
 fn settings() {
   let (mut c, mut l, mut clock) = setup();
   assert_eq!(c.alexa, Settings::new());
-  let mut js = String::new();
-  settings_js(&mut js, SYNC, &c, &l, &mut clock, 0, &EXTRA).unwrap().unwrap();
-  assert!(js.contains(r#"d.Sf.AL.checked=0;d.Sf.AI.value="Light";d.Sf.SA.checked=0;d.Sf.AP.value=0;"#) && !js.contains("toggle('Alexa')"), "{js}");
-  settings_set(SYNC, &Form(b"AL=on&AI=Lamp&SA=on&AP=4"), &mut c, &mut l, &mut clock);
-  assert_eq!((c.alexa.enabled, c.alexa.invocation.as_str(), c.alexa.presets, l.sync.notify_alexa), (true, "Lamp", 4, true));
-  // 0..9 presets only
-  settings_set(SYNC, &Form(b"AL=on&AI=Lamp&AP=10"), &mut c, &mut l, &mut clock);
-  assert_eq!(c.alexa.presets, 4);
-  settings_set(TIME, &Form(b"A0=7&A1=8"), &mut c, &mut l, &mut clock);
-  assert_eq!((c.alexa.macro_on, c.alexa.macro_off), (7, 8));
-  let mut js = String::new();
-  settings_js(&mut js, TIME, &c, &l, &mut clock, 0, &EXTRA).unwrap().unwrap();
-  assert!(js.contains("d.Sf.A0.value=7;d.Sf.A1.value=8;"), "{js}");
+  // (as the new page's Settings sends them; WLED's Sync and Time pages are gone)
+  apply_config(br#"{"id":{"inv":"Lamp"},"if":{"va":{"alexa":true,"macros":[7,8],"p":4}}}"#, &mut c, &mut l, &mut clock, false).unwrap();
+  assert_eq!((c.alexa.enabled, c.alexa.invocation.as_str(), c.alexa.presets, c.alexa.macro_on, c.alexa.macro_off), (true, "Lamp", 4, 7, 8));
   // cfg.json: id.inv and if.va
   let mut out = String::new();
   write_config(&mut out, &c, &l, &clock, &Facts::default()).unwrap();

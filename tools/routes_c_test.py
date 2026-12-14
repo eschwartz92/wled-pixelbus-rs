@@ -2,7 +2,7 @@
 """Checks PARITY.md part C's routes on the node, against WLED's wled_server.cpp and ota_update.cpp:
 - OPTIONS (the not-found handler's CORS answer): 200, Access-Control-Max-Age 7200, the default headers' three
   Access-Control-Allow-* "*" (on every answer, as DefaultHeaders);
-- /settings/dmx: the DMX form with WLED_ENABLE_DMX, otherwise the settings menu;
+- /settings and /settings/dmx: not found (the classic settings pages are gone since 2026-12-14);
 - POST /updatebootloader refusing what it must not write, nothing written (the bootloader's SHA-256 in info stays):
   no upload ("Internal server fault", as WLED's handler without a context), an empty file, a file that is no bootloader ("Invalid header"), another chip's image ("Chip ID mismatch"), one cut short
   ("Too small"), one past the partition table, a file over the buffer. As WLED, the attempt resets the segments: the
@@ -11,7 +11,7 @@ No real bootloader is written.
 
 usage: python tools/routes_c_test.py [host]
 """
-import gzip, json, re, socket, struct, sys, time, urllib.request
+import json, socket, struct, sys, time, urllib.error, urllib.request
 
 HOST = sys.argv[1] if len(sys.argv) > 1 else __import__("os").environ.get("PIXELBUS_HOST", "4.3.2.1")
 ok = True
@@ -73,15 +73,12 @@ try:
     r = raw(f"GET /json/info HTTP/1.1\r\nHost: {HOST}\r\n\r\n".encode())
     head = r.split(b"\r\n\r\n")[0].decode(errors="replace")
     check("an ordinary answer has the default CORS headers too", all(f"Access-Control-Allow-{k}: *" in head for k in ("Origin", "Methods", "Headers")), head)
-    menu = urllib.request.urlopen(f"http://{HOST}/settings", timeout=10).read()
-    dmx = urllib.request.urlopen(f"http://{HOST}/settings/dmx", timeout=10)
-    body = dmx.read()
-    html = (gzip.decompress(body) if dmx.headers.get("Content-Encoding") == "gzip" else body).decode("utf-8")
-    # Detect WLED_ENABLE_DMX from the returned page, including output-only and combined builds.
-    enabled = "<title>DMX Settings</title>" in html
-    fields = set(re.findall(r'name=["\']?(\w+)', html))
-    check("/settings/dmx: DMX form" if enabled else "/settings/dmx: settings menu",
-          dmx.status == 200 and ({"PU", "CN", "CS", "CG", "SL"} <= fields and "dmxchannels" in html if enabled else body == menu))
+    for path in ("/settings", "/settings/dmx"):
+        try:
+            code = urllib.request.urlopen(f"http://{HOST}{path}", timeout=10).status
+        except urllib.error.HTTPError as e:
+            code = e.code
+        check(f"{path}: not found (no classic settings pages)", code == 404, code)
 
     def refused(name, data, want, **kw):
         r = upload("/updatebootloader", data, **kw) if data is not None else raw(f"POST /updatebootloader HTTP/1.1\r\nHost: {HOST}\r\nContent-Length: 0\r\n\r\n".encode())

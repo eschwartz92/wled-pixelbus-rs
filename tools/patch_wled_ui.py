@@ -8,9 +8,9 @@ keeps that directory, so a checkout builds without WLED's tree; run this again a
 the result. wled-ui/WEB_BUILD_TIME (the node's ETag, with the new UI's hash) gets the fixes' number appended, so browsers
 fetch the fixed pages instead of cached ones.
 
-Fixes:
-1. wled/WLED#6004: the LED settings page gets the "Last code received" line (the span "irlc" the node's script fills).
-2. wled/WLED#5610, #5667: the Wi-Fi page lists the Ethernet types Domraem-ETHV1 (16) and WESP32 rev 7 (17).
+Fixes: none now. The two there were (the LED page's last IR code, wled/WLED#6004; two Ethernet types on the Wi-Fi page,
+wled/WLED#5610 and #5667) were on WLED's settings pages, which the node no longer serves (2026-12-14: the new page's
+Settings and /json/cfg have every value). FIXES stays 2, so WEB_BUILD_TIME and the ETag stay as they were.
 
 usage: python tools/patch_wled_ui.py [WLED wled00 directory]
 """
@@ -24,10 +24,9 @@ FIXES = 2  # (appended to WEB_BUILD_TIME)
 # the gzipped pages the node serves, by the header WLED's build writes them to (a tool page's header is missing when
 # WLED was built without it)
 PAGES = {"js_iro.h": ["JS_iro"],
-         "html_other.h": ["favicon", "PAGE_update", "PAGE_liveview", "PAGE_liveviewws2D", "PAGE_404", "PAGE_welcome", "PAGE_usermod"],
-         "html_settings.h": ["PAGE_settingsCss", "JS_common", "PAGE_settings", "PAGE_settings_ui", "PAGE_settings_sync",
-                             "PAGE_settings_time", "PAGE_settings_leds", "PAGE_settings_2D", "PAGE_settings_wifi", "PAGE_settings_um",
-                             "PAGE_settings_sec", "PAGE_settings_pin", "PAGE_settings_pininfo", "PAGE_settings_dmx"],
+         "html_other.h": ["favicon", "PAGE_update", "PAGE_liveview", "PAGE_liveviewws2D", "PAGE_404", "PAGE_usermod"],
+         # (the style sheet and script the update, edit and PIN pages use; the PIN page that guards the update page)
+         "html_settings.h": ["PAGE_settingsCss", "JS_common", "PAGE_settings_pin"],
          "html_cpal.h": ["PAGE_cpal"], "html_edit.h": ["PAGE_edit"], "html_pixelforge.h": ["PAGE_pixelforge"],
          "html_pixart.h": ["PAGE_pixart"], "html_pxmagic.h": ["PAGE_pxmagic"], "js_omggif.h": ["JS_omggif"]}
 
@@ -37,31 +36,6 @@ def array(src, name):
     data = bytes(int(t, 16) for t in re.findall(r"0x([0-9a-fA-F]{2})", m.group(1)))
     assert len(data) == int(re.search(name + r"_length = (\d+);", src).group(1)), name
     return data
-
-
-def fix(name, data):
-    if name not in ("PAGE_settings_leds", "PAGE_settings_wifi"):
-        return data
-    page = gzip.decompress(data).decode("utf-8")
-    if name == "PAGE_settings_leds":
-        # 1. wled/WLED#6004: the LED page shows the last IR code received (xml.cpp fills the span "irlc"); the tree's page
-        #    predates it, so the line goes in before the IR info link, as the PR's settings_leds.htm has it
-        link = "<a href=https://kno.wled.ge/interfaces/infrared/ target=_blank>IR info</a>"
-        if "irlc" in page:
-            return data
-        assert page.count(link) == 1, "the LED page's IR section changed"
-        page = page.replace(link, "Last code received: <span class=irlc>None</span><br> " + link)
-        print("applied: the last IR code on the LED page")
-    elif name == "PAGE_settings_wifi":
-        # 2. wled/WLED#5610 and #5667: the Wi-Fi page's Ethernet types gain Domraem-ETHV1 (16) and WESP32 rev 7 (17)
-        if "value=17>" in page:
-            return data
-        old3, old13 = "<option value=3>WESP32</option>", "<option value=13>Gledopto</option>"
-        assert page.count(old3) == 1 and page.count(old13) == 1, "the Wi-Fi page's Ethernet types changed"
-        page = page.replace(old3, "<option value=3>WESP32 (Rev ≤6)</option> <option value=17>WESP32 (Rev 7+)</option>")
-        page = page.replace(old13, old13 + " <option value=16>Domraem-ETHV1</option>")
-        print("applied: two Ethernet types on the Wi-Fi page")
-    return gzip.compress(page.encode("utf-8"), compresslevel=9, mtime=0)
 
 
 os.makedirs(OUT, exist_ok=True)
@@ -76,7 +50,7 @@ for f, names in PAGES.items():
         if f"const uint8_t {name}[]" not in src:
             print(f"skipped {name} (not in {f})")
             continue
-        open(os.path.join(OUT, name), "wb").write(fix(name, array(src, name)))
+        open(os.path.join(OUT, name), "wb").write(array(src, name))
         n += 1
 other = open(os.path.join(SRC, "html_other.h"), encoding="utf-8").read()
 # the message page's template (serveMessage(): "%MSG%" filled in), a plain string in html_other.h

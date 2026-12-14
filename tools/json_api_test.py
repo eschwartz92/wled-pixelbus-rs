@@ -44,7 +44,7 @@ info = req("/json/info")
 print(f"     {info['name']} {info['ver']} on {info['arch']}, {info['leds']['count']} LEDs, ip {info['ip']}, rssi {info['wifi']['rssi']}, {info['leds']['fps']} fps")
 eff, pal = req("/json/eff"), req("/json/pal")
 check("effects list", len(eff) == info["fxcount"] and eff[0] == "Solid")
-check("palette list (WLED 16.x: 73 with Fireworks)", len(pal) == info["palcount"] and len(pal) >= 72 and pal[0] == "Default")
+check("palette list (WLED 16.x: 73 with Fireworks)", len(pal) + info.get("cpalcount", 0) == info["palcount"] and len(pal) >= 72 and pal[0] == "Default")  # AI: (palcount counts the custom palettes too, as WLED's does; /json/pal lists the built-in ones)
 before = req("/json/state")
 seg0 = before["seg"][0]
 

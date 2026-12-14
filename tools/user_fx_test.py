@@ -2,14 +2,14 @@
 """Checks the user_fx usermod (feature um-user-fx) as WLED's usermods/user_fx adds its effects with strip.addEffect(255, ...):
 its effects listed (found by name: their ids depend on the other usermods built in), info's "um" (58), Morse Code as
 FX.cpp's own effect 221 since wled/WLED#5898 (no longer the usermod's), and each one drawing: the 1D ones on the strip
-(Spinning Wheel, Ants, Morse Code, Dissolve Plus), the 2D ones (Diffusion Fire, Lava Lamp, Magma) on a 6 x 5 matrix the
-2D settings form sets for the check (the board is a straight strip; it restarts twice). A 2D effect on the strip draws
+(Spinning Wheel, Ants, Morse Code, Dissolve Plus), the 2D ones (Diffusion Fire, Lava Lamp, Magma) on a 6 x 5 matrix that
+POST /json/cfg sets for the check (the board is a straight strip; it restarts twice). A 2D effect on the strip draws
 Solid, as WLED's fall back. Their data strings are compared with WLED's by crates/difftest (fx_diff). The light is put
 back at the end.
 
 usage: python tools/user_fx_test.py [host]
 """
-import json, sys, time, urllib.parse, urllib.request
+import json, sys, time, urllib.request
 
 HOST = sys.argv[1] if len(sys.argv) > 1 else __import__("os").environ.get("PIXELBUS_HOST", "4.3.2.1")
 ok = True
@@ -45,11 +45,19 @@ def run(fx, **extra):
     return frames()
 
 
-def post_2d(form):
-    """the 2D settings form; waits for the restart it causes"""
+def set_matrix(panel):
+    """one panel as the matrix through POST /json/cfg, or (None) the strip again: cfg.json uploaded without "matrix"
+    (/json/cfg cannot turn a matrix off, in WLED either: no "matrix" keeps it). Waits for the restart either causes."""
     up, t = js("/json/info")["uptime"], time.time()
     try:
-        urllib.request.urlopen(f"http://{HOST}/settings/2D", urllib.parse.urlencode(form).encode(), timeout=10).read()
+        if panel:
+            js("/json/cfg", {"hw": {"led": {"matrix": {"mpc": 1, "panels": [panel]}}}})
+        else:
+            cfg = json.loads(urllib.request.urlopen(f"http://{HOST}/cfg.json", timeout=10).read())
+            cfg["hw"]["led"].pop("matrix", None)
+            b = "----pixelbus2D"
+            body = f'--{b}\r\nContent-Disposition: form-data; name="data"; filename="cfg.json"\r\n\r\n'.encode() + json.dumps(cfg, separators=(",", ":")).encode() + f"\r\n--{b}--\r\n".encode()
+            urllib.request.urlopen(urllib.request.Request(f"http://{HOST}/upload", body, {"Content-Type": f"multipart/form-data; boundary={b}"}), timeout=20).read()
     except OSError:
         pass
     time.sleep(3)
@@ -93,7 +101,7 @@ try:
     f = run(fx["Diffusion Fire"])
     check("a 2D effect on the strip: Solid (color 0)", all(all(c == 0xFFA000 for c in x) for x in f[-3:]), [hex(c) for c in f[-1][:4]])
     # the 2D effects on a 6 x 5 matrix
-    i = post_2d({"SOMP": "1", "MPC": "1", "P0B": "0", "P0R": "0", "P0V": "0", "P0S": "on", "P0X": "0", "P0Y": "0", "P0W": "6", "P0H": "5"})
+    i = set_matrix({"b": False, "r": False, "v": False, "s": True, "x": 0, "y": 0, "w": 6, "h": 5})
     matrix = True
     check("restart as a 6 x 5 matrix", i and i["leds"].get("matrix") == {"w": 6, "h": 5}, i and i["leds"])
     for name, what in [("Diffusion Fire", "sparks rising"), ("Lava Lamp", "blobs"), ("Magma", "magma and bombs")]:
@@ -104,7 +112,7 @@ try:
     check("Magma's defaults (fxdef): ix 192, palette 35", (s["ix"], s["pal"]) == (192, 35), (s["ix"], s["pal"]))
 finally:
     if matrix:
-        i = post_2d({"SOMP": "0"})
+        i = set_matrix(None)
         check("the strip again", i and "matrix" not in i["leds"], i and i["leds"])
     js("/json/state", {k: state0[k] for k in ("on", "bri", "transition", "seg")})
     time.sleep(1)

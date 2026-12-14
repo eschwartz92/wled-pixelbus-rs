@@ -11,7 +11,6 @@ import argparse
 import gzip
 import json
 import time
-import urllib.parse
 import urllib.request
 
 NAME = "PIRsensorSwitch"
@@ -97,17 +96,9 @@ def main():
         check("disabled info and button", info["u"][NAME][0] == "disabled" and "PIRenabled:true" in info["u"][NAME][1])
         check("disabled motion omitted", "motion" not in info.get("sensor", {}))
         check("no PIR state output (upstream has no writer)", NAME not in get("/json/state"))
-        page = request("/settings/um").decode()
-        check("Usermods settings page", "Usermod" in page)
-        js = request("/settings/s.js?p=8").decode()
-        check("HA and override help", "HA=Home Assistant" in js and "Cancel timer on change" in js)
-        for i in range(count):
-            check(f"pin label #{i}", f"addInfo('PIRsensorSwitch:pin[]',{i},'','#{i}');" in js)
-        form = [(NAME + ":PIRoffSec", "number"), (NAME + ":PIRoffSec", "2")]
-        form += [(NAME + ":pin[]", str(p)) for p in settings["pin"]]
-        request("/settings/um", urllib.parse.urlencode(form).encode(), "application/x-www-form-urlencoded")
+        post("/json/cfg", {"um": {NAME: {"PIRoffSec": 2}}})
         time.sleep(0.3)
-        check("Usermods form save", get("/json/cfg")["um"][NAME] == dict(settings, PIRoffSec=2))
+        check("one setting saved, the rest kept", get("/json/cfg")["um"][NAME] == dict(settings, PIRoffSec=2))
         config(settings)
         post("/json/state", {NAME: {"PIRenabled": True}})
         check("state JSON enables", get("/json/cfg")["um"][NAME]["PIRenabled"] is True)

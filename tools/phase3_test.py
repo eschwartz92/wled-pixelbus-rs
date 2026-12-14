@@ -75,11 +75,6 @@ try:
     led_pin = cfg0["hw"]["led"]["ins"][0]["pin"][0]
     p = next((x for x in pins if x["p"] == led_pin), {})
     check("/json/pins: the LED pin allocated", p.get("a") is True, p)
-    s, body = req("/settings/pins")
-    if body[:2] == bytes([0x1F, 0x8B]):
-        import gzip
-        body = gzip.decompress(body)
-    check("the Pins page", s == 200 and b"<html" in body.lower(), s)
     s, _ = req("/win&U0=123&U1=456")
     check("/win&U0=&U1= accepted", s == 200, s)
 

@@ -4,30 +4,23 @@
 use pixelbus_api::buttons::*;
 use pixelbus_api::cfg::{apply_config, write_config, Config, Facts};
 use pixelbus_api::clock::Clock;
-use pixelbus_api::settings::{settings_js, settings_set, Extra, Form, LEDS, TIME};
 use pixelbus_api::Light;
 use pixelbus_fx::Segment;
 
-const EXTRA: Extra<'static> = Extra {
-  boot_preset: 0,
-  led_limit: 300,
-  rmt_outputs: 4,
-  default_pskl: 10,
-  ip: [10, 0, 0, 12],
-  ethernet_active: false,
-  ap_active: false,
-  hue_status: 0,
-  um_pins: &[],
-  um_script: "numM=0;",
-  last_ir_code: 0,
-};
 
 fn setup() -> (Config, Light, Clock) { (Config::new(false, ""), Light::new(64, Segment::DEFAULT, 30), Clock::new(0, 0)) }
 
 #[test]
-fn config_and_pages_round_trip_button_records() {
+fn config_round_trips_button_records() {
   let (mut c, mut l, mut clock) = setup();
-  let r = settings_set(LEDS, &Form(b"BT0=34&BE0=2&BT1=27&BE1=4&IP=on&TT=47"), &mut c, &mut l, &mut clock);
+  let r = apply_config(
+    br#"{"hw":{"btn":{"pull":false,"ins":[{"type":2,"pin":[34],"macros":[4,5,6]},{"type":4,"pin":[27],"macros":[7,8,9]}],"tt":47}}}"#,
+    &mut c,
+    &mut l,
+    &mut clock,
+    false,
+  )
+  .unwrap();
   assert!(r.inputs_changed);
   assert_eq!(
     (c.buttons.pull_up, c.buttons.touch_threshold, c.buttons.active()),
@@ -35,19 +28,11 @@ fn config_and_pages_round_trip_button_records() {
       false,
       47,
       &[
-        Button { pin: 34, kind: TYPE_PUSH, press_preset: 0, long_preset: 0, double_preset: 0 },
-        Button { pin: 27, kind: TYPE_SWITCH, press_preset: 0, long_preset: 0, double_preset: 0 }
+        Button { pin: 34, kind: TYPE_PUSH, press_preset: 4, long_preset: 5, double_preset: 6 },
+        Button { pin: 27, kind: TYPE_SWITCH, press_preset: 7, long_preset: 8, double_preset: 9 }
       ][..]
     )
   );
-  settings_set(TIME, &Form(b"MP0=4&ML0=5&MD0=6&MP1=7&ML1=8&MD1=9"), &mut c, &mut l, &mut clock);
-  assert_eq!((c.buttons.entries[0].press_preset, c.buttons.entries[0].long_preset, c.buttons.entries[0].double_preset), (4, 5, 6));
-  let mut led_js = String::new();
-  settings_js(&mut led_js, LEDS, &c, &l, &mut clock, 0, &EXTRA).unwrap().unwrap();
-  assert!(led_js.contains("addBtn(0,34,2);addBtn(1,27,4);d.Sf.IP.checked=1;d.Sf.TT.value=47;"), "{led_js}");
-  let mut time_js = String::new();
-  settings_js(&mut time_js, TIME, &c, &l, &mut clock, 0, &EXTRA).unwrap().unwrap();
-  assert!(time_js.contains("addRow(0,4,5,6,2);addRow(1,7,8,9,4);"), "{time_js}");
 
   let mut doc = String::new();
   write_config(&mut doc, &c, &l, &clock, &Facts::default()).unwrap();
@@ -61,16 +46,6 @@ fn config_and_pages_round_trip_button_records() {
   let a = apply_config(doc.as_bytes(), &mut copy, &mut l2, &mut clock2, true).unwrap();
   assert!(a.inputs_changed);
   assert_eq!(copy.buttons, c.buttons);
-}
-
-#[test]
-fn button_form_rejects_collisions_and_wrong_special_pins() {
-  let (mut c, mut l, mut clock) = setup();
-  // GPIO16 is the LED data output, 34 cannot be touch, 27 cannot be analog; an invalid configured entry remains
-  // visibly disabled just as WLED's post-save form retains its first disabled row.
-  settings_set(LEDS, &Form(b"BT0=16&BE0=2&BT1=34&BE1=6&BT2=27&BE2=7"), &mut c, &mut l, &mut clock);
-  assert_eq!(c.buttons.entries.len(), 3);
-  assert_eq!(c.buttons.active(), &[Button::DISABLED; 3]);
 }
 
 #[test]

@@ -45,8 +45,6 @@ def main():
         return request("/json/state")["pwm"]
 
     check("PWM outputs ID 38", 38 in request("/json/info")["um"])
-    check("standard Usermods settings page", "Usermod Settings" in request("/settings/um", raw=True))
-    check("Usermods settings script", "numM=" in request("/settings/s.js?p=8", raw=True))
     original = request("/json/cfg")["um"]["PwmOutputs"]
     old_state = request("/json/state")["pwm"]
     owners = {p["p"]: p for p in request("/json/pins")["pins"]}

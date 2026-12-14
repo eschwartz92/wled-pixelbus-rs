@@ -2,16 +2,18 @@
 """Checks the node's access point as WLED's handleConnection() opens it, through the serial log (opening the port
 restarts the node), this PC's Wi-Fi scan (netsh, read only) and HTTP:
 - connected at start: no access point;
-- behaviour "always" (Wi-Fi page AB=2): the access point is up and seen in the scan, the node stays on its network;
-  the captive portal sends a request for another host to http://4.3.2.1, not one for the node's address; /welcome;
+- behaviour "always" (cfg ap.behav 2): the access point is up and seen in the scan, the node stays on its network;
+  the captive portal sends a request for another host to http://4.3.2.1, not one for the node's address;
 - a saved network that is not there (behaviour 0): the node's fallback to the network it was built for connects
   within 12 s, so the access point stays closed (it opens when no network answers for 12 s: not staged here);
 - the original Wi-Fi settings written back.
+The settings go through POST /json/cfg with "rb" (a restart, as the Wi-Fi page's save did). Only the network's name is
+changed and put back: without "psk" the saved password is kept.
 Joining the access point (DHCP, DNS) needs another device; this PC stays on its network.
 
 usage: python tools/ap_test.py [COM port] [host]
 """
-import json, re, subprocess, sys, threading, time, urllib.error, urllib.parse, urllib.request
+import json, re, subprocess, sys, threading, time, urllib.error, urllib.request
 import serial
 
 PORT = sys.argv[1] if len(sys.argv) > 1 else "COM3"
@@ -84,24 +86,10 @@ def scan_sees(ssid, seconds):
     return False
 
 
-def wifi_post(**changes):
-    """the Wi-Fi page's form as the browser posts it, with these fields changed; the node restarts"""
-    js = fetch("/settings/s.js?p=1")[2].decode()
-    m = re.search(r'addWiFi\("((?:[^"\\]|\\.)*)","(\**)","",0x([0-9A-F]+),0x([0-9A-F]+),0x([0-9A-F]+)\)', js)
-    f = {"CS0": json.loads(f'"{m.group(1)}"'), "PW0": m.group(2)}
-    for p, h in zip(("IP", "GW", "SN"), m.groups()[2:]):
-        for i, b in enumerate(int(h, 16).to_bytes(4, "little")):
-            f[f"{p}0{i}"] = str(b)
-    for k, kind, v in re.findall(r'd\.Sf\.(\w+)\.(value|checked|selectedIndex)=("(?:[^"\\]|\\.)*"|-?\d+)', js):
-        v = json.loads(v) if v.startswith('"') else int(v)
-        if kind == "checked":
-            if v:
-                f[k] = "on"
-        else:
-            f[k] = str(v)
-    f.update(changes)
+def cfg_post(obj):
+    """POST /json/cfg with these settings and a restart; waits until the node answers again"""
     t = time.time()
-    fetch("/settings/wifi", urllib.parse.urlencode(f).encode(), {"Content-Type": "application/x-www-form-urlencoded"})
+    fetch("/json/cfg", json.dumps(dict(obj, rb=True)).encode(), {"Content-Type": "application/json"})
     time.sleep(5)
     up()
     return t
@@ -120,14 +108,13 @@ ssid0 = cfg0["nw"]["ins"][0]["ssid"]
 try:
     # (the log only: Windows keeps networks seen minutes ago in its list)
     check("connected at start: no access point", not lines(t0, "access point \""), lines(t0, "access point"))
-    t = wifi_post(AB="2")
+    t = cfg_post({"ap": {"behav": 2}})
     check("always: the access point up, the node on its network", lines(t, "up (4.3.2.1)") and json.loads(fetch("/json/cfg")[2])["ap"]["behav"] == 2, lines(t, "access point"))
     check("always: seen in this PC's Wi-Fi scan", scan_sees("WLED-AP", 90))
     check("captive portal: another host is sent to http://4.3.2.1", raw("/generate_204", "connectivitycheck.gstatic.com") == (302, "http://4.3.2.1"), raw("/generate_204", "connectivitycheck.gstatic.com"))
     check("captive portal: not the node's address", raw("/generate_204", HOST)[0] == 404, raw("/generate_204", HOST))
-    check("/welcome: WLED's welcome page", fetch("/welcome")[0] == 200)
-    wifi_post(AB="0")
-    t = wifi_post(CS0="pixelbus-nowhere", PW0="not-the-password")
+    cfg_post({"ap": {"behav": 0}})
+    t = cfg_post({"nw": {"ins": [{"ssid": "pixelbus-nowhere"}]}})
     time.sleep(10)
     # (the node falls back to the network it was built for on every fourth attempt: here it connects before WLED's
     # 12 s, so the access point rightly stays closed; it opens when no network answers at all, e.g. the router is off)
@@ -138,7 +125,7 @@ try:
     closed_after = lines(t, "closed")
     check("a saved network that is not there: the access point opens only if a failed attempt ends 12 s after the first, closes once connected", fails and conns and bool(opened) == due and (not opened or closed_after), ([round(f[0] - before[0][0], 1) for f in before], conns[0][0] if conns else None, opened[:1], closed_after[:1]))
 finally:
-    wifi_post(CS0=ssid0, PW0="", AB="0")
+    cfg_post({"nw": {"ins": [{"ssid": ssid0}]}, "ap": {"behav": 0}})
     c = json.loads(fetch("/json/cfg")[2])
     print("Wi-Fi settings back:", c["nw"]["ins"][0]["ssid"] == ssid0 and c["ap"]["behav"] == 0)
     s.close()

@@ -122,7 +122,7 @@ Depends on 2.3.
 - **5.3 (done 2026-11-16: docs/specs/5-ui-architecture.md; no UI library; `/json/ui` is built).**
 - **5.3 Information architecture.** Navigation and wireframes for phone and desktop; the API the new UI wants
   (decision 2: propose consolidations in `docs/API_CHANGES.md`). Owner review before the build.
-- **5.4 Build.** The new UI, gzipped, replacing the old pages; settings pages included.
+- **5.4 Build.** The new UI, gzipped, replacing the old pages; settings pages included (WLED's classic settings pages were removed on 2026-12-14: the new page's Settings write /json/cfg).
 - **5.5 Test.** Playwright against a mock of the API on the host, then on the board.
 
 ## 6. Performance and size

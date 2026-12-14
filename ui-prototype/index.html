@@ -461,7 +461,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
       <div class="row"><button class="tab danger" id="factoryreset">Factory reset...</button><span class="sub">Erases the settings and presets and restarts the light into its own Wi-Fi (WLED-AP) to be set up again.</span></div>
     </section>
     <section class="card wide hidden" id="p-more" data-page="more"><h2>More</h2>
-      <div class="list"><button class="fx" id="opensetup">Setup: Wi-Fi, LEDs and a color test</button><button class="fx" id="opensettings">Settings (search, sections)</button><a class="fx hidden" id="classiclink" href="/settings">Classic WLED settings pages</a><a class="fx hidden" data-tool="cpal" href="/cpal.htm">Palette editor</a><a class="fx hidden" data-tool="pixelforge" href="/pixelforge.htm">PixelForge (images and GIFs)</a><a class="fx hidden" data-tool="pixart" href="/pixart.htm">Pixel art</a><a class="fx" href="/update">Update firmware</a><a class="fx" href="/edit">File editor</a></div>
+      <div class="list"><button class="fx" id="opensetup">Setup: Wi-Fi, LEDs and a color test</button><button class="fx" id="opensettings">Settings (search, sections)</button><a class="fx hidden" data-tool="cpal" href="/cpal.htm">Palette editor</a><a class="fx hidden" data-tool="pixelforge" href="/pixelforge.htm">PixelForge (images and GIFs)</a><a class="fx hidden" data-tool="pixart" href="/pixart.htm">Pixel art</a><a class="fx" href="/update">Update firmware</a><a class="fx" href="/edit">File editor</a></div>
       <div class="sub" id="infoline"></div>
       <h3 class="sub" style="margin:14px 0 6px">About this light</h3>
       <div id="infotable" class="list" style="font-size:.9rem"></div>
@@ -1817,7 +1817,8 @@ function buildScenes() {
     // AI: (until the live preview is ready, a plain card: the palette's colors were a rainbow on most cards for a moment;
     // without the engine, the look's colors or palette, and a word where the effect picks its own: Outside was a rainbow)
     const stillPal = sc.pal === "Default" ? fxDefaultPal(fx) : pal, stillCol = sc.pal === "Default" && sc.col;
-    b.innerHTML = `<div class="sw" style="background:${WASM !== false ? "#000" : stillCol ? colBg : stillPal > 0 ? palGradient(stillPal) : "var(--panel)"}"></div><div class="t"><b></b><span></span></div>`;
+    // AI: (the look's colors or palette until its player is in: the engine took 10 s on a first visit, black cards meanwhile)
+    b.innerHTML = `<div class="sw" style="background:${WASM ? "#000" : stillCol ? colBg : stillPal > 0 ? palGradient(stillPal) : "var(--panel)"}"></div><div class="t"><b></b><span></span></div>`;
     if (WASM === false && !stillCol && !(stillPal > 0)) { const sw = b.querySelector(".sw"); sw.classList.add("note"); sw.textContent = "No preview"; }
     b.querySelector("b").textContent = sc.name; b.querySelector("span").textContent = sc.fx;
     if (WASM && SCENEANIM.length < 60) {
@@ -1848,7 +1849,7 @@ function buildScenes() {
     for (const [n, i] of fxs) {
       const f = fxInfo(i), d = fxDefaults(i), pal = d.pal ?? 0;
       const b = document.createElement("button"); b.className = "scene"; b.dataset.effect = i;
-      b.innerHTML = `<div class="sw" style="background:${WASM !== false ? "#000" : pal > 0 ? palGradient(pal) : "var(--panel)"}"></div><div class="t"><b></b><span></span></div>`;
+      b.innerHTML = `<div class="sw" style="background:${WASM ? "#000" : pal > 0 ? palGradient(pal) : "var(--panel)"}"></div><div class="t"><b></b><span></span></div>`;
       b.querySelector("b").textContent = n;
       b.querySelector("span").textContent = NAME_FX[n] === "text" ? "Effect, shows your text" : NAME_FX[n] === "picture" ? "Effect, plays a GIF you choose" : n === "Copy Segment" ? "Effect, copies another zone" : f.sound ? "Effect, reacts to sound" : f.twod ? "Effect, for a matrix" : "Effect";
       // AI: (a custom effect previews as itself: the light's effect files, loaded into the preview engine)
@@ -2634,10 +2635,6 @@ $("addtimer").addEventListener("click", () => {
 
 /* ---- devices (spec 5, Devices): this light and the others its node list has seen */
 async function buildPins() {
-  // (the classic WLED pages are a firmware option: the link shows only where the light has them)
-  // AI: (a light that lists its files in /json/ui says so in its tools; an older one is asked)
-  if (FILES) $("classiclink").classList.toggle("hidden", !TOOLS.includes("settings"));
-  else fetch("/settings", { method: "GET" }).then((r) => $("classiclink").classList.toggle("hidden", r.status !== 200)).catch(() => {});
   // AI: (the pins in use change only with the configuration: read again only after a change sent to it)
   let pins = []; try { if (!PINSKEEP.pins || PINSKEEP.at !== CFGKEEP.changed) { PINSKEEP.pins = (await api("/json/pins")).pins || []; PINSKEEP.at = CFGKEEP.changed; } pins = PINSKEEP.pins; } catch (e) { return; }
   const box = $("pinlist"); box.textContent = "";
@@ -3050,7 +3047,7 @@ async function boot() {
     SCENES = (ui.scenes && ui.scenes.scenes) || []; GROUPS = (ui.fxgroups && ui.fxgroups.groups) || [];
     // WLED's tool pages this light has (built in, or put on its file system)
     for (const t of (ui.tools || [])) { const el = document.querySelector(`[data-tool="${t}"]`); if (el) el.classList.remove("hidden"); }
-    TOOLS = ui.tools || []; FILES = ui.files || null; // AI: (the light's files, and "settings" for WLED's classic pages: no extra requests for them)
+    TOOLS = ui.tools || []; FILES = ui.files || null; // AI: (the light's files: no extra requests for them)
   } catch (e) {
     const si = await api("/json/si");
     S = si.state; INFO = si.info;
@@ -3085,7 +3082,7 @@ async function boot() {
   // (a later visit with no usermod palettes asks for none: the rest are the user's, read from their files by loadCpal.
   // The page is drawn after the first and the last page, not each: the cards need the colors only without the engine)
   const lastPage = fromPage && !((INFO.umpalcount || 0) > 0) ? fromPage : 12;
-  const palsIn = () => { render(); if (!$("paldialog").hidden) buildPalList(); if (!$("presetdialog").hidden) buildPresetList(); if (WASM === false && !$("scenepane").classList.contains("hidden")) buildScenes(); };
+  const palsIn = () => { render(); if (!$("paldialog").hidden) buildPalList(); if (!$("presetdialog").hidden) buildPresetList(); if (!WASM && !$("scenepane").classList.contains("hidden")) buildScenes(); };
   for (let p = fromPage; p < lastPage; p++) {
     try {
       const r = await api("/json/palx?page=" + p); Object.assign(PALX, r.p); for (const c of CPAL) PALX[c.id] = c.stops;

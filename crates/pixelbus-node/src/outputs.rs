@@ -32,9 +32,6 @@ use pixelbus_core::color::{Gamma, KelvinBalance};
 use pixelbus_esp32::RmtOutput;
 use pixelbus_rt::broadcast::Broadcaster;
 
-/// The RMT channels for LED output: 0..3 (4..7 are the wire check's, the test hooks' and the IR receiver's)
-pub const RMT_OUTPUTS: usize = pixelbus_esp32::MAX_PARALLEL;
-
 /// How a digital bus's frame goes out
 enum DigitalOut {
   /// its place among the RMT outputs (ledcore's frame order)
@@ -456,6 +453,7 @@ impl Buses {
   /// `BusManager::setPixelColor()`: every bus that has LED `pix`. Each bus applies its own color gamma
   /// (wled/WLED#5975): the digital ones through `gamma` (the identity while gamma is off), PWM in its `show()`, network
   /// and on/off ones none.
+  #[allow(dead_code)] // (WLED's; the frame paths use the gamma one, the classic LED page's check used this)
   pub fn set_pixel_color(&mut self, gl: &BusGlobals, gamma: &Gamma, pix: u32, c: u32) { self.set(gl, gamma, false, pix, c) }
 
   /// `BusManager::setPixelColorGamma()`: as [`Self::set_pixel_color`], with 16-bit LED types at 16-bit precision

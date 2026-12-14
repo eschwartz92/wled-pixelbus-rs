@@ -593,6 +593,7 @@ pub fn info_json() -> String {
 
 /// The usermods' parts of the settings pages: their pins (`fillUMPins()`), and "numM" with their
 /// `appendConfigData()` (with CONFIG borrowed by the caller)
+#[cfg(any(feature = "dmx-output", feature = "dmx-input"))]
 pub fn page(c: &pixelbus_api::cfg::Config) -> (Vec<i32>, String) {
   critical_section::with(|cs| {
     let u = USERMODS.borrow_ref(cs);

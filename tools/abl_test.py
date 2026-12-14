@@ -6,11 +6,11 @@
   (DDP) frames are limited the same way, and /json/live shows the realtime frame;
 - a 500 mA limit per output (no global limit): bright white held at 500.
 The exact estimate is difftested against WLED (pixelbus-core); this checks the node applies and reports it. Writes
-the LED settings and the light state back at the end (each settings change restarts the node).
+the LED settings (POST /json/cfg) and the light state back at the end.
 
 usage: python tools/abl_test.py [host]
 """
-import json, re, socket, sys, time, urllib.parse, urllib.request
+import json, socket, sys, time, urllib.request
 
 HOST = sys.argv[1] if len(sys.argv) > 1 else __import__("os").environ.get("PIXELBUS_HOST", "4.3.2.1")
 ok = True
@@ -32,29 +32,17 @@ def info():
     return js("/json/info")
 
 
-def led_form():
-    """the LED page's form as the browser posts it (from the page's own values)"""
-    s = urllib.request.urlopen(f"http://{HOST}/settings/s.js?p=2", timeout=8).read().decode()
-    f = {}
-    for k, kind, v in re.findall(r'd\.Sf\.(\w+)\.(value|checked|selectedIndex)=("(?:[^"\\]|\\.)*"|-?\d+)', s):
-        v = json.loads(v) if v.startswith('"') else int(v)
-        if kind == "checked":
-            if v:
-                f[k] = "on"
-        else:
-            f[k] = str(v)
-    return f
-
-
 def set_abl(global_ma, per_led, per_port=0):
-    """the LED form with these ABL fields (a change restarts the node); waits until it answers again"""
-    f = led_form()
-    f.update({"MA": str(global_ma), "LA0": str(per_led), "MA0": str(per_port), "ABL": "on"})
-    f.pop("PPL", None)
-    if per_port:
-        f["PPL"] = "on"
+    """the ABL settings through /json/cfg (hw.led: the global limit; the first output's mA per LED and its own limit);
+    waits for the restart when the node answers that it restarts"""
+    led = js("/json/cfg")["hw"]["led"]
+    ins = led["ins"]
+    ins[0].update({"ledma": per_led, "maxpwr": per_port})
     up, t = info()["uptime"], time.time()
-    urllib.request.urlopen(urllib.request.Request(f"http://{HOST}/settings/leds", urllib.parse.urlencode(f).encode()), timeout=8).read()
+    r = js("/json/cfg", {"hw": {"led": {"maxpwr": global_ma, "ins": ins}}})
+    if not r.get("restart"):
+        time.sleep(1)
+        return
     time.sleep(4)
     for _ in range(30):
         try:

@@ -78,9 +78,6 @@ try:
     check('state "AudioReactive":{"on":true}', st.get("AudioReactive") == {"on": True}, st.get("AudioReactive"))
     i = u()
     check('info "u": the usermod, its source and sync', "AudioReactive" in i and "Audio Source" in i and i.get("UDP Sound Sync") == ["off"], i)
-    code, page = fetch("/settings/um")
-    code2, script = fetch("/settings/s.js?p=8")
-    check("the Usermods page and its script", code == 200 and code2 == 200 and "ux='AudioReactive'" in script and "d.um_p=[-1,32,15]" in script, script[:120])
 
     # receive mode, the GEQ effect on the matrix
     js("/json/cfg", {"sv": False, "um": {"AudioReactive": {"sync": {"mode": 2}}}})
