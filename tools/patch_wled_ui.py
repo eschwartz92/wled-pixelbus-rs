@@ -3,8 +3,8 @@
 
 Reads the UI headers WLED's `npm run build` generated (html_ui.h, html_settings.h, html_other.h, js_iro.h in WLED's
 wled00), applies the fixes below to the gzipped main page, and writes the headers to crates/pixelbus-node/wled-ui/,
-where the node's build reads them (WLED_SRC in crates/pixelbus-node/.cargo/config.toml). Run it again after
-rebuilding WLED's UI. WEB_BUILD_TIME (the node's ETag) gets the fixes' number appended, so browsers fetch the fixed
+where the node's build reads them (WLED_SRC in crates/pixelbus-node/.cargo/config.toml). The repository keeps that
+directory, so a checkout builds without WLED's tree; run this again after rebuilding WLED's UI and commit the result. WEB_BUILD_TIME (the node's ETag) gets the fixes' number appended, so browsers fetch the fixed
 pages instead of cached ones.
 
 Fixes:
@@ -46,6 +46,8 @@ def c_array(data):
 os.makedirs(OUT, exist_ok=True)
 for f in ("html_settings.h", "html_other.h", "js_iro.h"):
     shutil.copyfile(os.path.join(SRC, f), os.path.join(OUT, f))
+# (the DMX settings page as WLED has it, for the dmx-output build)
+shutil.copyfile(os.path.join(SRC, "data", "settings_dmx.htm"), os.path.join(OUT, "settings_dmx.htm"))
 
 ui = open(os.path.join(SRC, "html_ui.h"), encoding="utf-8").read()
 m, gz = array(ui, "PAGE_index")

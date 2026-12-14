@@ -4,8 +4,6 @@ target/
 /flash-backup/
 # built by tools/gallery_build.py
 /gallery/pixelbus_wasm.wasm
-# the patched copy of WLED's UI headers (tools/patch_wled_ui.py)
-/crates/pixelbus-node/wled-ui/
 # local caches and logs
 __pycache__/
 *.pyc

@@ -60,12 +60,18 @@ Same board, same 30 LEDs, both firmwares measured the same way; the full tables,
 
 Needs the `esp` Rust toolchain (`espup install`) with a GCC linker for the ESP32 (PlatformIO's `toolchain-xtensa-esp-elf`: set it as
 `[target.xtensa-esp32-none-elf] linker = ".../xtensa-esp32-elf-gcc"` in a cargo config above the repository, or in
-`CARGO_TARGET_XTENSA_ESP32_NONE_ELF_LINKER`), Docker for the host tests (or stable Rust), and WLED's source tree next to this one
-(`../WLED-pixelbus`, or `WLED_SRC`): the firmware serves some of WLED's own pages (update, live view, iro.js) from WLED's generated
-headers (`tools/patch_wled_ui.py` writes them to `crates/pixelbus-node/wled-ui/`), and the difftests build WLED's C++.
+`CARGO_TARGET_XTENSA_ESP32_NONE_ELF_LINKER`), and Docker for the host tests (or stable Rust). WLED's own pages that the firmware
+serves (update, live view, iro.js, settings) come from `crates/pixelbus-node/wled-ui/`, kept in the repository
+(`tools/patch_wled_ui.py` refreshes it from WLED's tree). Only the difftests need WLED's source (`../WLED-pixelbus`, or `WLED_SRC`).
+
+The image has no Wi-Fi network of its own unless one is given at build time. Without one, a new light opens the access point
+`WLED-AP` (password `wled1234`, page at http://4.3.2.1) and takes your network from there or over Improv (the WLED web installer's
+serial setup), as WLED does. For your own lights, build the network in: it is then the fallback when no saved network answers.
 
 ```sh
-# the firmware: Wi-Fi network and password come from the environment at build time
+# an image to hand out: no network built in
+PIXELBUS_NO_BUILTIN_WIFI=1 cargo +esp build --release --offline --features scenes   # in crates/pixelbus-node
+# or one for your own lights, with your network as the fallback (never publish this image: it holds the password)
 export PIXELBUS_WIFI_SSID=... PIXELBUS_WIFI_PASS=...
 cd crates/pixelbus-node && cargo +esp build --release --offline --features scenes
 python -m esptool --chip esp32 elf2image --flash_mode dio --flash_freq 40m --flash_size 4MB -o node.bin target/xtensa-esp32-none-elf/release/pixelbus-node

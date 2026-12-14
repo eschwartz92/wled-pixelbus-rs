@@ -202,6 +202,11 @@ network, flash, tasks). Results: RESULTS.md.
   captive portal's DNS and redirect, `/welcome`.
 - **Partial:** the access point opens between connection attempts (each 3-7 s), so up to one attempt later than
   WLED's 12 s; the station keeps searching while a client is on the access point (WLED pauses it).
+- **Done:** no network at all (none saved, and the image built without one: `PIXELBUS_NO_BUILTIN_WIFI=1` or no
+  `PIXELBUS_WIFI_SSID`): the access point opens at once and the station joins nothing, as WLED's
+  `!WLED_WIFI_CONFIGURED` (`initConnection()`); scans for Improv and `/json/net` still run, and a network saved from the
+  access point or over Improv is joined within a second (host tests/cfg.rs). With Ethernet no access point opens. The
+  built-in network otherwise is the port's own fallback, tried after the saved ones.
 - **Done (Phase 1):** realtime into an off light is shown at the last brightness (`realtimeLock()`); the DDP
   measurement reply is a build option (`PIXELBUS_DDP_REPLY=1`), off by default as WLED sends none.
 
