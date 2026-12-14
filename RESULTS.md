@@ -5543,8 +5543,14 @@ offline) passes; axe finds nothing in either theme. Default image 1,471,808 byte
   `settings_dmx.htm`, which the DMX build read from `../WLED-pixelbus`. Only the difftests still need WLED's tree.
 - **Checked:** a fresh clone, with no WLED tree beside it and `PIXELBUS_NO_BUILTIN_WIFI=1`: `--features scenes` builds in
   1 min 40 s, image 1,503,120 bytes, neither the network's name nor its password in it; `dmx-output,dmx-input` checks.
-  The owner's image (network built in): 1,503,376 bytes (was 1,502,432). Not yet run on a board: the access point of an
-  unconfigured light (the second ESP32 was not visible on USB).
+  The owner's image (network built in): 1,503,376 bytes (was 1,502,432).
+- **On a board (SP803E, the handout image in app1 over USB):** with its saved network it joined that network at once
+  (43 fps, no access point). With no network (cfg.json uploaded with an empty SSID: `/json/cfg` keeps an SSID it is
+  sent empty, as WLED does) it logged `wifi: no network configured; access point "WLED-AP" up (4.3.2.1)` right after
+  start; a fresh scan from the PC saw WLED-AP (WPA2, channel 1, the board's MAC with the local bit). Then
+  `tools/improv_wifi.py --port COM4`: provisioned, joined at its address without a restart, and the access point
+  closed (behaviour 0). Afterwards the board's app1 image, cfg.json, bkp.cfg.json and wsec.json were put back from a
+  full flash read (wsec.json read out of the LittleFS image with pixelbus-lfs); every file and the look compared equal.
 - The network's name was in `results/usermods_mqtt_test.txt` (an MQTT report); replaced by `<network>`. It is still in
   that file's history (e495195, bbc6e04).
 <!-- AI: end -->
