@@ -33,8 +33,8 @@ must verify repeated uploads/refusals, revert, heap recovery and the 30-LED stri
 Task 5 step 1 implements global Usermods I2C/SPI pin settings, cfg persistence and ownership; peripheral drivers
 remain deferred to usermod features. See RESULTS.md for host validation and the orchestrator's board checks.
 The combined DMX test-hooks image is 1,920 bytes over the OTA slot; default test hooks and DMX without hooks fit.
-Next in order: `user_fx` (Diffusion Fire, Spinning Wheel, Lava Lamp, Magma, Ants, Morse Code, Dissolve Plus),
-then the remaining specified hardware-free, GPIO and sensor usermods, one self-contained feature per commit.
+`user_fx` is done (all eight effects, on both lights since 2026-12-14). Next: the remaining specified hardware-free,
+GPIO and sensor usermods, one self-contained feature per commit.
 RS485 timing, input under flash/network load and runtime stack
 peaks still need hardware checks. RDM remains missing. Keep every image above the 12,288-byte main-stack floor.
 <!-- AI: end -->

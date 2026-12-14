@@ -11,7 +11,8 @@ publish = false
 crate-type = ["cdylib"]
 
 [dependencies]
-pixelbus-fx = { path = "../pixelbus-fx", features = ["themes"] }
+# AI: (user_fx's effects as on the lights, at the same ids: the themes first, then these)
+pixelbus-fx = { path = "../pixelbus-fx", features = ["themes", "um-user-fx"] }
 pixelbus-api = { path = "../pixelbus-api" }
 
 [profile.release]

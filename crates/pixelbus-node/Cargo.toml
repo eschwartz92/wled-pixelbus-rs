@@ -128,7 +128,8 @@ um-tetris-ai = ["pixelbus-api/um-tetris-ai"]
 um-beat-fx = ["pixelbus-api/um-beat-fx"]
 um-pov-display = ["pixelbus-api/um-pov-display"]
 # GET /json/scenes: the scene library of data/scenes.min.json (tools/scenes_check.py --write-min makes it)
-scenes = ["themes"]
+# AI: (and user_fx's effects: the lights' images are built with this, and their presets keep the effects by id)
+scenes = ["themes", "um-user-fx"]
 # WLED's palette editor, PixelForge, pixel art and pxmagic pages built in (about 36 KB); without it the light serves them from its
 # file system when they are put there (tools/wled_tools_upload.py), and the UI shows the links only then
 wled-tools = []
