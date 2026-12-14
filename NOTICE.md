@@ -15,7 +15,7 @@ WLED app, Home Assistant and other clients work), but it is a separate firmware.
 | Gradient palettes | cpt-city collections, as listed with their authors in WLED's `palettes.cpp` | as given there |
 | GIF decoding (`pixelbus-fx/src/gif.rs`) | AnimatedGIF 1.4.7 (Larry Bank) and GifDecoder 1.1.0, as WLED uses them | Apache-2.0 (AnimatedGIF); see GifDecoder's own license |
 | `pixelbus-lfs` | a Rust implementation of the littlefs v2 on-disk format, checked against littlefs v2.11.3 (Arm Limited and contributors) | littlefs is BSD-3-Clause |
-| WLED's web pages served by the firmware (classic UI, settings, update, live view) | as WLED's build generates them, one file per page in `crates/pixelbus-node/wled-ui/` (`tools/patch_wled_ui.py`) | EUPL-1.2; iro.js (James Daniel) MPL-2.0 |
+| WLED's web pages served by the firmware (with `wled-tools`: the palette editor, PixelForge, PixArt, PixelMagic; the usermod page; the DMX map) | as WLED's build generates them, one file per page in `crates/pixelbus-node/wled-ui/` (`tools/patch_wled_ui.py`) | EUPL-1.2; iro.js (James Daniel) MPL-2.0 |
 | The new UI (`ui-prototype/`), the theme effects, the custom-effect format, the gallery, the weather client | this project | EUPL-1.2 |
 | Rust crates the firmware links (esp-hal, esp-wifi/esp-radio, embassy, smoltcp, ...) | their authors, see `Cargo.lock` | MIT or Apache-2.0 |
 

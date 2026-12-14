@@ -40,10 +40,8 @@ def post(body):
 
 cfg0 = cfg()
 try:
-    for path, want in [("/style.css", "body"), ("/common.js", "function")]:
-        code, body = fetch(path)
-        check(f"GET {path}", code == 200 and want in body, (code, len(body)))
-    for path in ("/settings", "/settings/ui", "/settings/s.js?p=3", "/settings/style.css"):
+    # AI: (WLED's style sheet, script and color picker only with `wled-tools` since 2026-12-14)
+    for path in ("/settings", "/settings/ui", "/settings/s.js?p=3", "/settings/style.css", "/style.css", "/common.js", "/iro.js"):
         check(f"GET {path}: not found", fetch(path)[0] == 404)
     code, a = post({"id": {"name": "Settings Test"}})
     info = json.loads(fetch("/json/info")[1])

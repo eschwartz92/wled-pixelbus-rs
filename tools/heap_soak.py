@@ -203,7 +203,7 @@ def net_scan():
 # (the page's own requests on a first visit and its Settings, Schedule and More tabs; WLED's settings pages are gone)
 UI_PATHS = ["/", "/skin.css", "/json/si", "/json/eff", "/json/pal", "/json/fxdata", "/json/nodes", "/json", "/json/ui",
             "/json/palx?page=0", "/json/palx?page=1", "/presets.json", "/json/cfg", "/json/cfg/schema", "/json/pins",
-            "/style.css", "/common.js", "/update", "/edit", "/liveview"]
+            "/edit?func=list"]  # AI: (the More tab's Files card; WLED's update, editor and live view pages are gone)
 
 
 def ui_load():

@@ -62,7 +62,8 @@ Same board, same 30 LEDs, both firmwares measured the same way; the full tables,
 Needs the `esp` Rust toolchain (`espup install`) with a GCC linker for the ESP32 (PlatformIO's `toolchain-xtensa-esp-elf`: set it as
 `[target.xtensa-esp32-none-elf] linker = ".../xtensa-esp32-elf-gcc"` in a cargo config above the repository, or in
 `CARGO_TARGET_XTENSA_ESP32_NONE_ELF_LINKER`), and Docker for the host tests (or stable Rust). WLED's own pages that the firmware
-serves (update, live view, iro.js, settings) come from `crates/pixelbus-node/wled-ui/`, kept in the repository
+serves (the palette editor, PixelForge and their style sheet, script and iro.js with `wled-tools`, the usermod page)
+come from `crates/pixelbus-node/wled-ui/`, kept in the repository
 (`tools/patch_wled_ui.py` refreshes it from WLED's tree). Only the difftests need WLED's source (`../WLED-pixelbus`, or `WLED_SRC`).
 
 The image has no Wi-Fi network of its own unless one is given at build time. Without one, a new light opens the access point

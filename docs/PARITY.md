@@ -104,6 +104,12 @@ network, flash, tasks). Results: RESULTS.md.
 - **Done:** `/`, `/iro.js`, `/favicon.ico`, `/style.css`, `/common.js`, `/settings` pages and `s.js`, `/update` and
   revert, `/upload` (presets.json), `/presets.json`, `/json*`, `/win*`, `/liveview`, `/liveview2D`, `/reset`,
   `/version`, `/uptime`, `/freeheap`, `/teapot`, WLED's 404 page.
+- **Changed (2026-12-14):** WLED's update, file editor, PIN, live view, message and 404 pages are the new page's:
+  `/update` and `/edit` serve it, opened at its Firmware and Files cards (`/update?arm` opens the update listener
+  before an upload, `?end` closes it; the PIN and OTA locks answer as JSON there, `{"lock":"pin"|"ota"}`); the PIN is
+  a dialog on the page; `/liveview` and `/liveview2D` are gone (the page's header draws the LEDs, a matrix as one, over
+  the WebSocket, change-only since then: `"lvd":true`); the message and 404 pages are the node's own
+  (`pages/msg.html`, `404.html`). `/style.css`, `/common.js` and `/iro.js` only with `wled-tools`.
 - **Done (Phase 2):** the file system (LittleFS, WLED's own files kept): `/edit` (editor, list, edit, download,
   delete; wsec.json hidden), `/upload` of any file (`*cfg.json` restarts, palettes and LED maps reloaded), files
   served from it with `.gz` and the `/` index, the built-in pages overridden by a file of the same name;
@@ -113,7 +119,7 @@ network, flash, tasks). Results: RESULTS.md.
   `Access-Control-Max-Age: 7200`); the default headers' `Access-Control-Allow-Origin/-Methods/-Headers: *` on every
   answer; `/updatebootloader`; `/u` (cargo feature
   `usermod-page`, WLED_ENABLE_USERMOD_PAGE). Board: tools/routes_c_test.py 13/13.
-- **Done (Phase 1):** `/cfg.json` (backup), the PIN page; the PIN and OTA lock on `/update`, `/upload`, `/json/cfg`.
+- **Done (Phase 1):** `/cfg.json` (backup), the PIN page (a dialog on the new page since 2026-12-14); the PIN and OTA lock on `/update`, `/upload`, `/json/cfg`.
   Since 2026-12-14 (no Security page): `"setpin"` sets or removes the PIN, `"ota":{"lock","lock-wifi","psk"}` the OTA
   lock, and with "lock Wi-Fi" a cfg request touching `nw` or `ap` is refused (the Wi-Fi page it closed).
 - **Done (Phase 6):** Espalexa's `/description.xml` and the Hue API (any URL with "api") in the not-found handler.
@@ -231,7 +237,7 @@ network, flash, tasks). Results: RESULTS.md.
   universe, port, multicast, priority, sequence skipping, DMX mode, address and spacing, force maximum brightness, no
   gamma, LED maps, main segment only, ports) and receiving segment options and bounds. The mDNS name is answered
   (Phase 6).
-- **Done (Phase 1):** Security (settings PIN with the PIN page, lock page and 15-minute timeout, OTA lock and
+- **Done (Phase 1):** Security (settings PIN with the PIN page (the new page's dialog since 2026-12-14), lock page and 15-minute timeout, OTA lock and
   password, lock Wi-Fi, same-subnet OTA, factory reset, cfg.json backup and restore).
 - **Done (Phase 5):** the LED page's outputs: every bus type WLED offers (one-wire, 2-pin, On/Off, PWM, network),
   as many as the node drives (4 one-wire outputs on RMT and 8 on I2S, 16 LEDC channels), each with its own start, pins, clock or
@@ -1204,17 +1210,17 @@ network, flash, tasks). Results: RESULTS.md.
 | Identifier | WLED | Status | Note |
 |---|---|---|---|
 | `/` | wled_server.cpp:624 | Done |  |
-| `/common.js` | wled_server.cpp:51 | Done |  |
+| `/common.js` | wled_server.cpp:51 | Done | with `wled-tools` only since 2026-12-14 (the palette editor and PixelForge use it; WLED's update, editor and PIN pages, which did too, are the new page's) |
 | `/cpal.htm` | wled_server.cpp:664 | Done | WLED's page, or a file of that name (tools/palette_test.py) |
 | `/dmxmap` | wled_server.cpp:619 | Done | dmx-output: WLED page with dmxProcessor variables; host-tested / target-built, no hardware test |
-| `/edit` | wled_server.cpp:243 | Done | editor page, list, edit, download, delete; wsec.json hidden (tools/fs_test.py) |
-| `/edit.htm` | wled_server.cpp:238 | Done | the editor page `/edit` serves |
+| `/edit` | wled_server.cpp:243 | Done | list, edit, download, delete (401 as JSON when PIN-locked); wsec.json hidden (tools/fs_test.py); the page itself is the new page's Files card since 2026-12-14 (WLED's editor removed) |
+| `/edit.htm` | wled_server.cpp:238 | Done | a file of that name is what `/edit` serves, as WLED's; without one the new page |
 | `/favicon.ico` | wled_server.cpp:392 | Done |  |
 | `/freeheap` | wled_server.cpp:487 | Done |  |
-| `/iro.js` | wled_server.cpp:52 | Done |  |
+| `/iro.js` | wled_server.cpp:52 | Done | with `wled-tools` only since 2026-12-14 (WLED's palette editor uses it; WLED's update, editor and PIN pages, which did too, are the new page's) |
 | `/json` | wled_server.cpp:417 | Done |  |
-| `/liveview` | wled_server.cpp:363 | Done |  |
-| `/liveview2D` | wled_server.cpp:358 | Done |  |
+| `/liveview` | wled_server.cpp:363 | N-A | removed 2026-12-14: the new page's header is the live view (WebSocket, change-only frames) |
+| `/liveview2D` | wled_server.cpp:358 | N-A | removed 2026-12-14: the new page's header draws a matrix as one |
 | `/omggif.js` | wled_server.cpp:54 | Done | served for PixelForge (WLED_ENABLE_PIXART / GIF builds) |
 | `/pixart.htm` | wled_server.cpp:635 | Done | WLED build option, served |
 | `/pixelforge.htm` | wled_server.cpp:654 | Done | WLED's page, or a file of that name |
@@ -1222,10 +1228,10 @@ network, flash, tasks). Results: RESULTS.md.
 | `/reset` | wled_server.cpp:408 | Done |  |
 | `/settings` | wled_server.cpp:382 | N-A | removed 2026-12-14: the new page's Settings and /json/cfg take every value (was Done: every page of a build without WLED_ENABLE_DMX) |
 | `/skin.css` | wled_server.cpp:397 | Done | the uploaded file, else an empty style sheet |
-| `/style.css` | wled_server.cpp:387 | Done |  |
+| `/style.css` | wled_server.cpp:387 | Done | with `wled-tools` only since 2026-12-14 (the palette editor and PixelForge use it; WLED's update, editor and PIN pages, which did too, are the new page's) |
 | `/teapot` | wled_server.cpp:497 | Done |  |
 | `/u` | wled_server.cpp:492 | Done | cargo feature usermod-page (WLED_ENABLE_USERMOD_PAGE): WLED's PAGE_usermod with its ETag; board-checked |
-| `/update` | wled_server.cpp:508 | Done |  |
+| `/update` | wled_server.cpp:508 | Done | POST, revert and the locks as WLED's; GET serves the new page at its Firmware card since 2026-12-14 (`?arm` / `?end` for the update listener) |
 | `/updatebootloader` | wled_server.cpp:573 | Done | ota_update.cpp's bootloader OTA: the subnet/PIN/OTA lock checks, the image checks (a dump's 0x1000 offset, header, chip, size with the hash), the segments reset, the write at 0x1000; refused (unlike WLED) when it would reach the partition table; host tests; board: the refusals (no real bootloader written) |
 | `/upload` | wled_server.cpp:501 | Done | any file, streamed; *cfg.json restarts, palettes and LED maps reloaded (tools/fs_test.py) |
 | `/uptime` | wled_server.cpp:483 | Done |  |

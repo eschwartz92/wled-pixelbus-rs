@@ -118,7 +118,7 @@ pub fn config_pin_taken(c: &Config, p: u8) -> bool {
 
 /// `serveMessage()`: `PAGE_msg` with `%MSG%` filled: the head, the line under it, then by `option`: back to the
 /// settings after that many seconds (< 60), reload the parent after option-120 s (120..179), a Back button (253 to
-/// the settings, 254 history back)
+/// the light's page, 254 history back)
 pub fn write_message(w: &mut impl Write, template: &str, head: &str, sub: &str, option: u8) -> fmt::Result {
   let (before, after) = template.split_once("%MSG%").unwrap_or((template, ""));
   w.write_str(before)?;
@@ -126,7 +126,7 @@ pub fn write_message(w: &mut impl Write, template: &str, head: &str, sub: &str, 
   match option {
     o if o < 60 => write!(w, "<script>setTimeout(RS,{})</script>", o as u32 * 1000)?,
     o if (120..180).contains(&o) => write!(w, "<script>setTimeout(RP,{})</script>", (o as u32 - 120) * 1000)?,
-    253 => w.write_str("<br><br><form action=/settings><button class=\"bt\" type=submit>Back</button></form>")?,
+    253 => w.write_str("<br><br><form action=/><button class=\"bt\" type=submit>Back</button></form>")?,
     254 => w.write_str("<br><br><button type=\"button\" class=\"bt\" onclick=\"B()\">Back</button>")?,
     _ => {}
   }

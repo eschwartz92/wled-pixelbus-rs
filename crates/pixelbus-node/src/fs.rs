@@ -242,39 +242,4 @@ pub fn path(name: &str) -> String {
   p
 }
 
-/// The settings and presets this node kept before it had the file system (two-slot stores at the end of app1): moved
-/// into cfg.json and presets.json once. Files WLED left are kept under other names (wled.cfg.json, ...); the slots
-/// stay as they are (an older firmware still finds them), and are also kept in a file while an image may fill app1
-/// (ota.rs `keep_stores()`). True if it moved them: the configuration is then saved
-/// (cfg.json without the secrets, wsec.json) once read.
-pub fn migrate() -> Option<u8> {
-  const MARK: &str = "/pixelbus.migrated";
-  let cfg = crate::presets::read_slots(0x30_8000, u32::from_le_bytes(*b"PBCF"));
-  let pre = crate::presets::read_slots(0x30_C000, u32::from_le_bytes(*b"PBPR"));
-  if (cfg.is_none() && pre.is_none()) || exists(MARK) {
-    return None;
-  }
-  println!("fs: moving the saved settings and presets into files");
-  for f in ["cfg.json", "bkp.cfg.json", "wsec.json", "presets.json"] {
-    let (from, to) = (path(f), alloc::format!("/wled.{f}"));
-    if exists(&from) {
-      if exists(&to) {
-        remove(&from);
-      } else {
-        rename(&from, &to);
-      }
-    }
-  }
-  let mut boot = 0;
-  if let Some((_, b, doc)) = pre {
-    write("/presets.json", &doc);
-    boot = b;
-  }
-  if let Some((_, _, doc)) = cfg {
-    // (with the secrets: config::init reads it, then saves it apart)
-    write("/cfg.json", &doc);
-  }
-  write(MARK, b"settings and presets moved from the slots at 0x308000\n");
-  Some(boot)
-}
 // AI: end

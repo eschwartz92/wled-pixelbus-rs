@@ -46,8 +46,7 @@ check("index page: gzipped WLED UI", st == 200 and h.get("Content-Encoding") == 
 print(f"     {len(page)} bytes gzipped ({len(html)} unpacked) in {ms:.0f} ms")
 st2, _, _ = get("/", {"If-None-Match": h.get("ETag", "")})
 check("index page: 304 with its ETag", st2 == 304)
-st, h, js = get("/iro.js")
-check("iro.js", st == 200 and b"ColorPicker" in gzip.decompress(js))
+check("iro.js: only with wled-tools (WLED's palette editor)", get("/iro.js")[0] == 404)  # AI
 check("favicon", get("/favicon.ico")[0] == 200)
 
 pal = json.loads(get("/json/palettes")[2])

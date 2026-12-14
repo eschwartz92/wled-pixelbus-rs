@@ -3,7 +3,10 @@
 
 Reads the page headers WLED's `npm run build` generated (html_ui.h, html_settings.h, html_other.h, js_iro.h and the tool
 pages' headers in WLED's wled00), applies the fixes below, and writes each page the node serves as a file of its own to
-crates/pixelbus-node/wled-ui/ (gzipped as WLED builds it; PAGE_msg as text), where http.rs includes them. The repository
+crates/pixelbus-node/wled-ui/ (gzipped as WLED builds it), where http.rs includes them. Since 2026-12-14 these are
+WLED's own tools only (`wled-tools`: the palette editor with iro.js, PixelForge, PixArt, PixelMagic, and the style sheet
+and script two of them use), the usermod page and the DMX map: WLED's update, file editor, PIN, live view, message and
+404 pages became the new UI's (its Firmware and Files cards, its PIN dialog and header) and pages/msg.html, 404.html. The repository
 keeps that directory, so a checkout builds without WLED's tree; run this again after rebuilding WLED's pages and commit
 the result. wled-ui/WEB_BUILD_TIME (the node's ETag, with the new UI's hash) gets the fixes' number appended, so browsers
 fetch the fixed pages instead of cached ones.
@@ -24,10 +27,10 @@ FIXES = 2  # (appended to WEB_BUILD_TIME)
 # the gzipped pages the node serves, by the header WLED's build writes them to (a tool page's header is missing when
 # WLED was built without it)
 PAGES = {"js_iro.h": ["JS_iro"],
-         "html_other.h": ["favicon", "PAGE_update", "PAGE_liveview", "PAGE_liveviewws2D", "PAGE_404", "PAGE_usermod"],
-         # (the style sheet and script the update, edit and PIN pages use; the PIN page that guards the update page)
-         "html_settings.h": ["PAGE_settingsCss", "JS_common", "PAGE_settings_pin"],
-         "html_cpal.h": ["PAGE_cpal"], "html_edit.h": ["PAGE_edit"], "html_pixelforge.h": ["PAGE_pixelforge"],
+         "html_other.h": ["favicon", "PAGE_usermod"],
+         # (the style sheet and script the palette editor and PixelForge use)
+         "html_settings.h": ["PAGE_settingsCss", "JS_common"],
+         "html_cpal.h": ["PAGE_cpal"], "html_pixelforge.h": ["PAGE_pixelforge"],
          "html_pixart.h": ["PAGE_pixart"], "html_pxmagic.h": ["PAGE_pxmagic"], "js_omggif.h": ["JS_omggif"]}
 
 
@@ -53,9 +56,6 @@ for f, names in PAGES.items():
         open(os.path.join(OUT, name), "wb").write(array(src, name))
         n += 1
 other = open(os.path.join(SRC, "html_other.h"), encoding="utf-8").read()
-# the message page's template (serveMessage(): "%MSG%" filled in), a plain string in html_other.h
-msg = other.split('const char PAGE_msg[] PROGMEM = R"=====(', 1)[1].split(')====="', 1)[0]
-open(os.path.join(OUT, "PAGE_msg"), "w", encoding="utf-8", newline="").write(msg)
 # `dmxProcessor("DMXVARS")` supplies a small script before the map renderer. The rest of WLED's map is
 # static, so it can use gzip too. A blocking classic script loads CN/CS/CG/LC/CH before body.onload calls FM.
 dmxmap = other.split('const char PAGE_dmxmap[] PROGMEM = R"=====(', 1)[1].split(')====="', 1)[0]
@@ -65,5 +65,5 @@ open(os.path.join(OUT, "PAGE_dmxmap"), "wb").write(gzip.compress(dmxmap.encode("
 # WEB_BUILD_TIME: the ETag, as WLED derives it from the build, with the fixes' number
 t = re.search(r"#define WEB_BUILD_TIME (\d+)", open(os.path.join(SRC, "html_ui.h"), encoding="utf-8").read()).group(1)
 open(os.path.join(OUT, "WEB_BUILD_TIME"), "w", newline="\n").write(f"{t}{FIXES}\n")
-print(f"wrote {n + 2} pages and WEB_BUILD_TIME to {OUT}")
+print(f"wrote {n + 1} pages and WEB_BUILD_TIME to {OUT}")
 # AI: end

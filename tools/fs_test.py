@@ -114,7 +114,7 @@ try:
     made.remove("/pbtest-small.json")
     check("/edit?func=delete", st == 200 and b == b"File deleted" and "pbtest-small.json" not in files(), (st, b))
     check("a deleted file: the 404 page", req("/pbtest-small.json")[0] == 404)
-    check("/edit: the editor page", req("/edit")[0] == 200)
+    check("/edit: the page (its Files card)", req("/edit")[0] == 200)
 
     free = fs_info()["t"] - fs_info()["u"]
     st, text, _ = upload("/pbtest-huge.bin", os.urandom((free + 40) * 1000))

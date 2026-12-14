@@ -16,8 +16,6 @@ use pixelbus_api::leds::LedSetup;
 const CFG: &str = "/cfg.json";
 const BKP: &str = "/bkp.cfg.json";
 const WSEC: &str = "/wsec.json";
-/// the stores this node used before the file system (fs::migrate()); a factory reset erases them too
-const OLD_SLOTS: u32 = 0x308000;
 /// the time settings changed: ask the NTP server again now (`ntpLastSyncTime = NTP_NEVER`)
 pub static NTP_RESYNC: AtomicBool = AtomicBool::new(false);
 /// `doReboot`: restart once the answer to the request has gone out (http.rs)
@@ -108,7 +106,6 @@ pub fn reset() {
 pub fn factory_reset() {
   println!("config: factory reset");
   fs::format();
-  let _ = crate::presets::flash::erase(OLD_SLOTS, 0x8000);
   REBOOT.store(true, Ordering::Relaxed);
 }
 
@@ -131,9 +128,7 @@ pub(crate) const HEAP_RESERVE: usize = 60 * 1024;
 /// from its backup or set aside); then the light at boot. The LED setup the node runs with is the saved one (an
 /// output that cannot be built here is kept as WLED keeps it, as a placeholder; outputs.rs)
 pub fn init() -> LedSetup {
-  let legacy_boot = fs::migrate();
-  // (the stores migrate() read from: kept in a file while an image may fill app1)
-  crate::ota::keep_stores();
+  crate::ota::drop_old_stores(); // AI: (the stores of the firmware before the file system, 2026-12-14)
   // verifyConfig(), restoreConfig(), resetConfig()
   if !fs::valid_json(CFG) && !restore_previous() {
     reset();
@@ -156,7 +151,7 @@ pub fn init() -> LedSetup {
     if let Some(sec) = &sec {
       cfg::apply_secrets(sec, &mut c);
     }
-    presets::set_boot(legacy_boot.or(boot).unwrap_or(0));
+    presets::set_boot(boot.unwrap_or(0));
     let s = c.leds.clone();
     l.set_leds(s.total_len(), s.matrix_size());
     // keep using these ranges until the configured outputs are rebuilt.
@@ -185,11 +180,7 @@ pub fn init() -> LedSetup {
   // "um": UsermodManager::readFromConfig() (deserializeConfig() reads it only when there is one); a usermod's settings
   // not all there: saved, its defaults in
   let um_incomplete = doc.as_deref().and_then(crate::usermods::um_of).is_some_and(|um| !crate::usermods::read_config(um));
-  if legacy_boot.is_some() {
-    // the settings from the old store (secrets in cfg.json) saved apart, and the backup made of the clean copy
-    save();
-    fs::copy(CFG, BKP);
-  } else if um_incomplete {
+  if um_incomplete {
     save();
   }
   setup

@@ -3,9 +3,9 @@
 WLED's set.cpp and wled_server.cpp guard them:
 - /cfg.json (backup) without passwords;
 - a settings PIN set with "setpin" (the node's key; 4 digits, "0000" refused); a wrong PIN in a JSON request locks:
-  then /json/cfg answers error 1, /update the PIN page, /upload 401; the right PIN within 3 s of a wrong one is
+  then /json/cfg answers error 1, /update?arm (the page's Install) {"lock":"pin"}, /upload 401; the right PIN within 3 s of a wrong one is
   refused (cooldown), after it accepted; "setpin":"" removes it;
-- the OTA lock (with a password, "ota.psk"): /update refused; "lock Wi-Fi" refuses network changes; the lock settings
+- the OTA lock (with a password, "ota.psk"): /update refused (the message page) and /update?arm {"lock":"ota"}; "lock Wi-Fi" refuses network changes; the lock settings
   unchanged by a wrong password, unlocked with the right one;
 - cfg.json restored by upload (restart), and a factory reset ({"factory_reset":"ERASE"}: a restart into the defaults,
   presets gone), then the presets, boot preset and configuration uploaded back as they were.
@@ -101,7 +101,8 @@ try:
     js("/json/state", {"pin": "9999"})
     code, a = cfg_post({"id": {"name": "x"}})
     check("a wrong PIN locks: /json/cfg refused (401, error 1)", code == 401 and a == {"error": 1} and js("/json/cfg")["id"]["name"] == cfg0["id"]["name"], (code, a))
-    check("locked: /update answers with the PIN page", fetch("/update")[0] == 401)
+    code, page = fetch("/update?arm")
+    check("locked: /update?arm asks for the PIN", code == 401 and json.loads(page) == {"error": 1, "lock": "pin"}, (code, page))
     check("locked: /upload refused (401)", upload("presets.json", presets0)[0] == 401)
     check('locked: "setpin" refused too', cfg_post({"setpin": ""})[0] == 401)
     code, a = cfg_post({"pin": PIN, "sv": False})
@@ -115,7 +116,9 @@ try:
     code, a = cfg_post({"ota": {"lock": True, "lock-wifi": True, "psk": "otapass"}})
     check("OTA lock on", code == 200 and js("/json/cfg")["ota"]["lock"], (code, a))
     code, page = fetch("/update")
-    check("locked OTA: /update refused", code == 401 and "unlock OTA" in page, code)
+    check("locked OTA: /update refused", code == 401 and "Firmware updates are locked" in page, code)
+    code, page = fetch("/update?arm")
+    check("locked OTA: /update?arm refused", code == 401 and json.loads(page) == {"error": 1, "lock": "ota"}, (code, page))
     code, a = cfg_post({"ap": {"behav": 0}})
     check("locked OTA with lock Wi-Fi: network settings refused", code == 401, (code, a))
     cfg_post({"ota": {"lock": False, "lock-wifi": False, "psk": "wrong"}})
@@ -123,7 +126,8 @@ try:
     time.sleep(3.5)
     cfg_post({"ota": {"lock": False, "lock-wifi": False, "psk": "otapass"}})
     c = js("/json/cfg")["ota"]
-    check("unlocked with the password", not c["lock"] and not c["lock-wifi"] and fetch("/update")[0] == 200, c)
+    check("unlocked with the password", not c["lock"] and not c["lock-wifi"] and fetch("/update?arm")[0] == 200, c)
+    fetch("/update?end")  # AI: (the update listener closed again)
     code, a = cfg_post({"setpin": ""})
     js("/json/state", {"pin": "9999"})
     check("PIN removed: no request locks the settings", code == 200 and cfg_post({"sv": False})[0] == 200, (code, a))

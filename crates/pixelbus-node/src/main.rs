@@ -116,7 +116,7 @@ const DDP_REPLY: bool = env_i32(option_env!("PIXELBUS_DDP_REPLY")) != 0;
 /// PIXELBUS_WATCHDOG_S when building; 0 (off) by default, as WLED's.
 const WATCHDOG_S: u64 = env_i32(option_env!("PIXELBUS_WATCHDOG_S")) as u64;
 /// PIXELBUS_PAD_KB when building: that many KB of constant data in the image (0 by default), for a check of an image
-/// that fills app1 (tools/stores_test.py)
+/// that fills app1 (an update of a full-size image)
 const PAD_KB: usize = env_i32(option_env!("PIXELBUS_PAD_KB")) as usize;
 static PAD: [u8; PAD_KB * 1024] = [0x5A; PAD_KB * 1024];
 const TIMEZONE: u8 = env_i32(option_env!("PIXELBUS_TZ")) as u8;
