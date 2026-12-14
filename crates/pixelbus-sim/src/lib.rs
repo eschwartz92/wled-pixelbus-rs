@@ -113,6 +113,9 @@ struct State {
   fps_since: u32,
 }
 
+/// `presetsModifiedTime` as the firmware keeps it: the Unix second of the last change (the start counts as one)
+fn unix_now() -> u32 { std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as u32).unwrap_or(1) }
+
 /// xorshift32: the effects' and the requests' random numbers
 fn next(r: &mut u32) -> u32 {
   *r ^= *r << 13;
@@ -157,7 +160,7 @@ impl Sim {
       presets: presets::EMPTY.to_string(),
       temp_preset: None,
       boot_preset: 0,
-      presets_modified: 0,
+      presets_modified: unix_now(),
       custom: Vec::new(),
       files: Vec::new(),
       gen: 0,
@@ -309,7 +312,7 @@ impl Sim {
     let mut s = String::new();
     if presets::write_updated(&mut s, st.presets.as_bytes(), id, content).is_ok() {
       st.presets = s;
-      st.presets_modified = st.presets_modified.wrapping_add(1);
+      st.presets_modified = unix_now();
       if let Some(b) = boot {
         st.boot_preset = b;
       }
@@ -576,7 +579,7 @@ impl Sim {
         let n = name.trim_start_matches('/');
         if n == "presets.json" {
           st.presets = String::from_utf8_lossy(data).into_owned();
-          st.presets_modified = st.presets_modified.wrapping_add(1);
+          st.presets_modified = unix_now();
           if let Some(p) = self.file_path(n) {
             let _ = std::fs::write(p, data);
           }
@@ -666,7 +669,17 @@ impl Sim {
             s.push_str(",\"scenes\":");
             s.push_str(std::str::from_utf8(SCENES).unwrap_or("null"));
           }
-          s.push_str(",\"tools\":[]}");
+          s.push_str(",\"tools\":[],\"files\":");
+          let files: Vec<(String, u32, Option<u32>)> = self
+            .list_files(st)
+            .into_iter()
+            .map(|(n, size)| {
+              let tag = if pixelbus_api::ui_file_tagged(&n) { self.read_file(st, &n).map(|d| pixelbus_api::fnv1a(&d)) } else { None };
+              (n, size as u32, tag)
+            })
+            .collect();
+          pixelbus_api::write_ui_files(&mut s, files.iter().map(|(n, z, h)| (n.as_str(), *z, *h)))?;
+          s.push('}');
           Ok(())
         })()
       }
@@ -815,7 +828,8 @@ fn websocket(sim: &Sim, s: &mut TcpStream, mut buf: Vec<u8>) -> std::io::Result<
   s.set_read_timeout(Some(Duration::from_millis(40)))?;
   send_frame(s, OP_TEXT, sim.state_info().as_bytes())?;
   let (mut gen, mut sent_at) = (sim.generation(), Instant::now());
-  let mut live = false;
+  // the live view and its rate ("lvms", the firmware's own; WLED's 40 ms without it)
+  let (mut live, mut live_every, mut live_at) = (false, Duration::from_millis(40), Instant::now());
   let mut live_buf = Vec::new();
   let mut chunk = [0u8; 4096];
   loop {
@@ -846,10 +860,14 @@ fn websocket(sim: &Sim, s: &mut TcpStream, mut buf: Vec<u8>) -> std::io::Result<
           let t = String::from_utf8_lossy(&data);
           if t.contains("\"lv\"") {
             live = t.contains("true");
+            let ms = t.split("\"lvms\":").nth(1).and_then(|r| r.split(|c: char| !c.is_ascii_digit()).next()?.parse::<u64>().ok());
+            live_every = Duration::from_millis(ms.map_or(40, |m| m.clamp(40, 1000)));
           } else if t.trim() == r#"{"v":true}"# {
             send_frame(s, OP_TEXT, sim.state_info().as_bytes())?;
           } else if let Ok(v) = sim.apply(&data) {
             if v {
+              // (the firmware's: a change asking for the state gets it at once; the broadcast then skips it)
+              gen = sim.generation();
               send_frame(s, OP_TEXT, sim.state_info().as_bytes())?;
             } else {
               send_frame(s, OP_TEXT, br#"{"success":true}"#)?;
@@ -866,7 +884,8 @@ fn websocket(sim: &Sim, s: &mut TcpStream, mut buf: Vec<u8>) -> std::io::Result<
       sent_at = Instant::now();
       send_frame(s, OP_TEXT, sim.state_info().as_bytes())?;
     }
-    if live {
+    if live && live_at.elapsed() >= live_every {
+      live_at = Instant::now();
       sim.live_ws(&mut live_buf);
       send_frame(s, OP_BINARY, &live_buf)?;
     }

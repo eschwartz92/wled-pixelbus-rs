@@ -22,16 +22,19 @@ function page() {
   };
   element("preview").parentElement = element("strip");
   class Socket {
-    static OPEN = 1;
+    static CONNECTING = 0; static OPEN = 1; static CLOSED = 3;
     constructor(url) { this.url = url; this.readyState = 0; this.sent = []; sockets.push(this); }
     send(s) { this.sent.push(s); }
     close() { this.readyState = 3; this.onclose?.(); }
     open() { this.readyState = 1; this.onopen(); }
     frame(data) { this.onmessage({ data }); }
   }
-  const box = vm.createContext({ ArrayBuffer, Uint8Array, Date: { now: () => now }, WebSocket: Socket,
-    document: { hidden: false, getElementById: element, querySelectorAll: () => [], addEventListener: (name, cb) => { events[name] = cb; } },
-    window: { addEventListener() {} }, localStorage: { getItem: () => null }, location: { protocol: "http:", host: "offline.invalid" },
+  const box = vm.createContext({ ArrayBuffer, Uint8Array, AbortController, Date: { now: () => now }, WebSocket: Socket,
+    document: { hidden: false, getElementById: element, querySelectorAll: () => [], querySelector: (q) => element("q:" + q),
+      documentElement: { style: { setProperty() {} } }, addEventListener: (name, cb) => { events[name] = cb; } },
+    ResizeObserver: class { observe() {} }, matchMedia: () => ({ matches: false, addEventListener() {} }),
+    window: { addEventListener() {} }, localStorage: { store: {}, getItem(k) { return this.store[k] ?? null; }, setItem(k, v) { this.store[k] = String(v); }, removeItem(k) { delete this.store[k]; } },
+    location: { protocol: "http:", host: "offline.invalid" },
     devicePixelRatio: 2.625, setTimeout: (cb, ms) => { timers.set(++next, { cb, ms }); return next; }, clearTimeout: (id) => timers.delete(id),
     fetch: () => { throw new Error("No network is allowed in this test"); }, calls });
   vm.runInContext(source.replace(/^boot\(\)\.catch\(.*$/m, ""), box);
@@ -50,26 +53,23 @@ function frame(n, matrix) {
 
 async function main() {
   const p = page();
-  // Known HTTP scale8 results, including the sample indices at the 256 LED boundary.
-  for (const n of [1, 30, 256, 257, 512, 1024]) for (const bri of [0, 1, 128, 254, 255]) {
+  // The colors at full level (as /json/live?full; the strip shows the brightness its own way), with HTTP's sample
+  // indices at the 256 LED boundary.
+  for (const n of [1, 30, 256, 257, 512, 1024]) for (const bri of [1, 128, 255]) {
     p.run(`INFO.leds = {count:${n}}; S.bri = ${bri};`); p.box.data = frame(n);
     const actual = Array.from(p.run("livePixels(data).leds"));
     const expected = [];
-    for (let i = 0; i < n; i += Math.ceil(n / 256)) expected.push([i % 256, 128, 255].map((c) => Math.floor(c * (bri + 1) / 256).toString(16).padStart(2, "0")).join(""));
+    for (let i = 0; i < n; i += Math.floor((n - 1) / 256) + 1) expected.push([i % 256, 128, 255].map((c) => c.toString(16).padStart(2, "0")).join(""));
     assert.deepEqual(actual, expected);
   }
-  p.run("S.on = false;"); assert(p.run("livePixels(data).leds.every(c => c === '000000')"));
   p.run("S.on = true; S.bri = 255; INFO.leds = {count:6,matrix:{w:3,h:2}};");
   p.box.data = frame(6, [3, 2]); assert.equal(p.run("livePixels(data).leds.length"), 6);
   p.box.data = frame(6, [2, 3]); assert.equal(p.run("livePixels(data)"), null);
   p.box.data = new Uint8Array([76, 9]).buffer; assert.equal(p.run("livePixels(data)"), null);
   p.run("INFO.leds = {count:1025};"); assert.equal(p.run("streamLive()"), false);
   p.run("INFO.leds = {count:512,matrix:{w:32,h:16}};"); assert.equal(p.run("streamLive()"), false);
-  p.run("INFO.leds = {count:30}; S.nl.on = true;"); assert.equal(p.run("streamLive()"), false);
-  p.run("S.nl.on = false; INFO.live = true;"); assert.equal(p.run("streamLive()"), false);
-  p.run("INFO.live = false; liveTransition(7);"); assert.equal(p.run("streamLive()"), false);
-  p.advance(951); assert.equal(p.run("streamLive()"), true);
-  p.run("liveTransition(100); liveTransition(7);"); p.advance(1000); assert.equal(p.run("streamLive()"), false);
+  // (a nightlight and realtime input stream too: the strip is drawn at full level either way)
+  p.run("INFO.leds = {count:30}; S.nl.on = true; INFO.live = true;"); assert.equal(p.run("streamLive()"), true);
 
   // Existing strip gaps, matrix cells, glow copy and rounded fractional-DPR sizes.
   p.run("paintLive({leds:['ff0000','00ff00']});");
@@ -79,21 +79,19 @@ async function main() {
   p.run("INFO.leds = {count:4,matrix:{w:2,h:2}}; paintLive({leds:['ff0000','00ff00','0000ff','ffffff']});");
   assert.deepEqual(c.draws.slice(-1), [["#ffffff", 541, 23.5, 540, 22.5]]);
 
-  // One polling request while connecting, no GETs while open, stale HTTP cannot overwrite the stream.
+  // The socket: no HTTP while it opens, "lv" while the strip shows, the state pushed, kept open on other tabs
   const t = page(); let finish;
   t.run("paintLive = d => calls.push(d); LIVE.started = true;");
   const requests = [];
-  t.box.fetch = (path) => { requests.push(path); return new Promise((r) => { finish = (d) => r({ ok: true, json: async () => d }); }); };
-  const updating = t.run("updateLive()");
-  assert.deepEqual(requests, ["/json/live"]); assert.equal(t.sockets.length, 1);
+  t.box.fetch = (path, init) => { requests.push(path); return new Promise((r) => { finish = (d) => r({ ok: true, json: async () => d }); }); };
+  await t.run("updateLive()");
+  assert.deepEqual(requests, []); assert.equal(t.sockets.length, 1); // (opening: no HTTP for up to 1.5 s)
   assert.equal(t.sockets[0].url, "ws://offline.invalid/ws");
-  const ws = t.sockets[0]; ws.open(); assert.deepEqual(ws.sent, ['{"lv":true}']);
+  const ws = t.sockets[0]; ws.open(); assert.deepEqual(ws.sent, ['{"lv":true,"lvms":250}']);
   assert.equal(ws.binaryType, "arraybuffer");
   ws.frame(frame(30)); assert.equal(t.calls.length, 1);
-  finish({ leds: ["ffffff"] }); await updating;
-  assert.equal(t.calls.length, 1); assert.equal(t.timers.size, 1);
-  await t.run("updateLive()"); assert.equal(requests.length, 1);
-  ws.frame(frame(30)); assert.equal(t.calls.length, 1);
+  await t.run("updateLive()"); assert.equal(requests.length, 0);
+  ws.frame(frame(30)); assert.equal(t.calls.length, 1); // (drawn at 4 Hz)
   t.advance(250); ws.frame(frame(30)); assert.equal(t.calls.length, 2);
   ws.frame("pong"); ws.frame('{"success":true}'); assert.equal(t.calls.length, 2);
   t.run("render = () => calls.push('render');");
@@ -104,29 +102,34 @@ async function main() {
   assert.equal(t.run("S.on"), true); t.run("sending = false;");
   t.advance(15000); ws.frame(frame(30)); await t.run("updateLive()");
   assert.equal(ws.sent.at(-1), "ping");
-  t.box.document.hidden = true; await t.run("updateLive()");
-  assert.equal(ws.readyState, 3); assert.equal(t.live.ws, null); assert.equal(t.timers.size, 0);
-  const oldCalls = t.calls.length; ws.frame(frame(30)); assert.equal(t.calls.length, oldCalls);
-  assert(!ws.sent.includes('{"lv":false}'));
-
-  // Resume, then a lost subscription falls back without repeatedly taking another client's stream.
-  t.box.document.hidden = false;
-  const resuming = t.run("updateLive()"); const ws2 = t.sockets[1]; ws2.open(); finish({ leds: [] }); await resuming;
-  t.advance(2001);
-  const stale = t.run("updateLive()"); assert.equal(ws2.readyState, 3); assert.equal(t.live.ws, null);
-  finish({ leds: ["010203"] }); await stale; assert.equal(t.calls.at(-1).leds[0], "010203");
-  const cooling = t.run("updateLive()"); assert.equal(t.sockets.length, 2); finish({ leds: [] }); await cooling;
-  // Hidden controls cancel both stream and timer, and an in-flight request cannot paint afterwards.
-  const inFlight = t.run("updateLive()");
-  const requestCount = requests.length; await t.run("updateLive()"); assert.equal(requests.length, requestCount);
+  // a tab without the strip: the stream off, the socket kept (the state keeps coming, no polling)
   t.element("nowbar").classList.add("hidden"); await t.run("updateLive()");
-  const before = t.calls.length; finish({ leds: ["ffffff"] }); await inFlight;
-  assert.equal(t.calls.length, before); assert.equal(t.timers.size, 0);
-  t.advance(30001); t.element("nowbar").classList.remove("hidden");
-  const retry = t.run("updateLive()"); assert.equal(t.sockets.length, 3);
-  t.sockets[2].open(); finish({ leds: [] }); await retry;
-  ws2.onerror(); assert.equal(t.live.ws, t.sockets[2]);
-  t.sockets[2].onerror(); assert.equal(t.live.ws, null);
+  assert.equal(ws.sent.at(-1), '{"lv":false}'); assert.equal(t.live.ws, ws); assert.equal(requests.length, 0);
+  t.element("nowbar").classList.remove("hidden"); await t.run("updateLive()"); assert.equal(ws.sent.at(-1), '{"lv":true,"lvms":250}');
+  // a change goes over the socket, its answer is the state
+  const sent = t.run("sendState({bri: 99})"); assert.equal(ws.sent.at(-1), '{"v":true,"bri":99}');
+  ws.frame('{"state":{"on":true,"bri":99},"info":{"leds":{"count":30}}}');
+  assert.equal((await sent).bri, 99); assert.equal(requests.length, 0);
+  // saving a preset goes over HTTP (what follows reads the presets)
+  const saving = t.run("sendState({psave: 3})"); assert.equal(requests.at(-1), "/json/state"); finish({}); await saving;
+  // out of sight: the socket closed, no timer
+  t.box.document.hidden = true; await t.run("updateLive()");
+  assert.equal(ws.readyState, 3); assert.equal(t.live.ws, null); assert.equal(t.live.timer, 0); // (the header's "Applied" note keeps its own timer)
+  const oldCalls = t.calls.length; ws.frame(frame(30)); assert.equal(t.calls.length, oldCalls);
+
+  // Back in sight; no frames for 2 s (another page has the light's stream): HTTP, then the stream asked for again
+  // after 30 s, not at 4 Hz
+  t.box.document.hidden = false;
+  await t.run("updateLive()"); const ws2 = t.sockets[1]; ws2.open();
+  assert.equal(ws2.sent.at(-1), '{"lv":true,"lvms":250}');
+  t.advance(2001);
+  const stale = t.run("updateLive()"); assert.equal(t.live.ws, ws2); assert.equal(requests.at(-1), "/json/live?full");
+  finish({ leds: ["010203"], bri: 99 }); await stale; assert.equal(t.calls.at(-1).leds[0], "010203");
+  const lvs = () => ws2.sent.filter((x) => x === '{"lv":true,"lvms":250}').length;
+  t.advance(1000); const cooling = t.run("updateLive()"); finish({ leds: [] }); await cooling; assert.equal(lvs(), 1);
+  t.advance(30001); await t.run("updateLive()"); assert.equal(lvs(), 2);
+  // a socket that fails: closed, opened again after 30 s
+  ws2.onerror(); assert.equal(t.live.ws, null);
 
   // Concurrent Schedule/Outside renders share just the in-flight request, and retry after a failure.
   const r = page(); let resolve, count = 0;
@@ -157,5 +160,8 @@ async function main() {
   console.log("Offline UI checks passed: RGB/sampling, strip/matrix drawing, transport lifecycle, request sharing and cache invalidation.");
 }
 
-main().catch((e) => { console.error(e); process.exitCode = 1; });
+let finished = false;
+main().then(() => { finished = true; }, (e) => { console.error(e); process.exitCode = 1; });
+// (a promise that never settles ends node without an error: that is a failure too)
+process.on("exit", () => { if (!finished && !process.exitCode) { console.error("The checks did not finish (a promise never settled)."); process.exitCode = 1; } });
 // AI: end
