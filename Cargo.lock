@@ -67,6 +67,15 @@ name = "pixelbus-rt"
 version = "0.1.0"
 
 [[package]]
+name = "pixelbus-sim"
+version = "0.1.0"
+dependencies = [
+ "pixelbus-api",
+ "pixelbus-core",
+ "pixelbus-fx",
+]
+
+[[package]]
 name = "shlex"
 version = "2.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"

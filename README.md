@@ -54,6 +54,7 @@ Same board, same 30 LEDs, both firmwares measured the same way; the full tables,
 | `crates/pixelbus-core` | the LED output: LED types, encoding, bit packing, bus color math, ABL (WLEDpixelBus) |
 | `crates/pixelbus-lfs` | littlefs v2 |
 | `crates/pixelbus-wasm` | the effect engine as WebAssembly, for the UI's and the gallery's previews |
+| `crates/pixelbus-sim` | the light on a PC: the engine and the JSON API behind a small server that serves the firmware's page |
 | `crates/difftest` | the comparison against WLED's C++ |
 
 ## Building
@@ -79,6 +80,9 @@ python -m esptool --chip esp32 --port COM3 write_flash 0x10000 node.bin      # a
 
 # host tests (in Docker on Windows: tools/docker_cargo.ps1)
 cargo test --release --workspace
+
+# the light on this PC, no board needed: the firmware's page at http://localhost:8080/ with a simulated strip
+cargo run --release -p pixelbus-sim -- --leds 30        # --matrix 16x16, --dir FOLDER keeps presets and files
 ```
 
 Features: `scenes` (the scene library, themes and the weather; the default image), `wled-tools` (WLED's palette editor, PixelForge
