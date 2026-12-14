@@ -211,7 +211,7 @@ pub fn live_frame(out: &mut alloc::vec::Vec<u8>, total: usize, matrix: Option<(u
 /// LEDs that changed since the last one sent: 'D', the full frame's version, then runs of start LED (u16, little
 /// endian), count (1 to 255) and R, G, B of each. `prev` is the last frame the client holds and becomes `cur`.
 /// Returns false when the client needs `cur` itself: the first frame, a new layout (LED count, matrix size), or a
-/// delta no smaller than the frame. Nothing changed: `out` is the 2-byte header (a heartbeat, or skipped).
+/// delta no smaller than the frame. Nothing changed: `out` is the 2-byte header (the node sends nothing then).
 pub fn live_delta(prev: &mut alloc::vec::Vec<u8>, cur: &[u8], out: &mut alloc::vec::Vec<u8>) -> bool {
   let head = if cur.get(1) == Some(&2) { 4 } else { 2 };
   if cur.len() < head || prev.len() != cur.len() || prev[..head] != cur[..head] {

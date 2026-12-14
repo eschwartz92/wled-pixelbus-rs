@@ -100,7 +100,7 @@ fn live_view_sends_only_the_changed_leds() {
   // the first frame goes whole
   assert!(!live_delta(&mut prev, &a, &mut out));
   assert_eq!(prev, a);
-  // nothing changed: the header only (the heartbeat)
+  // nothing changed: the header only (not sent)
   assert!(live_delta(&mut prev, &a, &mut out));
   assert_eq!(out, [b'D', 1]);
   // LEDs 3, 5 (one between them: one run), 100 and 135 changed: two runs and one more

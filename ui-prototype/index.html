@@ -2335,7 +2335,7 @@ function openLive() {
   let ws;
   try { ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws"); }
   catch (e) { LIVE.retry = Date.now() + 30000; return; }
-  LIVE.ws = ws; LIVE.last = LIVE.opened = Date.now(); LIVE.lv = false; ws.binaryType = "arraybuffer";
+  LIVE.ws = ws; LIVE.last = LIVE.opened = Date.now(); LIVE.lv = LIVE.delta = false; ws.binaryType = "arraybuffer";
   const failed = () => {
     if (LIVE.ws !== ws) return;
     LIVE.retry = Date.now() + 30000; closeLive();
@@ -2345,6 +2345,7 @@ function openLive() {
   ws.onmessage = (e) => {
     if (LIVE.ws !== ws) return;
     if (typeof e.data === "string") {
+      if (e.data === "lvd") { LIVE.delta = true; LIVE.last = Date.now(); return; } // AI: (the light sends only changes, and nothing while the LEDs stay as they are)
       if (e.data[0] !== "{") return; // heartbeat pong
       try {
         const si = JSON.parse(e.data);
@@ -2392,12 +2393,13 @@ async function updateLive() {
     try { LIVE.ws.send("ping"); } catch (e) { LIVE.retry = now + 30000; closeLive(); }
   }
   // the LED stream while the strip shows; none while another page has the light's (no frames for 2 s)
-  if (LIVE.lv && now - LIVE.last > 2000) { LIVE.lv = false; LIVE.lvRetry = now + 30000; }
+  // AI: (not on a light that said "lvd": it is quiet while nothing changes, and its stream is this page's alone)
+  if (LIVE.lv && !LIVE.delta && now - LIVE.last > 2000) { LIVE.lv = false; LIVE.lvRetry = now + 30000; }
   const want = liveVisible() && streamLive() && now >= LIVE.lvRetry;
   if (wsOpen() && want !== LIVE.lv && (want || now >= LIVE.lvRetry)) {
     // (lvms: this firmware streams to each page at the rate it draws, and keeps WLED's single stream for WLED's page)
     // AI: ("lvd": after the first frame only the LEDs that changed; the light starts again from a full frame)
-    LIVE.base = null;
+    LIVE.base = null; LIVE.delta = false;
     try { LIVE.ws.send(want ? '{"lv":true,"lvms":250,"lvd":true}' : '{"lv":false}'); LIVE.lv = want; LIVE.last = now; } catch (e) { /* closed: opened again */ }
   }
   // over HTTP when there are no frames: no socket, another page's stream, or a strip the stream does not carry

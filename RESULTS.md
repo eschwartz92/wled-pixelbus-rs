@@ -4,7 +4,9 @@
 ## Change-only live view; WLED's update, file editor, PIN and live view pages moved into the page; old stores dropped (2026-12-14)
 - **The page's live view sends only the LEDs that changed** (`{"lv":true,"lvms":250,"lvd":true}`: 'D' frames of runs,
   start LED, count, RGB; a full 'L' frame first, on a layout change and whenever the change list would not be smaller;
-  an empty 'D' once a second while nothing changes). Same frame rate as before. Measured over 10 s, change-only
+  then nothing at all while nothing changes: the light says "lvd" once and the page stops counting a quiet stream as
+  lost, so the once-a-second heartbeat is gone; on the SP803E a solid look sent 92 B in 10 s, one frame). Same frame
+  rate as before. Measured over 10 s, change-only
   against full frames at the same count: the main light under the PC's screen sync 6,758 B against 15,170 B (37
   frames); the SP803E on Chase 3 376 B against 1,840 B (20 frames); the simulator's 136 LEDs on Chase 3 2,078 B
   against 7,790 B. A frame rebuilt from the changes equals the full one (ws_delta check, host test
@@ -30,8 +32,8 @@
 - **Sync test:** dual_wled_test no longer fails when the receiving light is in realtime mode (WLED ignores
   notifications then: those checks are skipped with the reason) or when one broadcast is lost between the two
   lights' networks (resent once after a nudge, reported as WARN). ALL PASSED; ui_devices_test ALL PASSED.
-- **Sizes:** the main light's image 1,465,440 B (was 1,486,784), the SP803E's 1,489,216 B (was 1,510,336), of a
-  1,572,864 B slot. The page 55,393 B gzipped (was 52,630 B; the Firmware and Files cards and the PIN dialog).
+- **Sizes:** the main light's image 1,465,904 B (was 1,486,784), the SP803E's 1,489,664 B (was 1,510,336), of a
+  1,572,864 B slot. The page 55,434 B gzipped (was 52,630 B; the Firmware and Files cards and the PIN dialog).
   `wled-tools` with `usermod-page` adds 52,848 B (1,465,024 to 1,517,872 without the network built in). Host tests 333
   passed; ui_runtime_test passes; builds with `ui-from-fs`, with no features, with test hooks, and with
   `ethernet-primary` are clean.

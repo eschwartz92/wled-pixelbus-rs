@@ -885,6 +885,9 @@ fn websocket(sim: &Sim, s: &mut TcpStream, mut buf: Vec<u8>) -> std::io::Result<
             own = ms.is_some();
             delta = own && t.contains("\"lvd\":true");
             live_prev.clear();
+            if delta {
+              send_frame(s, OP_TEXT, b"lvd")?; // AI: (the firmware's: nothing is sent while nothing changes)
+            }
           } else if t.trim() == r#"{"v":true}"# {
             send_frame(s, OP_TEXT, sim.state_info().as_bytes())?;
           } else if let Ok(v) = sim.apply(&data) {
@@ -922,7 +925,7 @@ fn websocket(sim: &Sim, s: &mut TcpStream, mut buf: Vec<u8>) -> std::io::Result<
         live_tag = tag;
         (&live_buf, same)
       };
-      if !(unchanged && live_sent.elapsed() < Duration::from_secs(1)) {
+      if !(unchanged && (delta || live_sent.elapsed() < Duration::from_secs(1))) {
         live_sent = Instant::now();
         send_frame(s, OP_BINARY, frame)?;
       }
