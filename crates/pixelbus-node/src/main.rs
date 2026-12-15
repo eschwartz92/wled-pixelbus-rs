@@ -2556,7 +2556,10 @@ async fn main(spawner: Spawner) -> ! {
         // counts are indexed by Protocol: E1.31, Art-Net, DDP
         println!("{} frames/s rendered (E1.31 {}, Art-Net {}, DDP {} packets), {} ignored, {} Art-Net polls, receive-to-sent {} us mean / {} max, {} send errors",
           frames, counts[0], counts[1], counts[2], ignored, polls, busy_us / frames.max(1) as u64, max_us, send_err);
-        set_status(|s| s.fps = frames as u16);
+        // AI: (under the realtime override the effects are shown, not the realtime frames: their own count stands)
+        if frames > 0 || light(|l| l.realtime_override) == 0 {
+          set_status(|s| s.fps = frames as u16);
+        }
         (frames, ignored, busy_us, max_us, send_err, polls, counts) = (0, 0, 0, 0, 0, 0, [0; 3]);
       }
       last_rt = Instant::now();
