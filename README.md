@@ -47,6 +47,7 @@ The short version (full steps, Wi-Fi setup and going back to WLED in **[docs/INS
    versions ask for it because the file is not WLED's), and press Update. The light restarts on the new firmware with your Wi-Fi,
    LEDs and presets.
 4. **Open the light's address** in a browser. That is the new page. The WLED app keeps working as before.
+5. **Turn on the moving previews:** download `fxprev.wasm.gz` from the same release and add it under More > Files on the light.
 
 A board that has never run WLED: install WLED first with WLED's web installer (install.wled.me), then do step 3. To go back to
 WLED later, see [Going back to WLED](docs/INSTALL.md#going-back-to-wled).
@@ -99,8 +100,8 @@ The page screenshots above come from the PC simulator (`crates/pixelbus-sim`), w
 
 - **Chips:** the classic ESP32 with 4 MB of flash only. Two boards are tested: the Gledopto GL-C-619WL and the SP803E. Other ESP32
   LED controllers should work once their LED pin and type are set in Setup.
-- **The moving previews need one more file** on the light, which is not in the download: until it is there, the look cards
-  show colors only ([how to add it](docs/INSTALL.md#updating)).
+- **The moving previews need a second file** on the light, `fxprev.wasm.gz`: until it is there, the look cards show colors
+  only ([how to add it](docs/INSTALL.md#updating)).
 - **WLED's own settings pages are gone.** The new page's Settings covers every setting (with search). WLED's palette editor,
   PixelForge and pixel art pages are a build option (`wled-tools`) or an upload (`tools/wled_tools_upload.py`).
 - **Usermods:** 37 of WLED's 72 are complete and 16 partly done. Each is a build option, as in WLED. See the usermods table in

@@ -29,7 +29,8 @@ is an upload, not a rebuild of your setup.
 ## 1. Get the firmware file
 
 Download **`pixelbus-node.bin`** (about 1.5 MB) from the [latest release](https://github.com/eschwartz92/wled-pixelbus-rs/releases/latest).
-The release page gives its SHA-256, if you want to check the download. It is the normal build, for Wi-Fi controllers. It has no
+Download **`fxprev.wasm.gz`** too: it makes the look cards move ([after the install](#updating)). The release page gives the
+SHA-256 of both, if you want to check them. The firmware is the normal build, for Wi-Fi controllers. It has no
 Wi-Fi network in it: the light gets its network from WLED's saved settings, from its setup page, or over USB.
 
 For Ethernet, WLED's usermods or other options, [build it yourself](#build-it-yourself). Build without your Wi-Fi password in the
@@ -102,7 +103,13 @@ restarts on it. **Go back to the previous version...** starts the firmware in th
 own effects stay.
 
 The moving previews on the look cards and in Create use the effect engine file `/fxprev.wasm.gz` on the light. Without it the
-cards show the look's colors and the editor says "No preview". To put it on the light from a computer:
+cards show the look's colors and the editor says "No preview".
+
+To add it: download `fxprev.wasm.gz` from the [latest release](https://github.com/eschwartz92/wled-pixelbus-rs/releases/latest),
+open **More > Files on the light**, and choose it under "Add or replace a file" (keep its name). When it says "Stored", reload
+the page. Do the same after a firmware update that brings new effects or palettes.
+
+Or build it and put it on the light from a computer:
 
 ```sh
 cargo build --release --target wasm32-unknown-unknown --manifest-path crates/pixelbus-wasm/Cargo.toml
