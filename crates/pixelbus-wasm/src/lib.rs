@@ -82,7 +82,7 @@ pub extern "C" fn init_n(slot: u32, leds: u32) { init_matrix_n(slot, leds, 1) }
 #[no_mangle]
 #[allow(static_mut_refs)]
 pub extern "C" fn init_matrix_n(slot: u32, w: u32, h: u32) {
-  let slot = (slot as usize).min(63);
+  let slot = (slot as usize).min(255); // AI: (a Looks section of 30 scenes and its effects has more than 60 cards)
   let h = h.clamp(1, 64) as u16;
   let w = w.clamp(1, 1000 / h as u32) as u16;
   let seg = Segment::DEFAULT;

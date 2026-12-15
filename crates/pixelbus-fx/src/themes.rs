@@ -296,7 +296,8 @@ pub(super) fn mode_outside(c: &mut Ctx) {
     // clouds: the whole sky greys with the cover, and patches move across it
     let n = perlin8_3((i as u16).wrapping_mul(38).wrapping_add(drift as u16), (c.now >> 7) as u16, 77) as f32 / 255.0;
     let patch = ((n - (1.0 - cloud)) * 3.0).clamp(0.0, 1.0);
-    let grey = 210.0 * light;
+    // AI: (clouds at night glow a little, lit from below by the town, as the fog does: an overcast night was black)
+    let grey = 210.0 * light + 70.0 * (1.0 - light);
     let lum = (col[0] * 0.3 + col[1] * 0.55 + col[2] * 0.15) * (1.0 - 0.45 * cloud);
     col = lerp3(col, [lum, lum, lum * 1.05], (cloud * 0.8).min(1.0));
     col = lerp3(col, [grey * 0.85, grey * 0.88, grey * 0.95], patch * (0.25 + 0.5 * cloud) * if wet { 0.6 } else { 1.0 });
@@ -314,7 +315,7 @@ pub(super) fn mode_outside(c: &mut Ctx) {
       col = [col[0] * dim, col[1] * dim, col[2] * dim];
       let d = c.rt.data[i] as f32 / 255.0;
       if d > 0.0 {
-        let dl = 0.15 + 0.85 * light;
+        let dl = 0.4 + 0.6 * light; // AI: (drops seen at night: they were 15% bright, a black strip with rain)
         let drop = if kind == sky::Kind::Snow { [230.0 * dl.max(0.3), 235.0 * dl.max(0.3), 255.0 * dl.max(0.3)] } else { [110.0 * dl, 150.0 * dl, 255.0 * dl] };
         let k = d * if kind == sky::Kind::Snow { 0.35 + 0.65 * light.max(0.3) } else { 0.5 + 0.5 * light.max(0.25) };
         col = lerp3(col, drop, k.min(1.0));

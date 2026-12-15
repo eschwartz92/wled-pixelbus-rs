@@ -41,7 +41,7 @@ Same board, same 30 LEDs, both firmwares measured the same way; the full tables,
 
 | | |
 |---|---|
-| Behavior | WLED 16.x: the 216 built-in effects (2D included) plus the themes, 73 palettes, segments, transitions and blending styles, presets and playlists, nightlight, timers, sun times, sync (UDP v12, node list), realtime (E1.31, Art-Net, DDP, tpm2.net, Adalight, WebSocket), Alexa, Hue, MQTT, IR, buttons, relay, ABL; feature coverage in [docs/PARITY.md](docs/PARITY.md) (1,148 WLED identifiers tracked: 1,077 done, 10 partial, 27 missing, 34 not applicable) |
+| Behavior | WLED 16.x: the 216 built-in effects (2D included) plus the themes, 73 palettes (and 50 of this port's own), segments, transitions and blending styles, presets and playlists, nightlight, timers, sun times, sync (UDP v12, node list), realtime (E1.31, Art-Net, DDP, tpm2.net, Adalight, WebSocket), Alexa, Hue, MQTT, IR, buttons, relay, ABL; feature coverage in [docs/PARITY.md](docs/PARITY.md) (1,148 WLED identifiers tracked: 1,077 done, 10 partial, 27 missing, 34 not applicable) |
 | Checked against the C++ | `crates/difftest` builds WLED's own sources on the host and compares every effect, transition, realtime decoder, the LED encoding and many usermods frame by frame (bit-identical) |
 | New | the UI (`ui-prototype/`, served gzipped), custom effects (`docs/specs/3-effect-format.md`, the `gallery/`), effect modifiers, themes (Outside, Moon, Breathing, Focus, Gauge, Spectrum Hue, Sleep Trainer), the Today tab, phone microphone (`gallery/sound.html`), screen sync (`tools/screen_sync_send.py`) |
 | File system | `pixelbus-lfs`: littlefs v2 in Rust, the same on-disk format as WLED's, so presets and settings carry over both ways |

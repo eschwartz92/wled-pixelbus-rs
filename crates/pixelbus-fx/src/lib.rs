@@ -33,11 +33,11 @@ use pixelbus_core::color::rgbw32;
 pub const NUM_COLORS: usize = 3;
 /// `WHITE` of FX.h (no white channel)
 pub const WHITE: u32 = 0xFF_FFFF;
-/// Built-in palettes: 0..=72 (6 dynamic, 7 FastLED, 60 gradient)
-pub const FIXED_PALETTE_COUNT: u8 = 73;
+/// Built-in palettes: 0..=122 (6 dynamic, 7 FastLED, 60 WLED gradients, 50 of this port's own)
+pub const FIXED_PALETTE_COUNT: u8 = 123;
 /// `WLED_CUSTOM_PALETTE_ID_BASE`: the first custom palette's ID (the others count down)
 pub const CUSTOM_PALETTE_ID_BASE: u8 = 200;
-/// `WLED_MAX_CUSTOM_PALETTES` (IDs 73 to 200)
+/// `WLED_MAX_CUSTOM_PALETTES` (IDs 123 to 200)
 pub const MAX_CUSTOM_PALETTES: usize = (CUSTOM_PALETTE_ID_BASE - FIXED_PALETTE_COUNT + 1) as usize;
 const DYNAMIC_PALETTE_COUNT: u8 = 6;
 const FASTLED_PALETTE_COUNT: u8 = 7;
@@ -275,7 +275,7 @@ pub fn load_palette(pal: u8, colors: &[u32; NUM_COLORS], default_palette: u8, ra
       }
     }
     p if p < DYNAMIC_PALETTE_COUNT + FASTLED_PALETTE_COUNT => palette_data::FASTLED[(p - DYNAMIC_PALETTE_COUNT) as usize],
-    p => gradient_palette(palette_data::GRADIENTS[(p - DYNAMIC_PALETTE_COUNT - FASTLED_PALETTE_COUNT) as usize]),
+    p => gradient_palette(palette_data::gradient((p - DYNAMIC_PALETTE_COUNT - FASTLED_PALETTE_COUNT) as usize)), // AI: (from the flat table in flash)
   }
 }
 

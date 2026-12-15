@@ -31,7 +31,7 @@ fn page_and_documents() {
   let uiv = &ui[ui.find(r#""uiv":""#).unwrap() + 7..][..8];
   let again = text(&s, get("/json/ui", &format!("have={uiv}")));
   assert!(!again.contains(r#""effects""#) && again.contains(r#""state""#));
-  assert!(text(&s, get("/json/palx", "page=0")).starts_with(r#"{"m":9,"p":{"0":"#));
+  assert!(text(&s, get("/json/palx", "page=0")).starts_with(r#"{"m":15,"p":{"0":"#));
   assert!(text(&s, get("/json/si", "")).contains(r#""info":{"#));
   assert!(text(&s, get("/json/cfg", "")).starts_with(r#"{"rev":[1,0]"#));
   assert_eq!(text(&s, get("/presets.json", "")), r#"{"0":{}}"#);
@@ -72,7 +72,7 @@ fn files() {
   // /json/ui lists the files, the user's palettes with the tag of their content
   let tag = format!("{:08x}", pixelbus_api::fnv1a(br#"{"palette":[0,"FF0000",255,"0000FF"]}"#));
   assert!(text(&s, get("/json/ui", "")).contains(&format!(r#"{{"name":"palette0.json","type":"file","size":37,"h":"{tag}"}}"#)));
-  assert!(text(&s, get("/json/palx", "page=9")).contains(r#""200":[[0,255,0,0]"#));
+  assert!(text(&s, get("/json/palx", "page=15")).contains(r#""200":[[0,255,0,0]"#));
   assert!(text(&s, get("/palette0.json", "")).contains("FF0000"));
   assert_eq!(s.handle(&get("/edit", "func=delete&path=/palette0.json")).status, 200);
   assert!(text(&s, get("/json/info", "")).contains(r#""cpalcount":0"#));

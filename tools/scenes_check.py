@@ -21,6 +21,8 @@ palettes = re.findall(r'"([^"]*)"', src[start:end])
 OPTIONAL_FX = {"Beat Jump", "Beat Step"}  # um-beat-fx: the UI leaves a scene out when the build has no such effect
 # the theme effects (pixelbus-fx's `themes`, in the default image): not WLED effects, so not in the taxonomy
 OPTIONAL_FX |= {"Outside", "Moon", "Breathing", "Focus", "Gauge", "Spectrum Hue", "Sleep Trainer"}
+# user_fx's (um-user-fx, in the scenes image since 2026-12-14)
+OPTIONAL_FX |= {"Diffusion Fire", "Spinning Wheel", "Lava Lamp", "Magma", "Ants", "Perlinscape", "Dissolve Plus", "Jack-o-Lantern"}
 raw = open(os.path.join(ROOT, "data/scenes.json"), encoding="utf-8").read()
 data = json.loads(raw)
 bad = []

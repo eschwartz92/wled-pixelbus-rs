@@ -46,14 +46,15 @@ fn ids_and_api() {
     apply_state(format!(r#"{{"seg":{{"id":0,"pal":{p}}}}}"#).as_bytes(), l, &mut Playlist::new(), &mut || 0).unwrap();
     l.segs[0].seg.palette
   };
-  assert_eq!((pal(&mut l, 199), pal(&mut l, 198), pal(&mut l, 200), pal(&mut l, 72), pal(&mut l, 73)), (199, 0, 200, 72, 0)); // 72 is Fireworks (wled/WLED#5910)
+  // 72 is Fireworks (wled/WLED#5910); AI: 73-122 this port's own
+  assert_eq!((pal(&mut l, 199), pal(&mut l, 198), pal(&mut l, 200), pal(&mut l, 72), pal(&mut l, 122), pal(&mut l, 123)), (199, 0, 200, 72, 122, 0));
   // "rmcpal"
   let a = apply_state(br#"{"rmcpal":3}"#, &mut l, &mut Playlist::new(), &mut || 0).unwrap();
   assert_eq!(a.rmcpal, Some(3));
-  // /json/palx: after the 73 fixed ones, the custom ones with their IDs (page 9: 72 (Fireworks), then the custom ones)
+  // /json/palx: after the 123 fixed ones, the custom ones with their IDs (page 15: 120-122 (AI: this port's own), then the custom ones)
   let mut s = String::new();
-  write_palx(&mut s, 9, Palettes::custom(&custom)).unwrap();
-  assert!(s.starts_with(r#"{"m":9,"p":{"72":[[0,255,40,0],"#) && s.contains(r#""200":[[0,255,0,0],[16,255,0,0],"#), "{s}");
+  write_palx(&mut s, 15, Palettes::custom(&custom)).unwrap();
+  assert!(s.starts_with(r#"{"m":15,"p":{"120":[["#) && s.contains(r#""200":[[0,255,0,0],[16,255,0,0],"#), "{s}");
   assert!(s.contains(r#""199":[[0,0,255,0],"#), "{s}");
 }
 
@@ -77,10 +78,10 @@ fn usermod_palettes() {
   assert_eq!((pal(&mut l, 255), pal(&mut l, 253), pal(&mut l, 252), pal(&mut l, 200)), (255, 253, 0, 0));
   l.usermod_palettes = 0;
   assert_eq!(pal(&mut l, 255), 0);
-  // /json/palx: after the 73 fixed ones the usermods' (255, 254), then the custom one (200)
+  // /json/palx: after the 123 fixed ones the usermods' (255, 254), then the custom one (200)
   let mut s = String::new();
-  write_palx(&mut s, 9, pals).unwrap();
-  assert!(s.starts_with(r#"{"m":9,"p":{"72":[[0,255,40,0],"#) && s.contains(r#""255":[[0,0,0,255],"#), "{s}");
+  write_palx(&mut s, 15, pals).unwrap();
+  assert!(s.starts_with(r#"{"m":15,"p":{"120":[["#) && s.contains(r#""255":[[0,0,0,255],"#), "{s}");
   assert!(s.contains(r#""254":[[0,255,255,255],"#) && s.contains(r#""200":[[0,255,0,0],"#), "{s}");
   assert!(s.find(r#""254""#) < s.find(r#""200""#));
   // info: the count and the names
@@ -131,7 +132,7 @@ fn usermod_palettes() {
   let mut s = String::new();
   write_info(&mut s, &i).unwrap();
   assert!(
-    s.contains(r#""palcount":77,"cpalcount":1,"umpalcount":3,"cpalmax":128,"umpalnames":["AudioReactive: Ratio","AudioReactive: Hue","AudioReactive: Spectrum"],"maps":"#),
+    s.contains(r#""palcount":127,"cpalcount":1,"umpalcount":3,"cpalmax":78,"umpalnames":["AudioReactive: Ratio","AudioReactive: Hue","AudioReactive: Spectrum"],"maps":"#),
     "{s}"
   );
   assert!(pixelbus_api::json::parse(s.as_bytes()).is_some());

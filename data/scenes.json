@@ -1036,6 +1036,2100 @@
    "pal": "Autumn",
    "sx": 80,
    "ix": 150
+  },
+  {
+   "name": "Overcast",
+   "tab": "Outside",
+   "tags": [
+    "sky",
+    "weather"
+   ],
+   "fx": "Outside",
+   "pal": "Default",
+   "sx": 0,
+   "ix": 128,
+   "c1": 97,
+   "o1": false,
+   "o2": false
+  },
+  {
+   "name": "Drizzle",
+   "tab": "Outside",
+   "tags": [
+    "weather",
+    "rain"
+   ],
+   "fx": "Outside",
+   "pal": "Default",
+   "sx": 0,
+   "ix": 80,
+   "c1": 161,
+   "o1": false,
+   "o2": false
+  },
+  {
+   "name": "Downpour",
+   "tab": "Outside",
+   "tags": [
+    "weather",
+    "rain"
+   ],
+   "fx": "Outside",
+   "pal": "Default",
+   "sx": 0,
+   "ix": 255,
+   "c1": 161,
+   "o1": false,
+   "o2": false
+  },
+  {
+   "name": "Light snow",
+   "tab": "Outside",
+   "tags": [
+    "weather",
+    "snow"
+   ],
+   "fx": "Outside",
+   "pal": "Default",
+   "sx": 0,
+   "ix": 70,
+   "c1": 193,
+   "o1": false,
+   "o2": false
+  },
+  {
+   "name": "Blizzard",
+   "tab": "Outside",
+   "tags": [
+    "weather",
+    "snow"
+   ],
+   "fx": "Outside",
+   "pal": "Default",
+   "sx": 0,
+   "ix": 255,
+   "c1": 193,
+   "o1": false,
+   "o2": false
+  },
+  {
+   "name": "Thunder and rain",
+   "tab": "Outside",
+   "tags": [
+    "weather",
+    "storm"
+   ],
+   "fx": "Outside",
+   "pal": "Default",
+   "sx": 0,
+   "ix": 255,
+   "c1": 225,
+   "o1": false,
+   "o2": false
+  },
+  {
+   "name": "A day in five minutes",
+   "tab": "Outside",
+   "tags": [
+    "sky",
+    "time"
+   ],
+   "fx": "Outside",
+   "pal": "Default",
+   "sx": 120,
+   "ix": 128,
+   "c1": 33,
+   "o1": false,
+   "o2": true
+  },
+  {
+   "name": "Cloudy day in a minute",
+   "tab": "Outside",
+   "tags": [
+    "sky",
+    "time"
+   ],
+   "fx": "Outside",
+   "pal": "Default",
+   "sx": 230,
+   "ix": 128,
+   "c1": 65,
+   "o1": false,
+   "o2": true
+  },
+  {
+   "name": "Rainy day in a minute",
+   "tab": "Outside",
+   "tags": [
+    "sky",
+    "time",
+    "rain"
+   ],
+   "fx": "Outside",
+   "pal": "Default",
+   "sx": 230,
+   "ix": 150,
+   "c1": 161,
+   "o1": false,
+   "o2": false
+  },
+  {
+   "name": "Snowy day in a minute",
+   "tab": "Outside",
+   "tags": [
+    "sky",
+    "time",
+    "snow"
+   ],
+   "fx": "Outside",
+   "pal": "Default",
+   "sx": 230,
+   "ix": 160,
+   "c1": 193,
+   "o1": false,
+   "o2": false
+  },
+  {
+   "name": "Stormy day in a minute",
+   "tab": "Outside",
+   "tags": [
+    "sky",
+    "time",
+    "storm"
+   ],
+   "fx": "Outside",
+   "pal": "Default",
+   "sx": 230,
+   "ix": 170,
+   "c1": 225,
+   "o1": false,
+   "o2": false
+  },
+  {
+   "name": "Starry night",
+   "tab": "Outside",
+   "tags": [
+    "night",
+    "stars"
+   ],
+   "fx": "Twinkle",
+   "pal": "Default",
+   "sx": 60,
+   "ix": 90,
+   "col": [
+    [
+     255,
+     250,
+     230
+    ],
+    [
+     0,
+     2,
+     20
+    ]
+   ]
+  },
+  {
+   "name": "Shooting stars",
+   "tab": "Outside",
+   "tags": [
+    "night",
+    "stars"
+   ],
+   "fx": "Multi Comet",
+   "pal": "Default",
+   "sx": 200,
+   "ix": 128,
+   "col": [
+    [
+     255,
+     255,
+     255
+    ],
+    [
+     0,
+     0,
+     12
+    ]
+   ]
+  },
+  {
+   "name": "Sunset sky",
+   "tab": "Outside",
+   "tags": [
+    "sky",
+    "evening"
+   ],
+   "fx": "Palette",
+   "pal": "Dusk",
+   "sx": 20,
+   "ix": 128
+  },
+  {
+   "name": "Dawn sky",
+   "tab": "Outside",
+   "tags": [
+    "sky",
+    "morning"
+   ],
+   "fx": "Palette",
+   "pal": "Dawn",
+   "sx": 20,
+   "ix": 128
+  },
+  {
+   "name": "Blue sky",
+   "tab": "Outside",
+   "tags": [
+    "sky",
+    "day"
+   ],
+   "fx": "Noise Pal",
+   "pal": "Noon Sky",
+   "sx": 30,
+   "ix": 128
+  },
+  {
+   "name": "Windy day",
+   "tab": "Outside",
+   "tags": [
+    "sky",
+    "wind"
+   ],
+   "fx": "Noise Pal",
+   "pal": "Cloud",
+   "sx": 200,
+   "ix": 128
+  },
+  {
+   "name": "Summer heat",
+   "tab": "Outside",
+   "tags": [
+    "sky",
+    "warm"
+   ],
+   "fx": "Noise 3",
+   "pal": "Golden Hour",
+   "sx": 60,
+   "ix": 128
+  },
+  {
+   "name": "Northern lights",
+   "tab": "Outside",
+   "tags": [
+    "night",
+    "aurora"
+   ],
+   "fx": "Aurora",
+   "pal": "Northern Sky",
+   "sx": 24,
+   "ix": 230
+  },
+  {
+   "name": "Rainbow sky",
+   "tab": "Outside",
+   "tags": [
+    "sky",
+    "color"
+   ],
+   "fx": "Colorwaves",
+   "pal": "Rainbow",
+   "sx": 20,
+   "ix": 128
+  },
+  {
+   "name": "Midnight sky",
+   "tab": "Outside",
+   "tags": [
+    "night",
+    "stars"
+   ],
+   "fx": "Twinklecat",
+   "pal": "Starlight",
+   "sx": 40,
+   "ix": 128
+  },
+  {
+   "name": "Hailstorm",
+   "tab": "Outside",
+   "tags": [
+    "weather",
+    "storm"
+   ],
+   "fx": "Rain",
+   "pal": "Default",
+   "sx": 230,
+   "ix": 200,
+   "col": [
+    [
+     220,
+     235,
+     255
+    ],
+    [
+     0,
+     0,
+     8
+    ]
+   ]
+  },
+  {
+   "name": "Morning mist",
+   "tab": "Outside",
+   "tags": [
+    "sky",
+    "morning",
+    "fog"
+   ],
+   "fx": "Noise 4",
+   "pal": "Morning Mist",
+   "sx": 40,
+   "ix": 128
+  },
+  {
+   "name": "Deep sea",
+   "tab": "Nature",
+   "tags": [
+    "water",
+    "blue"
+   ],
+   "fx": "Noise Pal",
+   "pal": "Deep Sea",
+   "sx": 30,
+   "ix": 128
+  },
+  {
+   "name": "Lagoon",
+   "tab": "Nature",
+   "tags": [
+    "water"
+   ],
+   "fx": "Lake",
+   "pal": "Lagoon",
+   "sx": 60,
+   "ix": 128
+  },
+  {
+   "name": "Glacier",
+   "tab": "Nature",
+   "tags": [
+    "ice",
+    "cool"
+   ],
+   "fx": "Noise 2",
+   "pal": "Glacier",
+   "sx": 30,
+   "ix": 128
+  },
+  {
+   "name": "Coral reef",
+   "tab": "Nature",
+   "tags": [
+    "water",
+    "color"
+   ],
+   "fx": "Colorwaves",
+   "pal": "Coral Reef",
+   "sx": 50,
+   "ix": 128
+  },
+  {
+   "name": "Rainforest",
+   "tab": "Nature",
+   "tags": [
+    "green"
+   ],
+   "fx": "Noise 3",
+   "pal": "Rainforest",
+   "sx": 40,
+   "ix": 128
+  },
+  {
+   "name": "Meadow",
+   "tab": "Nature",
+   "tags": [
+    "green",
+    "flowers"
+   ],
+   "fx": "Noise Pal",
+   "pal": "Meadow",
+   "sx": 40,
+   "ix": 128
+  },
+  {
+   "name": "Desert",
+   "tab": "Nature",
+   "tags": [
+    "warm"
+   ],
+   "fx": "Noise 1",
+   "pal": "Desert",
+   "sx": 30,
+   "ix": 128
+  },
+  {
+   "name": "Canyon",
+   "tab": "Nature",
+   "tags": [
+    "warm",
+    "rock"
+   ],
+   "fx": "Palette",
+   "pal": "Canyon",
+   "sx": 15,
+   "ix": 128
+  },
+  {
+   "name": "Volcano",
+   "tab": "Nature",
+   "tags": [
+    "fire"
+   ],
+   "fx": "Fire 2012",
+   "pal": "Volcano",
+   "sx": 160,
+   "ix": 200
+  },
+  {
+   "name": "Embers",
+   "tab": "Nature",
+   "tags": [
+    "fire",
+    "warm"
+   ],
+   "fx": "Fire 2012",
+   "pal": "Ember",
+   "sx": 80,
+   "ix": 100
+  },
+  {
+   "name": "Fireflies",
+   "tab": "Nature",
+   "tags": [
+    "night",
+    "summer"
+   ],
+   "fx": "Twinklefox",
+   "pal": "* Color 1",
+   "sx": 60,
+   "ix": 60,
+   "col": [
+    [
+     160,
+     255,
+     30
+    ]
+   ]
+  },
+  {
+   "name": "Dripping cave",
+   "tab": "Nature",
+   "tags": [
+    "water"
+   ],
+   "fx": "Drip",
+   "pal": "Default",
+   "sx": 120,
+   "ix": 128,
+   "col": [
+    [
+     120,
+     200,
+     255
+    ]
+   ]
+  },
+  {
+   "name": "River",
+   "tab": "Nature",
+   "tags": [
+    "water"
+   ],
+   "fx": "Flow",
+   "pal": "Lagoon",
+   "sx": 120,
+   "ix": 128
+  },
+  {
+   "name": "Bamboo grove",
+   "tab": "Nature",
+   "tags": [
+    "green"
+   ],
+   "fx": "Noise 1",
+   "pal": "Bamboo",
+   "sx": 30,
+   "ix": 128
+  },
+  {
+   "name": "Autumn forest",
+   "tab": "Nature",
+   "tags": [
+    "autumn"
+   ],
+   "fx": "Noise Pal",
+   "pal": "Autumn",
+   "sx": 30,
+   "ix": 128
+  },
+  {
+   "name": "Spring garden",
+   "tab": "Nature",
+   "tags": [
+    "spring",
+    "flowers"
+   ],
+   "fx": "Colortwinkles",
+   "pal": "Spring",
+   "sx": 80,
+   "ix": 128
+  },
+  {
+   "name": "Sunflower field",
+   "tab": "Nature",
+   "tags": [
+    "summer",
+    "flowers"
+   ],
+   "fx": "Noise Pal",
+   "pal": "Sunflower",
+   "sx": 40,
+   "ix": 128
+  },
+  {
+   "name": "Mossy stones",
+   "tab": "Nature",
+   "tags": [
+    "green",
+    "calm"
+   ],
+   "fx": "Noise 3",
+   "pal": "Moss",
+   "sx": 30,
+   "ix": 128
+  },
+  {
+   "name": "Savanna",
+   "tab": "Nature",
+   "tags": [
+    "warm"
+   ],
+   "fx": "Palette",
+   "pal": "Savanna",
+   "sx": 20,
+   "ix": 128
+  },
+  {
+   "name": "Hearth glow",
+   "tab": "Mood",
+   "tags": [
+    "warm",
+    "cozy"
+   ],
+   "fx": "Fire 2012",
+   "pal": "Hearth",
+   "sx": 100,
+   "ix": 140,
+   "bri": 120
+  },
+  {
+   "name": "Dinner by candlelight",
+   "tab": "Mood",
+   "tags": [
+    "warm",
+    "romantic"
+   ],
+   "fx": "Candle",
+   "pal": "Default",
+   "sx": 80,
+   "ix": 200,
+   "col": [
+    [
+     255,
+     120,
+     30
+    ]
+   ],
+   "bri": 90
+  },
+  {
+   "name": "Lavender calm",
+   "tab": "Mood",
+   "tags": [
+    "calm"
+   ],
+   "fx": "Breathe",
+   "pal": "Default",
+   "sx": 15,
+   "ix": 128,
+   "col": [
+    [
+     150,
+     110,
+     255
+    ]
+   ]
+  },
+  {
+   "name": "Deep blue calm",
+   "tab": "Mood",
+   "tags": [
+    "calm",
+    "blue"
+   ],
+   "fx": "Colorwaves",
+   "pal": "Deep Sea",
+   "sx": 20,
+   "ix": 128
+  },
+  {
+   "name": "Rose glow",
+   "tab": "Mood",
+   "tags": [
+    "romantic"
+   ],
+   "fx": "Gradient",
+   "pal": "Rose Garden",
+   "sx": 128,
+   "ix": 128
+  },
+  {
+   "name": "Golden hour",
+   "tab": "Mood",
+   "tags": [
+    "warm"
+   ],
+   "fx": "Palette",
+   "pal": "Golden Hour",
+   "sx": 10,
+   "ix": 128
+  },
+  {
+   "name": "Twilight",
+   "tab": "Mood",
+   "tags": [
+    "evening"
+   ],
+   "fx": "Palette",
+   "pal": "Twilight",
+   "sx": 10,
+   "ix": 128
+  },
+  {
+   "name": "Midnight blue",
+   "tab": "Mood",
+   "tags": [
+    "night",
+    "blue"
+   ],
+   "fx": "Solid",
+   "pal": "Default",
+   "sx": 128,
+   "ix": 128,
+   "col": [
+    [
+     10,
+     20,
+     90
+    ]
+   ],
+   "bri": 40
+  },
+  {
+   "name": "Cotton candy dream",
+   "tab": "Mood",
+   "tags": [
+    "pastel"
+   ],
+   "fx": "Colorwaves",
+   "pal": "Cotton Candy",
+   "sx": 30,
+   "ix": 128
+  },
+  {
+   "name": "Peach glow",
+   "tab": "Mood",
+   "tags": [
+    "warm",
+    "pastel"
+   ],
+   "fx": "Gradient",
+   "pal": "Peach",
+   "sx": 128,
+   "ix": 128
+  },
+  {
+   "name": "Mint fresh",
+   "tab": "Mood",
+   "tags": [
+    "cool"
+   ],
+   "fx": "Noise Pal",
+   "pal": "Mint",
+   "sx": 30,
+   "ix": 128
+  },
+  {
+   "name": "Gilded",
+   "tab": "Mood",
+   "tags": [
+    "warm",
+    "gold"
+   ],
+   "fx": "Noise 1",
+   "pal": "Gold Leaf",
+   "sx": 20,
+   "ix": 128
+  },
+  {
+   "name": "Copper warmth",
+   "tab": "Mood",
+   "tags": [
+    "warm"
+   ],
+   "fx": "Noise 3",
+   "pal": "Copper",
+   "sx": 20,
+   "ix": 128
+  },
+  {
+   "name": "Lounge",
+   "tab": "Mood",
+   "tags": [
+    "evening"
+   ],
+   "fx": "Blends",
+   "pal": "Vaporwave",
+   "sx": 30,
+   "ix": 128
+  },
+  {
+   "name": "Jazz club",
+   "tab": "Mood",
+   "tags": [
+    "evening"
+   ],
+   "fx": "Breathe",
+   "pal": "Default",
+   "sx": 25,
+   "ix": 128,
+   "col": [
+    [
+     120,
+     40,
+     160
+    ]
+   ],
+   "bri": 60
+  },
+  {
+   "name": "Spa",
+   "tab": "Mood",
+   "tags": [
+    "calm"
+   ],
+   "fx": "Fade",
+   "pal": "Default",
+   "sx": 20,
+   "ix": 128,
+   "col": [
+    [
+     0,
+     160,
+     140
+    ],
+    [
+     80,
+     40,
+     160
+    ]
+   ]
+  },
+  {
+   "name": "Sunday morning",
+   "tab": "Mood",
+   "tags": [
+    "warm",
+    "morning"
+   ],
+   "fx": "Solid",
+   "pal": "Default",
+   "sx": 128,
+   "ix": 128,
+   "col": [
+    [
+     255,
+     200,
+     140
+    ]
+   ]
+  },
+  {
+   "name": "Daylight white",
+   "tab": "Mood",
+   "tags": [
+    "white"
+   ],
+   "fx": "Solid",
+   "pal": "Default",
+   "sx": 128,
+   "ix": 128,
+   "col": [
+    [
+     255,
+     240,
+     220
+    ]
+   ]
+  },
+  {
+   "name": "Cool white",
+   "tab": "Mood",
+   "tags": [
+    "white",
+    "cool"
+   ],
+   "fx": "Solid",
+   "pal": "Default",
+   "sx": 128,
+   "ix": 128,
+   "col": [
+    [
+     200,
+     220,
+     255
+    ]
+   ]
+  },
+  {
+   "name": "Warm white",
+   "tab": "Mood",
+   "tags": [
+    "white",
+    "warm"
+   ],
+   "fx": "Solid",
+   "pal": "Default",
+   "sx": 128,
+   "ix": 128,
+   "col": [
+    [
+     255,
+     170,
+     90
+    ]
+   ]
+  },
+  {
+   "name": "Firelight",
+   "tab": "Mood",
+   "tags": [
+    "warm",
+    "cozy"
+   ],
+   "fx": "Fire Flicker",
+   "pal": "Default",
+   "sx": 90,
+   "ix": 128,
+   "col": [
+    [
+     255,
+     100,
+     20
+    ]
+   ]
+  },
+  {
+   "name": "Neon",
+   "tab": "Party",
+   "tags": [
+    "neon"
+   ],
+   "fx": "Colorwaves",
+   "pal": "Neon Nights",
+   "sx": 140,
+   "ix": 128
+  },
+  {
+   "name": "Synthwave",
+   "tab": "Party",
+   "tags": [
+    "retro"
+   ],
+   "fx": "Phased",
+   "pal": "Synthwave",
+   "sx": 140,
+   "ix": 128
+  },
+  {
+   "name": "Cyberpunk",
+   "tab": "Party",
+   "tags": [
+    "neon"
+   ],
+   "fx": "Sinelon",
+   "pal": "Cyberpunk",
+   "sx": 180,
+   "ix": 128
+  },
+  {
+   "name": "Vaporwave",
+   "tab": "Party",
+   "tags": [
+    "retro",
+    "pastel"
+   ],
+   "fx": "Noise Pal",
+   "pal": "Vaporwave",
+   "sx": 100,
+   "ix": 128
+  },
+  {
+   "name": "Dance floor",
+   "tab": "Party",
+   "tags": [
+    "dance"
+   ],
+   "fx": "Colortwinkles",
+   "pal": "Neon Nights",
+   "sx": 200,
+   "ix": 200
+  },
+  {
+   "name": "Flash party",
+   "tab": "Party",
+   "tags": [
+    "strobe"
+   ],
+   "fx": "Blink Rainbow",
+   "pal": "Default",
+   "sx": 200,
+   "ix": 128
+  },
+  {
+   "name": "Bounce party",
+   "tab": "Party",
+   "tags": [
+    "motion"
+   ],
+   "fx": "Bouncing Balls",
+   "pal": "Party",
+   "sx": 128,
+   "ix": 128
+  },
+  {
+   "name": "Rainbow run",
+   "tab": "Party",
+   "tags": [
+    "rainbow"
+   ],
+   "fx": "Rainbow Runner",
+   "pal": "Default",
+   "sx": 128,
+   "ix": 128
+  },
+  {
+   "name": "Confetti",
+   "tab": "Party",
+   "tags": [
+    "sparkle"
+   ],
+   "fx": "Twinklecat",
+   "pal": "Party",
+   "sx": 220,
+   "ix": 200
+  },
+  {
+   "name": "Laser show",
+   "tab": "Party",
+   "tags": [
+    "neon"
+   ],
+   "fx": "Sinelon Dual",
+   "pal": "Neon Nights",
+   "sx": 220,
+   "ix": 128
+  },
+  {
+   "name": "Rolling balls",
+   "tab": "Party",
+   "tags": [
+    "motion",
+    "game"
+   ],
+   "fx": "Rolling Balls",
+   "pal": "Party",
+   "sx": 128,
+   "ix": 128
+  },
+  {
+   "name": "Sparkler",
+   "tab": "Party",
+   "tags": [
+    "sparkle"
+   ],
+   "fx": "PS Sparkler",
+   "pal": "Gold Leaf",
+   "sx": 128,
+   "ix": 128
+  },
+  {
+   "name": "Starburst",
+   "tab": "Party",
+   "tags": [
+    "fireworks"
+   ],
+   "fx": "PS Starburst",
+   "pal": "Party",
+   "sx": 128,
+   "ix": 128
+  },
+  {
+   "name": "Glitter ball",
+   "tab": "Party",
+   "tags": [
+    "sparkle"
+   ],
+   "fx": "Solid Glitter",
+   "pal": "Default",
+   "sx": 128,
+   "ix": 200,
+   "col": [
+    [
+     120,
+     0,
+     200
+    ]
+   ]
+  },
+  {
+   "name": "Stacking blocks",
+   "tab": "Party",
+   "tags": [
+    "game"
+   ],
+   "fx": "Tetrix",
+   "pal": "Rainbow",
+   "sx": 128,
+   "ix": 128
+  },
+  {
+   "name": "Arcade",
+   "tab": "Party",
+   "tags": [
+    "game",
+    "retro"
+   ],
+   "fx": "PacMan",
+   "pal": "Default",
+   "sx": 128,
+   "ix": 128
+  },
+  {
+   "name": "Plasma",
+   "tab": "Party",
+   "tags": [
+    "color"
+   ],
+   "fx": "Plasma",
+   "pal": "Party",
+   "sx": 120,
+   "ix": 128
+  },
+  {
+   "name": "Beat pulse",
+   "tab": "Party",
+   "tags": [
+    "beat"
+   ],
+   "fx": "Bpm",
+   "pal": "Party",
+   "sx": 160,
+   "ix": 128
+  },
+  {
+   "name": "Marquee",
+   "tab": "Party",
+   "tags": [
+    "motion"
+   ],
+   "fx": "Theater Rainbow",
+   "pal": "Default",
+   "sx": 160,
+   "ix": 128
+  },
+  {
+   "name": "Bubblegum pop",
+   "tab": "Party",
+   "tags": [
+    "pastel"
+   ],
+   "fx": "Colorwaves",
+   "pal": "Bubblegum",
+   "sx": 160,
+   "ix": 128
+  },
+  {
+   "name": "Citrus splash",
+   "tab": "Party",
+   "tags": [
+    "color"
+   ],
+   "fx": "Noise Pal",
+   "pal": "Citrus",
+   "sx": 180,
+   "ix": 128
+  },
+  {
+   "name": "Christmas tree",
+   "tab": "Festive",
+   "tags": [
+    "christmas"
+   ],
+   "fx": "Twinklefox",
+   "pal": "C9",
+   "sx": 80,
+   "ix": 128
+  },
+  {
+   "name": "Peppermint swirl",
+   "tab": "Festive",
+   "tags": [
+    "christmas"
+   ],
+   "fx": "Palette",
+   "pal": "Candy Cane",
+   "sx": 60,
+   "ix": 128
+  },
+  {
+   "name": "Winter wonderland",
+   "tab": "Festive",
+   "tags": [
+    "winter",
+    "christmas"
+   ],
+   "fx": "Twinklefox",
+   "pal": "Winter Frost",
+   "sx": 60,
+   "ix": 128
+  },
+  {
+   "name": "Hanukkah",
+   "tab": "Festive",
+   "tags": [
+    "hanukkah"
+   ],
+   "fx": "Twinkleup",
+   "pal": "* Colors 1&2",
+   "sx": 80,
+   "ix": 128,
+   "col": [
+    [
+     0,
+     60,
+     255
+    ],
+    [
+     255,
+     255,
+     255
+    ]
+   ]
+  },
+  {
+   "name": "Lantern festival",
+   "tab": "Festive",
+   "tags": [
+    "lanterns"
+   ],
+   "fx": "Candle Multi",
+   "pal": "Default",
+   "sx": 96,
+   "ix": 224,
+   "col": [
+    [
+     255,
+     60,
+     0
+    ]
+   ]
+  },
+  {
+   "name": "New Year's Eve",
+   "tab": "Festive",
+   "tags": [
+    "new year",
+    "fireworks"
+   ],
+   "fx": "PS Fireworks 1D",
+   "pal": "Party",
+   "sx": 128,
+   "ix": 128
+  },
+  {
+   "name": "Pumpkin patch",
+   "tab": "Festive",
+   "tags": [
+    "halloween",
+    "autumn"
+   ],
+   "fx": "Noise 1",
+   "pal": "Pumpkin",
+   "sx": 40,
+   "ix": 128
+  },
+  {
+   "name": "Jack-o-lantern",
+   "tab": "Festive",
+   "tags": [
+    "halloween"
+   ],
+   "fx": "Jack-o-Lantern",
+   "pal": "Default",
+   "sx": 128,
+   "ix": 128
+  },
+  {
+   "name": "Haunted house",
+   "tab": "Festive",
+   "tags": [
+    "halloween"
+   ],
+   "fx": "Lightning",
+   "pal": "Default",
+   "sx": 200,
+   "ix": 128,
+   "col": [
+    [
+     120,
+     255,
+     0
+    ]
+   ]
+  },
+  {
+   "name": "Thanksgiving",
+   "tab": "Festive",
+   "tags": [
+    "autumn"
+   ],
+   "fx": "Noise Pal",
+   "pal": "Harvest Moon",
+   "sx": 40,
+   "ix": 128
+  },
+  {
+   "name": "Spring festival",
+   "tab": "Festive",
+   "tags": [
+    "spring"
+   ],
+   "fx": "Colortwinkles",
+   "pal": "Spring",
+   "sx": 80,
+   "ix": 128
+  },
+  {
+   "name": "Shamrock shine",
+   "tab": "Festive",
+   "tags": [
+    "st patrick"
+   ],
+   "fx": "Colorwaves",
+   "pal": "Shamrock",
+   "sx": 60,
+   "ix": 128
+  },
+  {
+   "name": "Firework show",
+   "tab": "Festive",
+   "tags": [
+    "fireworks",
+    "july 4"
+   ],
+   "fx": "Fireworks",
+   "pal": "Stars & Stripes",
+   "sx": 128,
+   "ix": 200
+  },
+  {
+   "name": "Sweetheart",
+   "tab": "Festive",
+   "tags": [
+    "valentine"
+   ],
+   "fx": "Colortwinkles",
+   "pal": "Rose Garden",
+   "sx": 80,
+   "ix": 128
+  },
+  {
+   "name": "Mardi Gras",
+   "tab": "Festive",
+   "tags": [
+    "carnival"
+   ],
+   "fx": "Colorwaves",
+   "pal": "* Colors Only",
+   "sx": 80,
+   "ix": 128,
+   "col": [
+    [
+     120,
+     0,
+     180
+    ],
+    [
+     255,
+     190,
+     0
+    ],
+    [
+     0,
+     160,
+     40
+    ]
+   ]
+  },
+  {
+   "name": "Pride flag",
+   "tab": "Festive",
+   "tags": [
+    "pride"
+   ],
+   "fx": "Palette",
+   "pal": "Rainbow Bands",
+   "sx": 30,
+   "ix": 128
+  },
+  {
+   "name": "Birthday party",
+   "tab": "Festive",
+   "tags": [
+    "birthday"
+   ],
+   "fx": "Colortwinkles",
+   "pal": "Party",
+   "sx": 150,
+   "ix": 160
+  },
+  {
+   "name": "Lunar New Year",
+   "tab": "Festive",
+   "tags": [
+    "new year"
+   ],
+   "fx": "Twinklecat",
+   "pal": "* Colors 1&2",
+   "sx": 100,
+   "ix": 140,
+   "col": [
+    [
+     255,
+     0,
+     0
+    ],
+    [
+     255,
+     180,
+     0
+    ]
+   ]
+  },
+  {
+   "name": "Solstice night",
+   "tab": "Festive",
+   "tags": [
+    "winter",
+    "night"
+   ],
+   "fx": "Twinklefox",
+   "pal": "Starlight",
+   "sx": 30,
+   "ix": 128
+  },
+  {
+   "name": "Christmas lights",
+   "tab": "Festive",
+   "tags": [
+    "christmas"
+   ],
+   "fx": "Running",
+   "pal": "C9 2",
+   "sx": 60,
+   "ix": 128
+  },
+  {
+   "name": "Sound pixels",
+   "tab": "Sound",
+   "tags": [
+    "sound"
+   ],
+   "fx": "Pixels",
+   "pal": "Party",
+   "sx": 128,
+   "ix": 128
+  },
+  {
+   "name": "Wave of sound",
+   "tab": "Sound",
+   "tags": [
+    "sound"
+   ],
+   "fx": "Pixelwave",
+   "pal": "Neon Nights",
+   "sx": 128,
+   "ix": 128
+  },
+  {
+   "name": "Juggling beats",
+   "tab": "Sound",
+   "tags": [
+    "sound"
+   ],
+   "fx": "Juggles",
+   "pal": "Rainbow",
+   "sx": 128,
+   "ix": 128
+  },
+  {
+   "name": "Matrix rain",
+   "tab": "Sound",
+   "tags": [
+    "sound"
+   ],
+   "fx": "Matripix",
+   "pal": "Cyberpunk",
+   "sx": 128,
+   "ix": 128
+  },
+  {
+   "name": "Volume meter",
+   "tab": "Sound",
+   "tags": [
+    "sound"
+   ],
+   "fx": "Gravimeter",
+   "pal": "Fire",
+   "sx": 128,
+   "ix": 128
+  },
+  {
+   "name": "Plasma beat",
+   "tab": "Sound",
+   "tags": [
+    "sound"
+   ],
+   "fx": "Plasmoid",
+   "pal": "Vaporwave",
+   "sx": 128,
+   "ix": 128
+  },
+  {
+   "name": "Puddles",
+   "tab": "Sound",
+   "tags": [
+    "sound"
+   ],
+   "fx": "Puddles",
+   "pal": "Ocean",
+   "sx": 128,
+   "ix": 128
+  },
+  {
+   "name": "Mid noise",
+   "tab": "Sound",
+   "tags": [
+    "sound"
+   ],
+   "fx": "Midnoise",
+   "pal": "Lava",
+   "sx": 128,
+   "ix": 128
+  },
+  {
+   "name": "Noise meter",
+   "tab": "Sound",
+   "tags": [
+    "sound"
+   ],
+   "fx": "Noisemeter",
+   "pal": "Synthwave",
+   "sx": 128,
+   "ix": 128
+  },
+  {
+   "name": "Frequency wave",
+   "tab": "Sound",
+   "tags": [
+    "sound"
+   ],
+   "fx": "Freqwave",
+   "pal": "Rainbow",
+   "sx": 128,
+   "ix": 128
+  },
+  {
+   "name": "Frequency matrix",
+   "tab": "Sound",
+   "tags": [
+    "sound"
+   ],
+   "fx": "Freqmatrix",
+   "pal": "Party",
+   "sx": 128,
+   "ix": 128
+  },
+  {
+   "name": "Frequency pixels",
+   "tab": "Sound",
+   "tags": [
+    "sound"
+   ],
+   "fx": "Freqpixels",
+   "pal": "Neon Nights",
+   "sx": 128,
+   "ix": 128
+  },
+  {
+   "name": "Noise move",
+   "tab": "Sound",
+   "tags": [
+    "sound"
+   ],
+   "fx": "Noisemove",
+   "pal": "Coral Reef",
+   "sx": 128,
+   "ix": 128
+  },
+  {
+   "name": "Center burst",
+   "tab": "Sound",
+   "tags": [
+    "sound"
+   ],
+   "fx": "Gravcentric",
+   "pal": "Cyberpunk",
+   "sx": 128,
+   "ix": 128
+  },
+  {
+   "name": "Gravity frequencies",
+   "tab": "Sound",
+   "tags": [
+    "sound"
+   ],
+   "fx": "Gravfreq",
+   "pal": "Rainbow",
+   "sx": 128,
+   "ix": 128
+  },
+  {
+   "name": "DJ light",
+   "tab": "Sound",
+   "tags": [
+    "sound"
+   ],
+   "fx": "DJ Light",
+   "pal": "Party",
+   "sx": 128,
+   "ix": 128
+  },
+  {
+   "name": "Blur",
+   "tab": "Sound",
+   "tags": [
+    "sound"
+   ],
+   "fx": "Blurz",
+   "pal": "Vaporwave",
+   "sx": 128,
+   "ix": 128
+  },
+  {
+   "name": "Octaves",
+   "tab": "Sound",
+   "tags": [
+    "sound"
+   ],
+   "fx": "Rocktaves",
+   "pal": "Rainbow",
+   "sx": 128,
+   "ix": 128
+  },
+  {
+   "name": "Equalizer",
+   "tab": "Sound",
+   "tags": [
+    "sound"
+   ],
+   "fx": "PS GEQ 1D",
+   "pal": "Rainbow",
+   "sx": 128,
+   "ix": 128
+  },
+  {
+   "name": "Sonic stream",
+   "tab": "Sound",
+   "tags": [
+    "sound"
+   ],
+   "fx": "PS Sonic Stream",
+   "pal": "Neon Nights",
+   "sx": 128,
+   "ix": 128
+  },
+  {
+   "name": "Sonic boom",
+   "tab": "Sound",
+   "tags": [
+    "sound"
+   ],
+   "fx": "PS Sonic Boom",
+   "pal": "Volcano",
+   "sx": 128,
+   "ix": 128
+  },
+  {
+   "name": "Morning wake-up",
+   "tab": "Wellbeing",
+   "tags": [
+    "morning",
+    "sunrise"
+   ],
+   "fx": "Sunrise",
+   "pal": "Default",
+   "sx": 20,
+   "ix": 128
+  },
+  {
+   "name": "Wind down sunset",
+   "tab": "Wellbeing",
+   "tags": [
+    "evening",
+    "sleep"
+   ],
+   "fx": "Sunrise",
+   "pal": "Default",
+   "sx": 90,
+   "ix": 128
+  },
+  {
+   "name": "Bedtime amber",
+   "tab": "Wellbeing",
+   "tags": [
+    "sleep",
+    "night"
+   ],
+   "fx": "Solid",
+   "pal": "Default",
+   "sx": 128,
+   "ix": 128,
+   "col": [
+    [
+     255,
+     60,
+     0
+    ]
+   ],
+   "bri": 20
+  },
+  {
+   "name": "Meditation",
+   "tab": "Wellbeing",
+   "tags": [
+    "calm"
+   ],
+   "fx": "Breathe",
+   "pal": "Default",
+   "sx": 10,
+   "ix": 128,
+   "col": [
+    [
+     120,
+     80,
+     255
+    ]
+   ],
+   "bri": 70
+  },
+  {
+   "name": "Yoga",
+   "tab": "Wellbeing",
+   "tags": [
+    "calm"
+   ],
+   "fx": "Fade",
+   "pal": "Default",
+   "sx": 15,
+   "ix": 128,
+   "col": [
+    [
+     255,
+     140,
+     60
+    ],
+    [
+     120,
+     60,
+     200
+    ]
+   ]
+  },
+  {
+   "name": "Ocean breath",
+   "tab": "Wellbeing",
+   "tags": [
+    "breathing"
+   ],
+   "fx": "Breathing",
+   "pal": "Default",
+   "sx": 128,
+   "ix": 200,
+   "c1": 64,
+   "o1": false,
+   "col": [
+    [
+     0,
+     160,
+     200
+    ]
+   ],
+   "bri": 90
+  },
+  {
+   "name": "Energize",
+   "tab": "Wellbeing",
+   "tags": [
+    "bright",
+    "morning"
+   ],
+   "fx": "Solid",
+   "pal": "Default",
+   "sx": 128,
+   "ix": 128,
+   "col": [
+    [
+     200,
+     230,
+     255
+    ]
+   ],
+   "bri": 255
+  },
+  {
+   "name": "Gentle glow",
+   "tab": "Wellbeing",
+   "tags": [
+    "calm",
+    "warm"
+   ],
+   "fx": "Breathe",
+   "pal": "Default",
+   "sx": 5,
+   "ix": 128,
+   "col": [
+    [
+     255,
+     180,
+     120
+    ]
+   ],
+   "bri": 60
+  },
+  {
+   "name": "Forest bathing",
+   "tab": "Wellbeing",
+   "tags": [
+    "calm",
+    "green"
+   ],
+   "fx": "Noise Pal",
+   "pal": "Moss",
+   "sx": 15,
+   "ix": 128,
+   "bri": 120
+  },
+  {
+   "name": "Rainy window",
+   "tab": "Wellbeing",
+   "tags": [
+    "calm",
+    "rain"
+   ],
+   "fx": "Rain",
+   "pal": "Default",
+   "sx": 60,
+   "ix": 128,
+   "col": [
+    [
+     60,
+     100,
+     200
+    ]
+   ],
+   "bri": 80
+  },
+  {
+   "name": "Stress relief",
+   "tab": "Wellbeing",
+   "tags": [
+    "calm"
+   ],
+   "fx": "Colorwaves",
+   "pal": "Lavender Field",
+   "sx": 15,
+   "ix": 128,
+   "bri": 100
+  },
+  {
+   "name": "Sleepy time",
+   "tab": "Wellbeing",
+   "tags": [
+    "sleep"
+   ],
+   "fx": "Fade",
+   "pal": "Default",
+   "sx": 5,
+   "ix": 128,
+   "col": [
+    [
+     60,
+     0,
+     90
+    ],
+    [
+     0,
+     0,
+     40
+    ]
+   ],
+   "bri": 30
+  },
+  {
+   "name": "Bright light",
+   "tab": "Wellbeing",
+   "tags": [
+    "bright"
+   ],
+   "fx": "Solid",
+   "pal": "Default",
+   "sx": 128,
+   "ix": 128,
+   "col": [
+    [
+     255,
+     250,
+     240
+    ]
+   ],
+   "bri": 255
+  },
+  {
+   "name": "Evening reading",
+   "tab": "Wellbeing",
+   "tags": [
+    "reading",
+    "warm"
+   ],
+   "fx": "Solid",
+   "pal": "Default",
+   "sx": 128,
+   "ix": 128,
+   "col": [
+    [
+     255,
+     150,
+     60
+    ]
+   ],
+   "bri": 160
+  },
+  {
+   "name": "Warm bath",
+   "tab": "Wellbeing",
+   "tags": [
+    "calm",
+    "warm"
+   ],
+   "fx": "Noise 3",
+   "pal": "Peach",
+   "sx": 10,
+   "ix": 128,
+   "bri": 100
+  },
+  {
+   "name": "Mindful candle",
+   "tab": "Wellbeing",
+   "tags": [
+    "calm",
+    "candle"
+   ],
+   "fx": "Candle",
+   "pal": "Default",
+   "sx": 60,
+   "ix": 160,
+   "col": [
+    [
+     255,
+     140,
+     40
+    ]
+   ],
+   "bri": 80
+  },
+  {
+   "name": "Cool down",
+   "tab": "Wellbeing",
+   "tags": [
+    "calm",
+    "cool"
+   ],
+   "fx": "Fade",
+   "pal": "Default",
+   "sx": 10,
+   "ix": 128,
+   "col": [
+    [
+     0,
+     120,
+     255
+    ],
+    [
+     0,
+     200,
+     180
+    ]
+   ],
+   "bri": 100
+  },
+  {
+   "name": "Starry sleep",
+   "tab": "Wellbeing",
+   "tags": [
+    "sleep",
+    "stars"
+   ],
+   "fx": "Twinklefox",
+   "pal": "Starlight",
+   "sx": 20,
+   "ix": 128,
+   "bri": 30
+  },
+  {
+   "name": "Pink night light",
+   "tab": "Wellbeing",
+   "tags": [
+    "sleep",
+    "kids"
+   ],
+   "fx": "Solid",
+   "pal": "Default",
+   "sx": 128,
+   "ix": 128,
+   "col": [
+    [
+     255,
+     120,
+     200
+    ]
+   ],
+   "bri": 15
+  },
+  {
+   "name": "Green calm",
+   "tab": "Wellbeing",
+   "tags": [
+    "calm",
+    "green"
+   ],
+   "fx": "Breathe",
+   "pal": "Default",
+   "sx": 12,
+   "ix": 128,
+   "col": [
+    [
+     60,
+     220,
+     120
+    ]
+   ],
+   "bri": 90
+  },
+  {
+   "name": "Deep focus",
+   "tab": "Wellbeing",
+   "tags": [
+    "focus"
+   ],
+   "fx": "Solid",
+   "pal": "Default",
+   "sx": 128,
+   "ix": 128,
+   "col": [
+    [
+     180,
+     220,
+     255
+    ]
+   ],
+   "bri": 200
+  },
+  {
+   "name": "Aurora calm",
+   "tab": "Wellbeing",
+   "tags": [
+    "calm"
+   ],
+   "fx": "Aurora",
+   "pal": "Northern Sky",
+   "sx": 12,
+   "ix": 220,
+   "bri": 90
+  },
+  {
+   "name": "Lavender sleep",
+   "tab": "Wellbeing",
+   "tags": [
+    "sleep"
+   ],
+   "fx": "Breathe",
+   "pal": "Default",
+   "sx": 5,
+   "ix": 128,
+   "col": [
+    [
+     150,
+     100,
+     255
+    ]
+   ],
+   "bri": 25
+  },
+  {
+   "name": "Neon waterfall",
+   "tab": "Sound",
+   "tags": [
+    "sound",
+    "neon"
+   ],
+   "fx": "Waterfall",
+   "pal": "Neon Nights",
+   "sx": 128,
+   "ix": 128
+  },
+  {
+   "name": "Ocean pixels",
+   "tab": "Sound",
+   "tags": [
+    "sound",
+    "blue"
+   ],
+   "fx": "Pixels",
+   "pal": "Deep Sea",
+   "sx": 128,
+   "ix": 128
   }
  ]
 }
