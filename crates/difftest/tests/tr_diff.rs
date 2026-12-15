@@ -52,7 +52,7 @@ fn xorshift(mut x: u32) -> impl FnMut() -> u32 {
 fn to_cpp(t: &Target) -> cpp::FxTarget {
   cpp::FxTarget {
     colors: t.seg.colors,
-    mode: t.seg.mode,
+    mode: cpp::wled_id(t.seg.mode).unwrap(), // AI: (WLED's id for it)
     speed: t.seg.speed,
     intensity: t.seg.intensity,
     palette: t.seg.palette,
@@ -123,7 +123,8 @@ fn transitions() {
   let mut r = Rng(0x7A45_17_10F5);
   // (not usermods/user_fx's: seg_diff covers their transitions, and leaving them out keeps this random sequence)
   let user_fx = [169u8, 170, 171, 221, 222, 223, 224, 225, 226];
-  let ids: Vec<u8> = (0..fx::MODE_COUNT).filter(|&i| fx::effect_data(i).is_some() && !fx::is_2d_only(i) && !user_fx.contains(&i)).collect();
+  // AI: (by WLED's id: the node's themes, when a build has them, take WLED's reserved ids and move the usermods' up)
+  let ids: Vec<u8> = (0..fx::MODE_COUNT).filter(|&i| cpp::wled_id(i).is_some_and(|w| !user_fx.contains(&w)) && !fx::is_2d_only(i)).collect();
   // styles that do something different in 1D, and the 2D ones (which fall back to plain clips)
   let styles = [0u8, 0, 0, 1, 2, 3, 4, 5, 8, 0x10, 0x11, 6, 7, 9, 0x0A, 0x0E, 0x12, 0x17];
   let transitions = [0u16, 100, 350, 700, 750, 1500, 3000];

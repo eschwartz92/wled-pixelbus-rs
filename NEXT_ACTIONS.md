@@ -36,7 +36,8 @@ The combined DMX test-hooks image is 1,920 bytes over the OTA slot; default test
 `user_fx` is done (all eight effects, on both lights since 2026-12-14). Next: the remaining specified hardware-free,
 GPIO and sensor usermods, one self-contained feature per commit.
 RS485 timing, input under flash/network load and runtime stack
-peaks still need hardware checks. RDM remains missing. Keep every image above the 12,288-byte main-stack floor.
+peaks still need hardware checks. RDM remains missing. Keep every image's main stack at about 16.3 KB or more (`_stack_start - _stack_end`): at 15,872 bytes Wi-Fi stopped
+finding networks (2026-12-14, RESULTS.md); the earlier 12,288-byte floor was too low.
 <!-- AI: end -->
 
 **The board (2026-11-03):** its 30 G1151 LEDs are a straight strip. From 2026-10-25 they were configured as a 6 x 5

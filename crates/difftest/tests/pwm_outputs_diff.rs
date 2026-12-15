@@ -251,8 +251,8 @@ fn configured_pins_and_pwm_bus_timer_are_reserved() {
 }
 
 #[test]
-fn standard_usermods_page_nested_form_and_script() {
-  use pixelbus_api::settings::{um_form_json, Form};
+fn standard_usermods_config_script_and_pins() {
+  // AI: (the usermods settings page and its form-to-JSON step were removed on 2026-12-14; the page's Settings posts cfg JSON)
   world(|cx, _| {
     let mut u = Usermods::new();
     u.add(Box::new(PwmOutputs::<3>::new()));
@@ -260,10 +260,7 @@ fn standard_usermods_page_nested_form_and_script() {
     u.append_config_data(&mut script, cx.config).unwrap();
     assert_eq!(script, "numM=1;"); // upstream has no custom page script
     assert!(u.pins(cx.config).is_empty());
-    let form = Form(b"PwmOutputs%3APWM+0%3Apin=int&PwmOutputs%3APWM+0%3Apin=21&PwmOutputs%3APWM+0%3Afreq=number&PwmOutputs%3APWM+0%3Afreq=50&PwmOutputs%3APWM+1%3Apin=int&PwmOutputs%3APWM+1%3Apin=23&PwmOutputs%3APWM+1%3Afreq=number&PwmOutputs%3APWM+1%3Afreq=50&PwmOutputs%3APWM+2%3Apin=int&PwmOutputs%3APWM+2%3Apin=25&PwmOutputs%3APWM+2%3Afreq=number&PwmOutputs%3APWM+2%3Afreq=100");
-    let json = um_form_json(&form);
-    assert_eq!(json, VALID);
-    assert!(u.read_from_config(json.as_bytes(), cx.config));
+    assert!(u.read_from_config(VALID.as_bytes(), cx.config));
     u.setup(cx);
     assert_eq!(u.pins(cx.config), [21, 23, 25]);
     assert_eq!(u.pin_owner(25), Some(38));

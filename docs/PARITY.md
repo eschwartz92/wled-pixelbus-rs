@@ -388,8 +388,8 @@ network, flash, tasks). Results: RESULTS.md.
 <!-- scan:json:begin -->
 | Identifier | WLED | Status | Note |
 |---|---|---|---|
-| `a` | json.cpp:1219 | Done | first guess: found in the Rust module |
-| `age` | json.cpp:1141 | Done | first guess: found in the Rust module |
+| `a` | json.cpp:1231 | Done | first guess: found in the Rust module |
+| `age` | json.cpp:1153 | Done | first guess: found in the Rust module |
 | `ap` | json.cpp:560 | Done | info wifi.ap reflects the active access point |
 | `arch` | json.cpp:891 | Done | first guess: found in the Rust module |
 | `b` | json.cpp:226 | Done | first guess: found in the Rust module |
@@ -398,11 +398,11 @@ network, flash, tasks). Results: RESULTS.md.
 | `bm` | json.cpp:312 | Done | first guess: found in the Rust module |
 | `bootloaderSHA256` | json.cpp:905 | Done | ota_update.cpp's hash: the bootloader at 0x1000 sized by its segment headers (rounded past the checksum to 16), worked out at boot; host test against hashlib, board: matches a hash of the bootloader read with esptool |
 | `bootps` | json.cpp:743 | Done | first guess: found in the Rust module |
-| `brand` | json.cpp:968 | Done | first guess: found in the Rust module |
+| `brand` | json.cpp:980 | Done | first guess: found in the Rust module |
 | `bri` | json.cpp:195 | Done | first guess: found in the Rust module |
 | `bs` | json.cpp:408 | Done | first guess: found in the Rust module |
 | `bssid` | json.cpp:860 | Done | connected AP MAC reported in WLED's colon-separated form |
-| `c` | json.cpp:1216 | Done | first guess: found in the Rust module |
+| `c` | json.cpp:1228 | Done | first guess: found in the Rust module |
 | `c1` | json.cpp:302 | Done | first guess: found in the Rust module |
 | `c2` | json.cpp:303 | Done | first guess: found in the Rust module |
 | `c3` | json.cpp:305 | Done | first guess: found in the Rust module |
@@ -421,10 +421,11 @@ network, flash, tasks). Results: RESULTS.md.
 | `deviceId` | json.cpp:715 | N-A | WLED omits it on ESP-IDF 6; this esp-hal node targets that modern ESP32 path |
 | `drv` | json.cpp:775 | Done | info leds.bus[] reports the node's RMT driver (0) |
 | `dur` | json.cpp:424 | Done | first guess: found in the Rust module |
-| `enc` | json.cpp:1119 | Done | /json/net scan encryption code (Phase 3) |
+| `enc` | json.cpp:1131 | Done | /json/net scan encryption code (Phase 3) |
 | `error` | json.cpp:658 | Done | first guess: found in the Rust module |
 | `flash` | json.cpp:897 | Done | first guess: found in the Rust module |
 | `fps` | json.cpp:726 | Done | first guess: found in the Rust module |
+| `free` | json.cpp:925 | Done | <!-- AI: --> info mem.free, WLED_MEM_INFO builds only: the node's `mem-info` feature (pixelbus-api `write_info`, host test) |
 | `freeheap` | json.cpp:919 | Done | first guess: found in the Rust module |
 | `frz` | json.cpp:201 | Done | first guess: found in the Rust module |
 | `fx` | json.cpp:289 | Done | first guess: found in the Rust module |
@@ -436,7 +437,7 @@ network, flash, tasks). Results: RESULTS.md.
 | `hex` | json.cpp:786 | Done | each started one-wire bus's encoded frame, its first 24 bytes, kept as each frame is made; "leds.bus" lists every bus (type, ok) as WLED does; board: G1151 channels decode to the colors set |
 | `i` | json.cpp:314 | Done | first guess: found in the Rust module |
 | `id` | json.cpp:72 | Done | first guess: found in the Rust module |
-| `ip` | json.cpp:977 | Done | first guess: found in the Rust module |
+| `ip` | json.cpp:989 | Done | first guess: found in the Rust module |
 | `ix` | json.cpp:295 | Done | first guess: found in the Rust module |
 | `lc` | json.cpp:600 | Done | first guess: found in the Rust module |
 | `ledmap` | json.cpp:503 | Done | loads ledmap.json / ledmapN.json; state reports the one loaded (tools/ledmap_test.py) |
@@ -450,16 +451,17 @@ network, flash, tasks). Results: RESULTS.md.
 | `lwip` | json.cpp:903 | Done | 0 on the ESP32, as WLED (deprecated) |
 | `lx` | json.cpp:267 | N-A | Loxone, off by default in WLED |
 | `ly` | json.cpp:271 | N-A | Loxone, off by default in WLED |
-| `m` | json.cpp:1039 | Done | first guess: found in the Rust module |
+| `m` | json.cpp:1051 | Done | first guess: found in the Rust module |
 | `m12` | json.cpp:157 | Done | first guess: found in the Rust module |
 | `mY` | json.cpp:164 | Done | first guess: found in the Rust module |
-| `mac` | json.cpp:970 | Done | first guess: found in the Rust module |
+| `mac` | json.cpp:982 | Done | first guess: found in the Rust module |
 | `mainseg` | json.cpp:443 | Done | not taken while realtime holds the output, as WLED |
-| `max` | json.cpp:733 | Done | first guess: found in the Rust module |
+| `max` | json.cpp:927 | Done | first guess: found in the Rust module |
 | `maxalloc` | json.cpp:899 | N-A | WLED_DEBUG builds only (the node logs the reset reasons at start) |
 | `maxpwr` | json.cpp:739 | Done | BusManager::currentMilliamps() (+120 mA for the ESP32) and the global limit (tools/abl_test.py) |
 | `maxseg` | json.cpp:740 | Done | first guess: found in the Rust module |
 | `mi` | json.cpp:161 | Done | first guess: found in the Rust module |
+| `min` | json.cpp:926 | Done | <!-- AI: --> info mem.min, WLED_MEM_INFO builds only: the node's `mem-info` feature (pixelbus-api `write_info`, host test) |
 | `mode` | json.cpp:425 | Done | first guess: found in the Rust module |
 | `n` | json.cpp:144 | Done | first guess: found in the Rust module |
 | `name` | json.cpp:806 | Done | first guess: found in the Rust module |
@@ -467,29 +469,29 @@ network, flash, tasks). Results: RESULTS.md.
 | `nl` | json.cpp:421 | Done | first guess: found in the Rust module |
 | `nn` | json.cpp:432 | Done | first guess: found in the Rust module |
 | `np` | json.cpp:556 | Done | first guess: found in the Rust module |
-| `o` | json.cpp:1227 | Done | first guess: found in the Rust module |
+| `o` | json.cpp:1239 | Done | first guess: found in the Rust module |
 | `o1` | json.cpp:308 | Done | first guess: found in the Rust module |
 | `o2` | json.cpp:309 | Done | first guess: found in the Rust module |
 | `o3` | json.cpp:310 | Done | first guess: found in the Rust module |
 | `of` | json.cpp:175 | Done | first guess: found in the Rust module |
 | `ok` | json.cpp:772 | Done | the initialized sole RMT bus is reported healthy |
 | `on` | json.cpp:200 | Done | first guess: found in the Rust module |
-| `opt` | json.cpp:966 | Done | first guess: found in the Rust module |
-| `p` | json.cpp:1163 | Done | first guess: found in the Rust module |
+| `opt` | json.cpp:978 | Done | first guess: found in the Rust module |
+| `p` | json.cpp:1175 | Done | first guess: found in the Rust module |
 | `paint` | json.cpp:732 | N-A | WLED_DEBUG timing info, debug builds only |
 | `pal` | json.cpp:299 | Done | fixed and custom palettes (IDs 200 down) |
 | `palcount` | json.cpp:834 | Done | first guess: found in the Rust module |
-| `palettes` | json.cpp:1459 | Done | first guess: found in the Rust module |
+| `palettes` | json.cpp:1471 | Done | first guess: found in the Rust module |
 | `pd` | json.cpp:524 | Done | first guess: found in the Rust module |
 | `pdel` | json.cpp:508 | Done | first guess: found in the Rust module |
 | `pl` | json.cpp:661 | Done | first guess: found in the Rust module |
 | `playlist` | json.cpp:542 | Done | first guess: found in the Rust module |
 | `pmt` | json.cpp:881 | Done | first guess: found in the Rust module |
-| `product` | json.cpp:969 | Done | first guess: found in the Rust module |
+| `product` | json.cpp:981 | Done | first guess: found in the Rust module |
 | `ps` | json.cpp:530 | Done | first guess: found in the Rust module |
 | `psave` | json.cpp:440 | Done | first guess: found in the Rust module |
-| `psrSz` | json.cpp:925 | N-A | reported only under BOARD_HAS_PSRAM, which this board's WLED build does not define (no PSRAM on the ESP32-D0WD) |
-| `psram` | json.cpp:923 | N-A | reported only under BOARD_HAS_PSRAM, which this board's WLED build does not define (no PSRAM on the ESP32-D0WD) |
+| `psrSz` | json.cpp:937 | N-A | reported only under BOARD_HAS_PSRAM, which this board's WLED build does not define (no PSRAM on the ESP32-D0WD) |
+| `psram` | json.cpp:935 | N-A | reported only under BOARD_HAS_PSRAM, which this board's WLED build does not define (no PSRAM on the ESP32-D0WD) |
 | `pwr` | json.cpp:725 | Done | BusManager::currentMilliamps() (+120 mA for the ESP32) and the global limit (tools/abl_test.py) |
 | `r` | json.cpp:224 | Done | first guess: found in the Rust module |
 | `rSeg` | json.cpp:493 | Done | resets or rebuilds automatic segments from active output ranges; host-tested |
@@ -508,7 +510,7 @@ network, flash, tasks). Results: RESULTS.md.
 | `rmcpal` | json.cpp:551 | Done | removes the last custom palette file and reloads (tools/palette_test.py) |
 | `rpt` | json.cpp:126 | Done | first guess: found in the Rust module |
 | `rssi` | json.cpp:862 | Done | first guess: found in the Rust module |
-| `s` | json.cpp:1233 | Done | first guess: found in the Rust module |
+| `s` | json.cpp:1245 | Done | first guess: found in the Rust module |
 | `seg` | json.cpp:463 | Done | first guess: found in the Rust module |
 | `sel` | json.cpp:159 | Done | first guess: found in the Rust module |
 | `send` | json.cpp:429 | Done | first guess: found in the Rust module |
@@ -521,9 +523,10 @@ network, flash, tasks). Results: RESULTS.md.
 | `simplifiedui` | json.cpp:808 | Done | first guess: found in the Rust module |
 | `sleep` | json.cpp:888 | Done | info wifi.sleep: false; the node explicitly disables modem sleep |
 | `spc` | json.cpp:154 | Done | first guess: found in the Rust module |
-| `ssid` | json.cpp:1115 | Done | /json/net scan SSID (Phase 3) |
+| `ssid` | json.cpp:1127 | Done | /json/net scan SSID (Phase 3) |
 | `start` | json.cpp:116 | Done | first guess: found in the Rust module |
 | `startY` | json.cpp:585 | Done | first guess: found in the Rust module |
+| `static` | json.cpp:929 | Done | <!-- AI: --> info mem.static, WLED_MEM_INFO builds only: the node's `mem-info` feature (pixelbus-api `write_info`, host test) |
 | `stop` | json.cpp:76 | Done | first guess: found in the Rust module |
 | `stopY` | json.cpp:586 | Done | first guess: found in the Rust module |
 | `str` | json.cpp:804 | Done | first guess: found in the Rust module |
@@ -531,17 +534,18 @@ network, flash, tasks). Results: RESULTS.md.
 | `t` | json.cpp:771 | Done | first guess: found in the Rust module |
 | `tb` | json.cpp:418 | Done | first guess: found in the Rust module |
 | `tbri` | json.cpp:426 | Done | first guess: found in the Rust module |
-| `time` | json.cpp:931 | Done | first guess: found in the Rust module |
+| `time` | json.cpp:943 | Done | first guess: found in the Rust module |
+| `total` | json.cpp:924 | Done | <!-- AI: --> info mem.total, WLED_MEM_INFO builds only: the node's `mem-info` feature (pixelbus-api `write_info`, host test) |
 | `tp` | json.cpp:165 | Done | first guess: found in the Rust module |
 | `transition` | json.cpp:401 | Done | first guess: found in the Rust module |
 | `tt` | json.cpp:412 | Done | first guess: found in the Rust module |
 | `txPower` | json.cpp:887 | Done | info wifi.txPower is the saved/applied ESP-IDF power |
-| `type` | json.cpp:1139 | Done | first guess: found in the Rust module |
+| `type` | json.cpp:1151 | Done | first guess: found in the Rust module |
 | `u` | json.cpp:879 | Done | info fs.u: KB used of the file system |
 | `udpn` | json.cpp:428 | Done | first guess: found in the Rust module |
 | `udpport` | json.cpp:807 | Done | the notifier port (`udpPort`); it was fixed at 21324 until 2026-11-03 |
 | `umpalcount` | json.cpp:836 | Done | the usermods' palettes (the audioreactive usermod's 3 with "add-palettes"), with "umpalnames" |
-| `uptime` | json.cpp:927 | Done | first guess: found in the Rust module |
+| `uptime` | json.cpp:939 | Done | first guess: found in the Rust module |
 | `us` | json.cpp:776 | Done | encoded wire time plus reset gap |
 | `v` | json.cpp:372 | Done | first guess: found in the Rust module |
 | `ver` | json.cpp:709 | Done | first guess: found in the Rust module |
@@ -1505,7 +1509,7 @@ network, flash, tasks). Results: RESULTS.md.
 | `TYPE_TM1815` | const.h:377 | Done | one-wire, RMT on the second core; difftested (pixelbus-core led_types.rs) |
 | `TYPE_TM1829` | const.h:367 | Done | one-wire, RMT on the second core; difftested (pixelbus-core led_types.rs) |
 | `TYPE_TM1914` | const.h:375 | Done | one-wire, RMT on the second core; difftested (pixelbus-core led_types.rs) |
-| `TYPE_UCS7604` | const.h (wled/WLED#5973) | Done | <!-- AI: --> 16-bit RGBW with its frame prefix; type 37 here (36 upstream, which is this tree's G1151); difftested (pixelbus-core led_types.rs, `diff`); no strip to check on the board |
+| `TYPE_UCS7604` | gone from WLED | Done | <!-- AI: --> 16-bit RGBW with its frame prefix; type 37 here (36 upstream, which is this tree's G1151); difftested (pixelbus-core led_types.rs, `diff`); no strip to check on the board |
 | `TYPE_UCS8903` | const.h:368 | Done | one-wire, RMT on the second core; difftested (pixelbus-core led_types.rs) |
 | `TYPE_UCS8904` | const.h:371 | Done | one-wire, RMT on the second core; difftested (pixelbus-core led_types.rs) |
 | `TYPE_VIRTUAL_MAX` | const.h:412 | N-A | range marker, not a type |

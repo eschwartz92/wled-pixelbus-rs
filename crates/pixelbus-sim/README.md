@@ -9,7 +9,8 @@ packed by `tools/ui_pack.py`). Use it to work on the page, try effects, presets 
 cargo run --release -p pixelbus-sim                     # 30 LEDs at http://localhost:8080/
 cargo run --release -p pixelbus-sim -- --matrix 16x16   # a matrix (2D effects)
 cargo run --release -p pixelbus-sim -- --dir sim-files --bind 0.0.0.0   # files kept; reachable from a phone
-# the effect previews on the page (the editor, the moving scene cards): build the WebAssembly engine once
+# the effect previews on the page (the editor, the moving look cards): build the WebAssembly engine once; the
+# simulator finds it there by itself (or pass --wasm FILE)
 cargo build --release --target wasm32-unknown-unknown --manifest-path crates/pixelbus-wasm/Cargo.toml
 ```
 

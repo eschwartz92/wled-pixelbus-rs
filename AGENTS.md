@@ -29,12 +29,18 @@ GPIO32/15).
 
 ## Tests and builds
 - Host tests: `cargo test --release --workspace` (on Windows, `tools/docker_cargo.ps1 test --release --workspace` runs them in Docker).
+  A workspace build turns pixelbus-fx's `themes` feature on for every crate: the node's theme effects then take WLED's reserved
+  effect ids and WLED's usermod effects move up. The difftests give the C++ WLED's id (`difftest::fx::wled_id`) and only
+  palettes WLED has (`wled_palette`); new tests must do the same.
 - Firmware: in `crates/pixelbus-node`, `cargo +esp build --release --offline --features scenes`; with test hooks
   (`/test/perf`, `/test/stack`) set `PIXELBUS_TEST_HOOKS=1`.
 - Image size: `python -m esptool --chip esp32 elf2image --flash_mode dio --flash_freq 40m --flash_size 4MB -o <out.bin>
   target/xtensa-esp32-none-elf/release/pixelbus-node`. Report the default build's size with and without test hooks after a change.
-- Static RAM: the link fails with "Main stack is smaller than 8192 bytes" when statics or task futures grow; keep large buffers on
-  the heap and box large async calls.
+- Static RAM: the link fails with "Main stack is smaller than 8192 bytes" when statics or task futures grow, but the real floor
+  is higher: keep the main stack (`_stack_start - _stack_end` from `xtensa-esp32-elf-nm`) at about 16.3 KB or more. At 15,872
+  bytes Wi-Fi stopped finding networks, because the Wi-Fi blob's data sits just below the stack. A static table of slices
+  (`static X: [&[u8]; N]`) lands in DRAM `.data` as relocated data: flatten such tables into one byte array plus offsets
+  (`palette_data.rs`). Keep large buffers on the heap and box large async calls.
 - Board tests (`tools/*_test.py`, `tools/ui_test.js`) take the light's address from `PIXELBUS_HOST`. Tests that change files or
   settings on the light put them back; back up the flash before flashing anything that is not this firmware.
 - Performance: compare against the stored WLED baseline (`results/baseline_cpp.json`) with `python tools/bench_compare.py`; the C++

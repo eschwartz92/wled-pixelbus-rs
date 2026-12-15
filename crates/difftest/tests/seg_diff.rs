@@ -81,7 +81,7 @@ fn to_cpp(t: &SegTarget, g: &Global) -> cpp::FxMsSeg {
   cpp::FxMsSeg {
     t: cpp::FxTarget {
       colors: s.colors,
-      mode: s.mode,
+      mode: cpp::wled_id(s.mode).unwrap_or_else(|| panic!("no WLED id for effect {}", s.mode)), // AI: (WLED's id for it)
       speed: s.speed,
       intensity: s.intensity,
       palette: s.palette,
@@ -129,7 +129,7 @@ fn segments() {
   // (not Flow, which divides by zero below 2 pixels, nor PS Sparkler, which writes before its pixels on 2: both are
   // covered by fx_diff)
   let ids: Vec<u8> =
-    (0..fx::MODE_COUNT).filter(|&i| fx::effect_data(i).is_some() && !fx::is_2d_only(i) && i != fx::fx::FLOW && i != fx::fx::PSSPARKLER).collect();
+    (0..fx::MODE_COUNT).filter(|&i| cpp::wled_id(i).is_some() && !fx::is_2d_only(i) && i != fx::fx::FLOW && i != fx::fx::PSSPARKLER).collect();
   let styles = [0u8, 0, 0, 1, 2, 3, 4, 5, 0x10, 0x11];
   let transitions = [0u16, 0, 350, 700, 1500];
   let (mut frames, mut in_transition, mut requests, mut multi, mut per_pixel) = (0u64, 0u64, 0u64, 0u64, 0u64);
@@ -332,7 +332,8 @@ fn matrix_diff(seed: u64, two_d: &[u8], user_fx: bool) {
   let vortex_on_1 = |s: &SegTarget| s.seg.mode == fx::fx::PARTICLEVORTEX && s.geom.vlen() == 1;
   let ids: Vec<u8> = (0..fx::MODE_COUNT)
     .filter(|&i| {
-      fx::effect_data(i).is_some() && (!fx::is_2d_only(i) || two_d.contains(&i)) && !not_2d.contains(&i) && USER_FX.contains(&i) == user_fx
+      // AI: (the lists hold WLED's ids)
+      cpp::wled_id(i).is_some_and(|w| (!fx::is_2d_only(i) || two_d.contains(&w)) && !not_2d.contains(&i) && USER_FX.contains(&w) == user_fx)
     })
     .collect();
   let styles: Vec<u8> = (0..0x18).collect();
@@ -364,7 +365,7 @@ fn matrix_diff(seed: u64, two_d: &[u8], user_fx: bool) {
     // (half the time one of the ported 2D effects, which would come up rarely among all)
     let pick = |r: &mut Rng| {
       if r.below(2) == 0 {
-        two_d[r.below(two_d.len() as u64) as usize]
+        cpp::rust_id(two_d[r.below(two_d.len() as u64) as usize]).unwrap() // AI: (the list holds WLED's ids)
       } else {
         ids[r.below(ids.len() as u64) as usize]
       }
@@ -467,7 +468,7 @@ fn matrix_diff(seed: u64, two_d: &[u8], user_fx: bool) {
         assert_eq!(s.px, want.seg_px[i], "segment {i} pixels, {}", ctx());
         assert_eq!(s.old().map(|o| o.px.clone()), want.old_px[i], "segment {i} transition copy, {}", ctx());
         in_transition += s.in_transition() as u64;
-        if let Some(k) = two_d.iter().position(|&m| m == s.seg.mode).filter(|_| s.geom.is_2d() && s.on) {
+        if let Some(k) = two_d.iter().position(|&m| Some(m) == cpp::wled_id(s.seg.mode)).filter(|_| s.geom.is_2d() && s.on) {
           ran_2d[k] += 1;
         }
       }
@@ -514,6 +515,7 @@ fn tetris_grid_width(cols: usize, show_next: bool, border: bool) -> u8 {
 /// vectors (other blending styles, an effect change while a transition copy exists, names).
 #[test]
 fn tetris_ai_on_a_matrix() {
+  let tetris = cpp::rust_id(TETRIS).unwrap(); // AI: (TETRIS is WLED's id; the node's themes, when built in, move it)
   let (size, nla_at) = cpp::tetris_layout();
   assert_eq!(fx::tetris_ai::data_layout(), (size, nla_at), "SEGENV.data: sizeof(tetrisai_data), offset of tetris.nLookAhead");
   let mut r = Rng(0x7E7_215_A1);
@@ -553,7 +555,7 @@ fn tetris_ai_on_a_matrix() {
       (seg.check1, seg.check2, seg.check3) = (r.chance(60), r.chance(50), r.chance(30));
     };
     let geom0 = tetris_geom(&mut r);
-    let mut seg0 = Segment { colors: [r.u32(), r.u32(), r.u32()], mode: TETRIS, palette: r.u8() % 72, ..Segment::DEFAULT };
+    let mut seg0 = Segment { colors: [r.u32(), r.u32(), r.u32()], mode: tetris, palette: r.u8() % 72, ..Segment::DEFAULT };
     settings(&mut r, &mut seg0);
     fix_checks(&mut seg0, geom0.v_width());
     let mut segs = vec![SegTarget::new(0, seg0, geom0)];
@@ -586,8 +588,8 @@ fn tetris_ai_on_a_matrix() {
           1 => s.seg.colors[r.below(3) as usize] = r.u32(),
           2 => s.seg.palette = r.u8() % 72,
           // to another effect (not while a transition copy that shares the game's vectors exists) and back
-          3 if s.seg.mode == TETRIS && !in_transition => s.seg.mode = others[r.below(others.len() as u64) as usize],
-          3 => s.seg.mode = TETRIS,
+          3 if s.seg.mode == tetris && !in_transition => s.seg.mode = others[r.below(others.len() as u64) as usize],
+          3 => s.seg.mode = tetris,
           4 => s.geom = tetris_geom(&mut r),
           5 => s.seg.check1 = !s.seg.check1,
           _ => g.transition_ms = [0, 350][r.below(2) as usize],
@@ -628,7 +630,7 @@ fn tetris_ai_on_a_matrix() {
       assert_eq!(out, want.out, "matrix, {}", ctx());
       assert_eq!(bri_t, want.bri_t, "briT, {}", ctx());
       frames += 1;
-      tetris_frames += (show.segs[0].seg.mode == TETRIS) as u64;
+      tetris_frames += (show.segs[0].seg.mode == tetris) as u64;
     }
   }
   let over = fx::tetris_ai::games_over() - over0;

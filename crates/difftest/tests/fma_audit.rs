@@ -33,7 +33,8 @@ fn xorshift(mut x: u32) -> impl FnMut() -> u32 {
 fn fma_audit() {
   let mut r = Rng(0x5EED_0F_EFFEC75);
   // (not the 2D-only ones: WLED's own first line makes them Solid on a strip; see pixelbus-fx's unit test)
-  let ids: Vec<u8> = (0..fx::MODE_COUNT).filter(|&i| fx::effect_data(i).is_some() && !fx::is_2d_only(i)).collect();
+  // AI: (WLED's effects only)
+  let ids: Vec<u8> = (0..fx::MODE_COUNT).filter(|&i| cpp::wled_id(i).is_some() && !fx::is_2d_only(i)).collect();
   // per effect: runs, runs that diverged, first frame of a divergence, largest channel difference
   let mut stats: std::collections::BTreeMap<u8, (u32, u32, u32, u32)> = Default::default();
   for run in 0..7200 {
@@ -61,7 +62,7 @@ fn fma_audit() {
         seg.colors = [r.u32(), r.u32(), if r.next() % 3 == 0 { 0 } else { r.u32() }];
         seg.speed = r.u8();
         seg.intensity = r.u8();
-        seg.palette = if r.next() % 3 == 0 { 0 } else { r.u8() };
+        seg.palette = if r.next() % 3 == 0 { 0 } else { cpp::wled_palette(r.u8()) }; // AI: (palettes WLED has)
         (seg.custom1, seg.custom2, seg.custom3) = (r.u8(), r.u8(), r.u8() & 31);
         (seg.check1, seg.check2, seg.check3) = (r.next() % 2 == 0, r.next() % 2 == 0, r.next() % 2 == 0);
         seg.is_rgb = r.next() % 16 != 0;
@@ -83,7 +84,7 @@ fn fma_audit() {
       let frametime = [23u16, 23, 16, 4, 1000][(r.next() % 5) as usize];
       let g = cpp::FxSeg {
         colors: seg.colors,
-        mode: seg.mode,
+        mode: cpp::wled_id(seg.mode).unwrap(), // AI: (WLED's id for it)
         speed: seg.speed,
         intensity: seg.intensity,
         palette: seg.palette,
