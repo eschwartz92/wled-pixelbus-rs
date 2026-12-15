@@ -28,11 +28,12 @@ is an upload, not a rebuild of your setup.
 
 ## 1. Get the firmware file
 
-There is no ready-made download yet. Build the file once on a computer ([Build it yourself](#build-it-yourself)), which gives
-you `pixelbus-node.bin` (about 1.5 MB).
+Download **`pixelbus-node.bin`** (about 1.5 MB) from the [latest release](https://github.com/eschwartz92/wled-pixelbus-rs/releases/latest).
+The release page gives its SHA-256, if you want to check the download. It is the normal build, for Wi-Fi controllers. It has no
+Wi-Fi network in it: the light gets its network from WLED's saved settings, from its setup page, or over USB.
 
-Build it **without** your Wi-Fi password in it (`PIXELBUS_NO_BUILTIN_WIFI=1`) if you will share the file. The light gets its
-network from WLED's saved settings, from its setup page, or over USB.
+For Ethernet, WLED's usermods or other options, [build it yourself](#build-it-yourself). Build without your Wi-Fi password in the
+file (`PIXELBUS_NO_BUILTIN_WIFI=1`) if you will share it.
 
 ## 2. Back up your light
 
@@ -145,7 +146,7 @@ Then:
 cd wled-pixelbus-rs/crates/pixelbus-node
 # a file to install or share: no Wi-Fi network in it
 PIXELBUS_NO_BUILTIN_WIFI=1 cargo +esp build --release --features scenes
-espflash save-image --chip esp32 ../../target/xtensa-esp32-none-elf/release/pixelbus-node pixelbus-node.bin
+espflash save-image --chip esp32 target/xtensa-esp32-none-elf/release/pixelbus-node pixelbus-node.bin
 ```
 
 The first build downloads the crates and builds the standard library, which takes a while; later builds take a minute or two. The file must stay under 1,572,864 bytes

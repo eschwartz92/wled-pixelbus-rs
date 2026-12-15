@@ -40,8 +40,8 @@ Adalight). Check [what is not there yet](#limits) before you switch.
 
 The short version (full steps, Wi-Fi setup and going back to WLED in **[docs/INSTALL.md](docs/INSTALL.md)**):
 
-1. **Get the firmware file.** There is no ready-made download yet, so build `pixelbus-node.bin` once on a computer
-   ([Build it yourself](docs/INSTALL.md#build-it-yourself)).
+1. **Get the firmware file.** Download `pixelbus-node.bin` from the [latest release](https://github.com/eschwartz92/wled-pixelbus-rs/releases/latest)
+   (or [build it yourself](docs/INSTALL.md#build-it-yourself)).
 2. **Back up your light.** On WLED's page, Config > Security & Updates: download the backup of your presets and of your settings.
 3. **Install it over WLED.** Open `http://<your light>/update`, choose the file, tick **Ignore firmware validation** (newer WLED
    versions ask for it because the file is not WLED's), and press Update. The light restarts on the new firmware with your Wi-Fi,
@@ -99,7 +99,8 @@ The page screenshots above come from the PC simulator (`crates/pixelbus-sim`), w
 
 - **Chips:** the classic ESP32 with 4 MB of flash only. Two boards are tested: the Gledopto GL-C-619WL and the SP803E. Other ESP32
   LED controllers should work once their LED pin and type are set in Setup.
-- **No ready-made download yet:** you build the firmware file once ([how](docs/INSTALL.md#build-it-yourself)).
+- **The moving previews need one more file** on the light, which is not in the download: until it is there, the look cards
+  show colors only ([how to add it](docs/INSTALL.md#updating)).
 - **WLED's own settings pages are gone.** The new page's Settings covers every setting (with search). WLED's palette editor,
   PixelForge and pixel art pages are a build option (`wled-tools`) or an upload (`tools/wled_tools_upload.py`).
 - **Usermods:** 37 of WLED's 72 are complete and 16 partly done. Each is a build option, as in WLED. See the usermods table in
@@ -135,8 +136,8 @@ Short form; the details and the image without Wi-Fi are in [docs/INSTALL.md](doc
 
 ```sh
 # the firmware (in crates/pixelbus-node), with the looks library and themes
-PIXELBUS_NO_BUILTIN_WIFI=1 cargo +esp build --release --offline --features scenes
-espflash save-image --chip esp32 ../../target/xtensa-esp32-none-elf/release/pixelbus-node pixelbus-node.bin
+PIXELBUS_NO_BUILTIN_WIFI=1 cargo +esp build --release --features scenes
+espflash save-image --chip esp32 target/xtensa-esp32-none-elf/release/pixelbus-node pixelbus-node.bin
 
 # host tests (on Windows the full workspace runs in Docker: tools/docker_cargo.ps1 test --release --workspace)
 cargo test --release -p pixelbus-api -p pixelbus-fx -p pixelbus-sim
