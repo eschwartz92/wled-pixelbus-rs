@@ -293,6 +293,9 @@ impl Sim {
         None => break,
       }
     }
+    // AI: (the light accepts IDs 200 down only for palettes it has, as the node's `palettes::load` tells it: the
+    // simulator counted them for info only, so a zone could not use a saved palette)
+    st.light.custom_palettes = st.custom.len() as u8;
   }
 
   fn cfg_json(&self, st: &State) -> String {
