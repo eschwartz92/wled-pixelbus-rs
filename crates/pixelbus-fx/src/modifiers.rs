@@ -6,8 +6,13 @@
 //!
 //! Order: trail (needs the previous shown picture), hue shift, sparkle, breathe, blink, strobe (the ones that gate the whole
 //! segment last).
+//!
+//! Every amount means the same thing: 1 is the least of the modifier, barely there, and 255 the most. A rate grows with
+//! the amount in equal ratios (each step of the slider speeds it up by the same factor, so its whole length is felt), and
+//! blink and strobe dim their dark part by the amount (at 255: off): a small amount is a small change, not a full
+//! blackout at a slow rate (2026-12-14: at amount 1 strobe was dark 99.5% of the time, the most of any amount).
 
-use crate::{color_blend, sin8_t, NUM_COLORS};
+use crate::{color_blend, sin8_t};
 use alloc::vec::Vec;
 
 pub const BLINK: usize = 0;
@@ -22,21 +27,38 @@ pub const NAMES: [&str; COUNT] = ["blink", "breathe", "sparkle", "trail", "hue",
 
 pub fn any(m: &[u8; COUNT]) -> bool { m.iter().any(|&a| a != 0) }
 
-/// blink: on for half of a period of 2,093 ms (amount 1) down to 315 ms (amount 255)
-fn blink_on(amount: u8, now: u32) -> bool {
-  let period = 2100 - amount as u32 * 7;
-  now % period < period / 2
+/// the amount (1..=255) as a value from `least` (amount 1) to `most` (255) in equal ratios
+fn scaled(amount: u8, least: f32, most: f32) -> f32 { least * pixelbus_core::math::pow(most / least, (amount.max(1) as f32 - 1.0) / 254.0) }
+
+/// blink: half of a period of 2 s (amount 1) down to 250 ms (255) dimmed by the amount (0..=255, the brightness)
+fn blink_level(amount: u8, now: u32) -> u8 {
+  let period = scaled(amount, 2000.0, 250.0) as u32;
+  if now % period < period / 2 { 255 } else { 255 - amount }
 }
 
-/// strobe: a 25 ms flash, as WLED's Strobe effect (`blink(..., strobe=true)`: on for a frame of a cycle of
-/// `(255 - speed) * 20` ms plus two frames) with the amount for the speed: every 5,150 ms (amount 1) down to 50 ms (255)
-fn strobe_on(amount: u8, now: u32) -> bool { now % ((255 - amount as u32) * 20 + 50) < 25 }
+/// strobe: a 25 ms flash, as WLED's Strobe effect, every 2 s (amount 1) up to 10 a second (255); between
+/// the flashes dimmed by the amount
+fn strobe_level(amount: u8, now: u32) -> u8 {
+  let period = scaled(amount, 2000.0, 100.0) as u32;
+  if now % period < 25 { 255 } else { 255 - amount }
+}
 
-/// breathe: the brightness (0..=255) of a 3 s wave that dips by `amount`
+/// breathe: the brightness (0..=255) of a wave of 5 s (amount 1) to 1.5 s (255) that dips by the amount
 fn breathe_level(amount: u8, now: u32) -> u8 {
-  let wave = sin8_t(((now % 3000) * 256 / 3000) as u8) as u32; // 0..255
+  let period = scaled(amount, 5000.0, 1500.0) as u32;
+  let wave = sin8_t(((now % period) * 256 / period) as u8) as u32; // 0..255
   (255 - amount as u32 * (255 - wave) / 255) as u8
 }
+
+/// hue shift: the angle (0..=255 a whole turn) of a turn in 60 s (amount 1) to 1.5 s (255)
+fn hue_angle(amount: u8, now: u32) -> u8 {
+  let period = scaled(amount, 60_000.0, 1500.0) as u32;
+  ((now % period) as u64 * 256 / period as u64) as u8
+}
+
+/// trail: how much of the last picture stays each frame (0..=255): half of it gone after a third of a frame (amount 1)
+/// to after 40 frames (255)
+fn trail_keep(amount: u8) -> u8 { (pixelbus_core::math::pow(0.5, 1.0 / scaled(amount, 0.3, 40.0)) * 255.0) as u8 }
 
 fn scale(c: u32, level: u8) -> u32 {
   let l = level as u32 + 1;
@@ -61,10 +83,18 @@ fn hue_rotate(c: u32, theta: u8) -> u32 {
 }
 
 /// the modifiers on `raw` for one frame: `out` is the shown picture; `trail` keeps the last picture of the trail stage between
-/// frames (resized here); `white` is what the sparkles are drawn in.
-pub fn apply(m: &[u8; COUNT], now: u32, raw: &[u32], trail: &mut Vec<u32>, out: &mut Vec<u32>, white: u32) {
-  // AI: (blink or strobe in its dark part: only the trail keeps going, the rest is not worked out to be blanked)
-  let dark = (m[BLINK] != 0 && !blink_on(m[BLINK], now)) || (m[STROBE] != 0 && !strobe_on(m[STROBE], now));
+/// frames (resized here); `sparkle` the sparkles' colors (`Segment::sparkle`: up to three, 0 unused; none: white).
+pub fn apply(m: &[u8; COUNT], now: u32, raw: &[u32], trail: &mut Vec<u32>, out: &mut Vec<u32>, sparkle: &[u32; 3]) {
+  // blink and strobe: the whole segment's brightness now
+  let mut gate = 255u32;
+  if m[BLINK] != 0 {
+    gate = gate.min(blink_level(m[BLINK], now) as u32);
+  }
+  if m[STROBE] != 0 {
+    gate = gate.min(strobe_level(m[STROBE], now) as u32);
+  }
+  // AI: (in a dark part: only the trail keeps going, the rest is not worked out to be blanked)
+  let dark = gate == 0;
   out.clear();
   out.extend_from_slice(raw);
   if m[TRAIL] != 0 {
@@ -72,8 +102,9 @@ pub fn apply(m: &[u8; COUNT], now: u32, raw: &[u32], trail: &mut Vec<u32>, out: 
       trail.clear();
       trail.extend_from_slice(raw);
     }
+    let keep = trail_keep(m[TRAIL]);
     for (o, t) in out.iter_mut().zip(trail.iter_mut()) {
-      *o = color_blend(*o, *t, m[TRAIL]);
+      *o = color_blend(*o, *t, keep);
       *t = *o;
     }
   } else if !trail.is_empty() {
@@ -84,31 +115,40 @@ pub fn apply(m: &[u8; COUNT], now: u32, raw: &[u32], trail: &mut Vec<u32>, out: 
     return;
   }
   if m[HUE] != 0 {
-    let theta = ((now as u64 * m[HUE] as u64) >> 6) as u8; // amount 255: a turn in about 4 s
+    let theta = hue_angle(m[HUE], now);
     for o in out.iter_mut() {
       *o = hue_rotate(*o, theta);
     }
   }
   if m[SPARKLE] != 0 {
+    let mut cols = [0xFF_FFFFu32; 3];
+    let mut n = 0;
+    for &c in sparkle.iter().filter(|&&c| c & 0xFF_FFFF != 0) {
+      cols[n] = c & 0xFF_FFFF;
+      n += 1;
+    }
+    let n = n.max(1) as u32;
     let bucket = now / 80;
+    // (at least one LED in 40 at amount 1, a quarter of them at 255)
+    let chance = 6 + m[SPARKLE] as u32 * 58 / 255;
     for (i, o) in out.iter_mut().enumerate() {
       let h = (i as u32 ^ bucket.wrapping_mul(0x9E37_79B1)).wrapping_mul(0x85EB_CA6B);
       let h = (h ^ h >> 15).wrapping_mul(0xC2B2_AE35);
-      if ((h >> 24) as u8) < m[SPARKLE] / 4 {
-        *o = white;
+      if h >> 24 < chance {
+        *o = cols[((h >> 8 & 0xFFFF) % n) as usize];
       }
     }
   }
+  let mut level = gate;
   if m[BREATHE] != 0 {
-    let l = breathe_level(m[BREATHE], now);
+    level = level * breathe_level(m[BREATHE], now) as u32 / 255;
+  }
+  if level < 255 {
     for o in out.iter_mut() {
-      *o = scale(*o, l);
+      *o = scale(*o, level as u8);
     }
   }
 }
-
-/// the sparkle color: the segment's second color if it has one, else white
-pub fn sparkle_color(colors: &[u32; NUM_COLORS]) -> u32 { if colors[1] & 0xFF_FFFF != 0 { colors[1] & 0xFF_FFFF } else { 0xFF_FFFF } }
 
 #[cfg(test)]
 mod tests {
@@ -116,7 +156,7 @@ mod tests {
 
   fn run(m: [u8; COUNT], now: u32, raw: &[u32]) -> Vec<u32> {
     let (mut t, mut o) = (Vec::new(), Vec::new());
-    apply(&m, now, raw, &mut t, &mut o, 0xFFFFFF);
+    apply(&m, now, raw, &mut t, &mut o, &[0; 3]);
     o
   }
 
@@ -129,10 +169,14 @@ mod tests {
   #[test]
   fn blink_gates_the_whole_segment() {
     let raw = [0xFF0000; 8];
-    // amount 255: period 315 ms, on for 157
+    // amount 255: period 250 ms, on for 125, then off
     assert_eq!(run([255, 0, 0, 0, 0, 0], 10, &raw), raw);
     assert_eq!(run([255, 0, 0, 0, 0, 0], 200, &raw), [0; 8]);
-    assert_eq!(run([255, 0, 0, 0, 0, 0], 315 + 10, &raw), raw);
+    assert_eq!(run([255, 0, 0, 0, 0, 0], 250 + 10, &raw), raw);
+    // amount 26 (10%): the dark half only dims a little
+    let p = scaled(26, 2000.0, 250.0) as u32;
+    let dim = run([26, 0, 0, 0, 0, 0], p / 2 + 5, &raw)[0] >> 16;
+    assert!(dim > 0xD0 && dim < 0xFF, "{dim:#x}");
   }
 
   #[test]
@@ -153,6 +197,7 @@ mod tests {
   fn sparkle_adds_more_with_more_amount() {
     let raw = [0u32; 200];
     let count = |a: u8| (0..20).map(|k| run([0, 0, a, 0, 0, 0], k * 80, &raw).iter().filter(|&&c| c == 0xFFFFFF).count()).sum::<usize>();
+    assert!(count(1) > 0, "a sparkle at amount 1");
     let (lo, mid, hi) = (count(40), count(120), count(255));
     assert!(lo > 0 && lo < mid && mid < hi, "{lo} {mid} {hi}");
   }
@@ -160,12 +205,12 @@ mod tests {
   #[test]
   fn trail_holds_the_last_picture_and_fades() {
     let (mut t, mut o) = (Vec::new(), Vec::new());
-    let m = [0, 0, 0, 200, 0, 0];
-    apply(&m, 0, &[0xFF0000], &mut t, &mut o, 0xFFFFFF);
+    let m = [0, 0, 0, 128, 0, 0];
+    apply(&m, 0, &[0xFF0000], &mut t, &mut o, &[0; 3]);
     assert_eq!(o, [0xFF0000]);
     let mut last = 0xFF;
     for k in 1..20 {
-      apply(&m, k * 23, &[0], &mut t, &mut o, 0xFFFFFF);
+      apply(&m, k * 23, &[0], &mut t, &mut o, &[0; 3]);
       let r = o[0] >> 16 & 255;
       assert!(r < last, "step {k}: {r} after {last}");
       last = r;
@@ -177,13 +222,69 @@ mod tests {
   #[test]
   fn strobe_flashes_briefly_at_its_rate() {
     let raw = [0x00FF00; 4];
-    // amount 255: a 50 ms cycle, lit for the first 25
+    // amount 255: a 100 ms cycle, lit for the first 25, dark after
     assert_eq!(run([0, 0, 0, 0, 0, 255], 10, &raw), raw);
     assert_eq!(run([0, 0, 0, 0, 0, 255], 30, &raw), [0; 4]);
-    assert_eq!(run([0, 0, 0, 0, 0, 255], 60, &raw), raw);
-    // amount 128: (255 - 128) * 20 + 50 = 2,590 ms, lit 25 ms of it
-    let lit = (0..2590).step_by(5).filter(|&t| run([0, 0, 0, 0, 0, 128], t, &raw) == raw).count();
+    assert_eq!(run([0, 0, 0, 0, 0, 255], 110, &raw), raw);
+    // amount 128: lit 25 ms of each cycle, the rest at half
+    let p = scaled(128, 2000.0, 100.0) as u32;
+    assert!(p > 400 && p < 500, "{p}");
+    let lit = (0..p).step_by(5).filter(|&t| run([0, 0, 0, 0, 0, 128], t, &raw) == raw).count();
     assert_eq!(lit, 5);
+    let half = run([0, 0, 0, 0, 0, 128], 100, &raw)[0] >> 8 & 255;
+    assert!(half.abs_diff(0x80) < 4, "{half:#x}");
+  }
+  // AI: end
+
+  // AI: below section was generated by an AI
+  /// how much a modifier changes a moving picture over 6 s (the hue shift: 1 s, less than its fastest turn), summed
+  fn change(k: usize, a: u8) -> u64 {
+    let (mut t, mut o) = (Vec::new(), Vec::new());
+    let mut m = [0; COUNT];
+    m[k] = a;
+    let mut sum = 0u64;
+    for f in 0..if k == HUE { 50 } else { 300u32 } {
+      let now = f * 17; // (not a whole part of a period: the samples do not fall on the same phase)
+      // a red dot running along 30 LEDs
+      let raw: Vec<u32> = (0..30).map(|i| if i == (f / 2) % 30 { 0xFF2010 } else { 0x103060 }).collect();
+      apply(&m, now, &raw, &mut t, &mut o, &[0; 3]);
+      for (x, y) in raw.iter().zip(o.iter()) {
+        for s in [0, 8, 16] {
+          sum += (*x >> s & 255).abs_diff(*y >> s & 255) as u64;
+        }
+      }
+    }
+    sum
+  }
+
+  #[test]
+  fn every_modifier_does_more_with_more() {
+    for (k, name) in NAMES.iter().enumerate() {
+      let steps: Vec<u64> = [3u8, 26, 64, 128, 191, 255].iter().map(|&a| change(k, a)).collect();
+      assert!(steps[0] > 0, "{name} at 1%: no change");
+      for w in steps.windows(2) {
+        assert!(w[1] > w[0], "{name}: {steps:?}");
+      }
+    }
+  }
+
+  #[test]
+  fn sparkles_in_the_chosen_colors() {
+    let raw = [0u32; 200];
+    let (mut t, mut o) = (Vec::new(), Vec::new());
+    let mut seen = [0usize; 2];
+    for k in 0..30 {
+      apply(&[0, 0, 255, 0, 0, 0], k * 80, &raw, &mut t, &mut o, &[0x00FF00, 0, 0x0000FF]);
+      for &c in o.iter() {
+        match c {
+          0 => {}
+          0x00FF00 => seen[0] += 1,
+          0x0000FF => seen[1] += 1,
+          c => panic!("{c:#x}"),
+        }
+      }
+    }
+    assert!(seen[0] > 100 && seen[1] > 100, "{seen:?}");
   }
   // AI: end
 

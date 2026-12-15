@@ -696,7 +696,7 @@ impl SegState {
     #[cfg(feature = "probe")]
     crate::probe::mark(4);
     if crate::modifiers::any(&mods) {
-      crate::modifiers::apply(&mods, frame.now, &self.px, &mut self.trail, &mut self.shown, crate::modifiers::sparkle_color(&self.seg.colors));
+      crate::modifiers::apply(&mods, frame.now, &self.px, &mut self.trail, &mut self.shown, &self.seg.sparkle);
     } else if !self.shown.is_empty() {
       self.shown = Vec::new();
       self.trail = Vec::new();
@@ -728,7 +728,7 @@ impl SegState {
           }
         }
         if crate::modifiers::any(&mods) {
-          crate::modifiers::apply(&mods, frame.now, &o.px, &mut o.trail, &mut o.shown, crate::modifiers::sparkle_color(&o.seg.colors));
+          crate::modifiers::apply(&mods, frame.now, &o.px, &mut o.trail, &mut o.shown, &o.seg.sparkle);
         } else if !o.shown.is_empty() {
           o.shown = Vec::new();
           o.trail = Vec::new();

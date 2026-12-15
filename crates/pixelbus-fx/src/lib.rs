@@ -361,6 +361,8 @@ pub struct Segment {
   pub sound_sim: u8,
   /// the effect modifiers (modifiers.rs: blink, breathe, sparkle, trail, hue shift), each 0 (off) to 255
   pub mods: [u8; modifiers::COUNT],
+  /// the sparkle modifier's colors (up to three, 0 unused; none: white)
+  pub sparkle: [u32; 3],
 }
 
 impl Segment {
@@ -381,6 +383,7 @@ impl Segment {
     cct: 127,
     sound_sim: 0,
     mods: [0; modifiers::COUNT],
+    sparkle: [0; 3],
   };
 }
 

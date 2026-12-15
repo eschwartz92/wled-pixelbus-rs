@@ -527,16 +527,9 @@
     "festive"
    ],
    "fx": "Fireworks",
-   "pal": "Default",
+   "pal": "Party",
    "sx": 128,
-   "ix": 192,
-   "col": [
-    [
-     0,
-     0,
-     0
-    ]
-   ]
+   "ix": 192
   },
   {
    "name": "Disco strobe",

@@ -301,9 +301,12 @@ pub(super) fn mode_outside(c: &mut Ctx) {
     col = lerp3(col, [lum, lum, lum * 1.05], (cloud * 0.8).min(1.0));
     col = lerp3(col, [grey * 0.85, grey * 0.88, grey * 0.95], patch * (0.25 + 0.5 * cloud) * if wet { 0.6 } else { 1.0 });
     if fog {
-      let f = 120.0 * light + 6.0;
-      let s = 0.9 + 0.1 * (perlin8_3((i as u16) * 20, (c.now >> 6) as u16, 9) as f32 / 255.0);
-      col = lerp3(col, [f * s, f * s, f * s * 1.04], 0.8);
+      // AI: (banks of fog drifting with the wind, and a foggy night still glows a little, as fog does under the town's
+      // lights: at night it was a flat level of 12, a black card and a black strip)
+      let f = 120.0 * light + 48.0 * (1.0 - light);
+      let bank = perlin8_3((i as u16).wrapping_mul(22).wrapping_add(drift as u16 * 3), (c.now >> 8) as u16, 9) as f32 / 255.0;
+      let s = 0.55 + 0.45 * bank;
+      col = lerp3(col, [f * s, f * s, f * s * 1.04], 0.85);
     }
     if wet {
       // darker under rain
