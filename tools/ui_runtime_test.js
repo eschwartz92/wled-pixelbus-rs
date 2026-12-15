@@ -187,16 +187,20 @@ async function main() {
   e.box.engine = { memory: { buffer: mem }, buf_ptr: () => 0, effect_count: () => 2,
     effect_name: (i) => { const b = new TextEncoder().encode(names[i]); new Uint8Array(mem).set(b, 0); return b.length; },
     init_matrix_n: (...a) => seen.push(["init", ...a]), set_segment_n: (...a) => seen.push(["seg", ...a]), set_checks_n() {},
-    frame_n: (slot, now) => { seen.push(["frame", now]); new Uint32Array(mem, 4096, 30).fill(0xFF0000); return 4096; } };
+    frame_n: (slot, now) => { if (slot === 63) seen.push(["frame", now]); new Uint32Array(mem, 4096, 30).fill(vary && slot === 62 ? 0x00FF00 : 0xFF0000); return 4096; } };
+  let vary = false, rnd = 0; // AI: (an effect that comes out different from another start: a history; or draws random numbers)
+  e.box.engine.random_used_n = () => rnd;
   e.run(`paintLive = d => calls.push(d); LIVE.started = true; WASM = engine; FX = ['Solid', 'Chase 3']; FXD = ['', '!,!;!,!,!;!'];
     PAL = ['Default', 'Random Cycle']; INFO.uptime = 100; INFO.leds.fps = 40;
     S.seg = [{id: 0, start: 0, stop: 30, fx: 1, sx: 128, ix: 128, pal: 0, col: [[255, 0, 0], [0, 255, 0], [0, 0, 0]], on: true}];`);
   await e.run("updateLive()"); const ews = e.sockets[0]; ews.open();
   assert.equal(ews.sent.filter((x) => x.includes('"lv":true')).length, 0); // (drawn here: no stream asked for)
   assert.ok(raf); raf(); // (one tick of the engine)
-  assert.deepEqual(seen.find((x) => x[0] === "init"), ["init", 63, 30, 1]);
-  assert.deepEqual(seen.find((x) => x[0] === "seg").slice(0, 9), ["seg", 63, 1, 128, 128, 128, 128, 16, 0]);
-  assert.equal(seen.find((x) => x[0] === "seg")[9], 0xFF0000); // (the zone's first color)
+  assert.deepEqual(seen.find((x) => x[0] === "init" && x[1] === 63), ["init", 63, 30, 1]);
+  assert.deepEqual(seen.find((x) => x[0] === "seg" && x[1] === 63).slice(0, 9), ["seg", 63, 1, 128, 128, 128, 128, 16, 0]);
+  assert.equal(seen.find((x) => x[0] === "seg" && x[1] === 63)[9], 0xFF0000); // (the zone's first color)
+  // AI: (checked first in two spare slots that it comes out the same from another start)
+  assert.ok(seen.some((x) => x[0] === "seg" && x[1] === 61) && seen.some((x) => x[0] === "seg" && x[1] === 62));
   assert.equal(seen.find((x) => x[0] === "frame")[1], 100000); // (the light's clock: its uptime when its info was seen)
   assert.equal(e.calls.at(-1).leds.length, 30); assert.equal(e.calls.at(-1).leds[0], "ff0000");
   // the light's effect clock ("fxms") when it sends one: in step with it, also when it is set back (a sync)
@@ -214,6 +218,12 @@ async function main() {
     const keep = e.run("JSON.stringify(S.seg)"); e.run(x + ";"); assert.equal(e.run("simLook()"), null, x); e.run(`S.seg = ${keep};`);
   }
   assert.notEqual(e.run("simLook()"), null);
+  // an effect that comes out different from another start: the light's frames (checked again for a new look)
+  vary = true; assert.notEqual(e.run("simLook()"), null); // (the same look: checked once)
+  e.run("S.seg[0].sx = 99;"); assert.equal(e.run("simLook()"), null);
+  vary = false; e.run("S.seg[0].sx = 98;"); assert.notEqual(e.run("simLook()"), null);
+  // one that draws random numbers: the light's frames, though both runs came out the same (its ants still dark)
+  rnd = 1; e.run("S.seg[0].sx = 97;"); assert.equal(e.run("simLook()"), null); rnd = 0;
   // AI: end
   console.log("Offline UI checks passed: RGB/sampling, strip/matrix drawing, transport lifecycle, request sharing and cache invalidation, the page-drawn strip.");
 }
