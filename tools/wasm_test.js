@@ -39,6 +39,14 @@ const check = (name, cond, d = "") => { if (!cond) failed++; console.log((cond ?
   check("a bad file is refused with its reason", r > 0 && why.includes("not a built-in effect"), why); w.dealloc(p, bad.length);
   w.clear_custom();
   check("clearing removes it", w.effect_count() === n0);
+  // a sound effect moves to each kind of made-up sound, differently
+  const rows = new Set(); let moving = 0;
+  for (let k = 0; k < 4; k++) {
+    w.set_segment(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0); const at = Array.from({ length: w.effect_count() }, (_, i) => i).find((i) => name(i) === "Gravimeter");
+    w.set_segment(at, 128, 128, 128, 128, 16, 11, 0xFF0000, 0, 0, 0, 0, 0, 0, 0); w.set_sound_n(0, k);
+    const f = []; for (let t = 0; t < 400; t++) f.push(frame(50000 + t * 16).join()); if (new Set(f).size > 20) moving++; rows.add(f.join());
+  }
+  check("made-up sound moves a sound effect, each kind differently", moving === 4 && rows.size === 4, `${moving} move, ${rows.size} differ`);
   // one of the user's palettes, as its file has it: ID 200 (the Palette effect shows its colors)
   const own = new TextEncoder().encode('{"name":"Mine","palette":[0,"00FF00",255,"00FF00"]}');
   w.set_segment(65, 0, 0, 0, 128, 16, 200, 0, 0, 0, 0, 0, 0, 0, 0); const before = frame(20000);

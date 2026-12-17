@@ -273,17 +273,17 @@ async function main() {
     assert.equal(seen.find((x) => x[0] === "frame")[1], 31000); at += 30; seen.length = 0; e.run("simTick()"); assert.ok(!seen.some((x) => x[0] === "restart"));
     e.box.performance = { now: () => 5000 }; e.box.fetch = () => { throw new Error("No network is allowed in this test"); };
   }
-  // a sound effect: the light's frames while it listens, drawn here (made up, as on the light) when it has no sound input
+  // a sound effect: drawn here, to sound the engine makes up, also while the light listens
   e.run("FXD = ['', '!,!;!,!,!;!;1v']; FXI_OF = null; S.AudioReactive = {on: true};"); names[1] = "Beat"; e.run("FX = ['Solid', 'Beat']; SIM.names = null;");
-  assert.equal(e.run("simLook()"), null); e.run("S.AudioReactive = {on: false};"); assert.notEqual(e.run("simLook()"), null); e.run("S.AudioReactive = {on: true};");
+  assert.notEqual(e.run("simLook()"), null);
   // one of the user's effects ("fxn"): drawn here once its file is in the engine, under its number there; not with the
-  // editor open, or a sound effect, a timed one or a random palette in a layer
+  // editor open, or a timed effect or a random palette in a layer
   e.run("FX = ['Solid', 'Glitter', 'Breathing', 'Beat', 'Mine']; FXD = ['', '', '', ';;;1v', '']; FXI_OF = null;");
   e.run("S.seg[0].fx = 4; S.seg[0].fxn = 'Mine'; EDFILES = {0: {name: 'Mine', layers: [{fx: 'Solid'}, {fx: 'Glitter'}]}}; CUSTOMWASM = null;");
   assert.equal(e.run("simLook()"), null);
   e.run("CUSTOMWASM = new Map([['Mine', 7]]);"); assert.equal(e.run("simLook().wid"), 7);
   e.element("eddialog").hidden = false; assert.equal(e.run("simLook()"), null); e.element("eddialog").hidden = true;
-  for (const layer of ["{fx: 'Breathing'}", "{fx: 'Beat'}", "{fx: 'Solid', palette: 1}", "{fx: 'Solid', palette: 199}", "{fx: 'Not there'}"]) {
+  for (const layer of ["{fx: 'Breathing'}", "{fx: 'Solid', palette: 1}", "{fx: 'Solid', palette: 199}", "{fx: 'Not there'}"]) {
     e.run(`EDFILES[0].layers = [${layer}, {fx: 'Glitter'}]; CUSTOMGEN++;`); assert.equal(e.run("simLook()"), null, layer);
   }
   e.run("EDFILES[0].layers = [{fx: 'Solid'}]; CUSTOMGEN++;"); assert.equal(e.run("simLook().wid"), 7);

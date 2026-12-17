@@ -2761,11 +2761,11 @@ function paintLive(d) {
 /* ---- the strip drawn here: the light's look run by the page's own effect engine (fxprev.wasm, the light's effect
    code), so the light sends no frames while it shows a look the page knows. Its state comes over the socket when
    anything changes; the engine runs at the light's frame rate on the light's effect clock ("fxms" in its info). Random
-   looks (snow, fire, sparkles) run on random numbers of their own: as the light's in kind, not flake for flake. Effects
-   timed from their start (SIM_TIMED) start here when the light's did ("fxst" in its info). The light's own frames (the
-   stream) where the page cannot know the picture: realtime input shown (screen sync, E1.31, DDP), sound effects while
-   the light listens, images and text, the Random Cycle palette and the usermods', several zones or a zone not over the
-   whole strip as one. */
+   looks (snow, fire, sparkles) run on random numbers of their own, and sound effects on made-up sound: as the light's in
+   kind, not flake for flake. Effects timed from their start (SIM_TIMED) start here when the light's did ("fxst" in its
+   info). The light's own frames (the stream) where the page cannot know the picture: realtime input shown (screen sync,
+   E1.31, DDP), images and text, the Random Cycle palette and the usermods', several zones or a zone not over the whole
+   strip as one. */
 const SIM = { key: "", dims: "", raf: 0, next: 0, drawn: 0, offset: null, info: null, names: null, off: false, sync: null, syncing: false, syncAt: -1e9,
   fx: "", start: 0, since: -1e9, fxst: null, fxstAt: 0, pals: null };
 // AI: part engine
@@ -2777,9 +2777,9 @@ function simName(fx) {
 }
 // effects timed from the moment they started
 const SIM_TIMED = new Set(["Breathing", "Focus", "Sunrise"]);
-// an effect the engine can know all of: not sound while the light listens (without a sound input the light makes it up,
-// as the engine does), not images or text
-const simPlain = (fx) => fx >= 0 && !(fxInfo(fx).sound && S.AudioReactive && S.AudioReactive.on) && !/^(Image|Copy Segment|Scrolling Text|POV)/.test(FX[fx] || "");
+// an effect the engine can draw: not images or text. Sound effects move to sound the engine makes up, as on the cards: not
+// what the light hears
+const simPlain = (fx) => fx >= 0 && !/^(Image|Copy Segment|Scrolling Text|POV)/.test(FX[fx] || "");
 // a palette the engine has: a built-in one, or one of the user's, handed over when they were read; not Random Cycle (the
 // light's own random colors)
 function simPal(p) {
@@ -2892,6 +2892,8 @@ function simTick() {
   // (the light's clock measured when the page starts drawing, then every 5 min; its weather kept 10 min)
   if (sky && (anew || t - SIM.syncAt > 300000)) loadWeather().catch(() => 0);
   if (t - SIM.syncAt > 300000) simSync();
+  // (the made-up sound: another of the engine's four kinds every six seconds, as waves, beats with pauses and noise)
+  if (WASM.set_sound_n) WASM.set_sound_n(SIM_SLOT, Math.floor(t / 6000) % 4);
   // AI: end
   let fp = 0;
   wasmSky();
