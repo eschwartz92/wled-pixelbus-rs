@@ -11,7 +11,7 @@ It is an independent project, not made or endorsed by the WLED project. It runs 
 ESP32-S2, S3, C3 and ESP8266 are not supported.
 
 <p>
-  <img src="docs/images/home-phone.png" width="220" alt="Home on a phone: power, brightness, the live strip, the Looks library">
+  <img src="docs/images/home-phone.png" width="220" alt="Home on a phone: power, the light's name, the live strip, the Looks library">
   <img src="docs/images/palette-phone.png" width="220" alt="The palette maker after a press of Random colors">
   <img src="docs/images/zones-phone.png" width="220" alt="Zones: the strip split into parts, each with its own look">
 </p>

@@ -208,6 +208,7 @@ async function main() {
   e.box.engine = { memory: { buffer: mem }, buf_ptr: () => 0, effect_count: () => 2,
     effect_name: (i) => { const b = new TextEncoder().encode(names[i]); new Uint8Array(mem).set(b, 0); return b.length; },
     init_matrix_n: (...a) => seen.push(["init", ...a]), set_segment_n: (...a) => seen.push(["seg", ...a]), set_checks_n() {},
+    zones_n: (...a) => seen.push(["zones", ...a]), zone_n: (...a) => seen.push(["zone", ...a]), zones_end_n: (...a) => seen.push(["end", ...a]), restart_n: () => seen.push(["restart"]), set_name_n() {},
     frame_n: (slot, now) => { if (slot === 63) seen.push(["frame", now]); new Uint32Array(mem, 4096, 30).fill(0xFF0000); return 4096; } };
   e.run(`paintLive = d => calls.push(d); LIVE.started = true; WASM = engine; FX = ['Solid', 'Chase 3']; FXD = ['', '!,!;!,!,!;!'];
     PAL = ['Default', 'Random Cycle']; INFO.uptime = 100; INFO.leds.fps = 40;
@@ -245,13 +246,31 @@ async function main() {
   assert.equal(ews.sent.at(-1), '{"lv":true,"lvms":250,"lvd":true}');
   // overridden (the light shows its look anyway): drawn here again, the stream off
   e.run("S.lor = 2;"); await e.run("updateLive()"); assert.equal(ews.sent.at(-1), '{"lv":false}');
-  // a custom palette, two zones or a reversed zone: the light's frames
-  for (const x of ["S.seg[0].pal = 5", "S.seg.push({id: 1, start: 10, stop: 20})", "S.seg[0].rev = true"]) {
-    const keep = e.run("JSON.stringify(S.seg)"); e.run(x + ";"); assert.equal(e.run("simLook()"), null, x); e.run(`S.seg = ${keep};`);
+  // what only the light has: a palette this page does not know, a frozen zone, a picture, text in a font of the user's
+  for (const x of ["S.seg[0].pal = 5", "S.seg[0].frz = true", "FX = ['Solid', 'Image']", "FX = ['Solid', 'Scrolling Text'], S.seg[0].o2 = true"]) {
+    const keep = e.run("JSON.stringify(S.seg)"); e.run(x + ";"); assert.equal(e.run("simLook()"), null, x); e.run(`S.seg = ${keep}; FX = ['Solid', 'Chase 3'];`);
+  }
+  // an engine from before the zones: the light's frames
+  { const z = e.box.engine.zone_n; delete e.box.engine.zone_n; assert.equal(e.run("simLook()"), null); e.box.engine.zone_n = z; }
+  // several zones, reversed, mirrored, grouped, dimmed or off, and Random Cycle: each drawn here in its place, under the
+  // light's number for it (a deleted zone keeps its number)
+  {
+    const keep = e.run("JSON.stringify(S.seg)");
+    e.run("S.seg = [{id: 0, start: 0, stop: 10, fx: 1, pal: 1, rev: true, grp: 2, spc: 1, of: 3}, {id: 1, start: 0, stop: 0}, {id: 2, start: 10, stop: 30, fx: 0, mi: true, bri: 90, bm: 4}, {id: 3, start: 5, stop: 6, fx: 9, on: false}]; S.mainseg = 2;");
+    seen.length = 0; e.run("simSet(63, simLook(), 777);");
+    assert.deepEqual(seen.filter((x) => x[0] === "zones"), [["zones", 63, 2]]);
+    const z = seen.filter((x) => x[0] === "zone").map((x) => x.slice(3)); // (flags, start, stop, rows, grouping, spacing, offset, opacity, blend, mapping)
+    assert.deepEqual(z, [[3, 0, 10, 0, 1, 2, 1, 3, 255, 0, 0], [0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0], [5, 10, 30, 0, 1, 1, 0, 0, 90, 4, 0], [0, 5, 6, 0, 1, 1, 0, 0, 255, 0, 0]]);
+    assert.deepEqual(seen.filter((x) => x[0] === "seg").map((x) => [x[2], x[8]]), [[1, 1], [0, 0], [0, 0]]); // (effect and palette)
+    assert.deepEqual(seen.at(-1), ["end", 63, 777]); assert.equal(e.run("simLook().s.id"), 2);
+    // each zone's own part of the picture, where it shows itself
+    const drawn = {}, cv = (id) => ({ dataset: { z: String(id) }, clientWidth: 50, width: 1, height: 1, style: {}, getContext: () => ({ createImageData: (w, h) => ({ data: new Array(w * h * 4) }), putImageData: (im) => { drawn[id] = im.data; } }) });
+    const all = [cv(0), cv(2)], was = e.box.document.querySelectorAll; e.box.document.querySelectorAll = (q) => (q === "canvas[data-z]" ? all : was.call(e.box.document, q));
+    e.run("LIVE.frame = {leds: Array.from({length: 30}, (_, i) => (i + 1).toString(16).padStart(6, '0'))}; paintZones();");
+    assert.equal(all[0].width, 10); assert.equal(all[1].width, 20); assert.deepEqual(drawn[0].slice(0, 4), [0, 0, 1, 255]); assert.deepEqual(drawn[2].slice(0, 4), [0, 0, 11, 255]);
+    e.box.document.querySelectorAll = was; e.run(`S.seg = ${keep}; S.mainseg = 0;`);
   }
   assert.notEqual(e.run("simLook()"), null);
-  // Random Cycle: the light's own random colors, the light's frames
-  e.run("S.seg[0].pal = 1;"); assert.equal(e.run("simLook()"), null); e.run("S.seg[0].pal = 0;");
   // one of the user's palettes: drawn here once the engine has it, the light's frames with an engine that takes none
   {
     let given = null; e.box.TextEncoder = TextEncoder; e.box.engine.alloc = () => 2048; e.box.engine.dealloc = () => {};
@@ -264,7 +283,7 @@ async function main() {
   // frames when it does not say
   {
     e.box.engine.restart_n = () => seen.push(["restart"]); e.box.fetch = () => new Promise(() => {});
-    names[1] = "Breathing"; e.run("SIM.names = null; FX = ['Solid', 'Breathing']; FXI_OF = null; INFO = Object.assign({}, INFO, {live: false, fxms: 50000});");
+    names[1] = "Breathing"; e.run("SIM.names = null; SIM.info = null; SIM.sync = null; FX = ['Solid', 'Breathing']; FXI_OF = null; INFO = Object.assign({}, INFO, {live: false, fxms: 50000});");
     assert.equal(e.run("simLook()"), null);
     e.run("INFO = Object.assign({}, INFO, {fxst: 20000}); SIM.key = ''; SIM.next = 0; SIM.raf = 0;"); seen.length = 0; e.run("simTick()");
     assert.equal(seen.find((x) => x[0] === "frame")[1], 20000); assert.equal(seen.filter((x) => x[0] === "frame").length, 2);
@@ -277,13 +296,13 @@ async function main() {
   e.run("FXD = ['', '!,!;!,!,!;!;1v']; FXI_OF = null; S.AudioReactive = {on: true};"); names[1] = "Beat"; e.run("FX = ['Solid', 'Beat']; SIM.names = null;");
   assert.notEqual(e.run("simLook()"), null);
   // one of the user's effects ("fxn"): drawn here once its file is in the engine, under its number there; not with the
-  // editor open, or a timed effect or a random palette in a layer
+  // editor open, or a timed effect or a palette it does not know in a layer
   e.run("FX = ['Solid', 'Glitter', 'Breathing', 'Beat', 'Mine']; FXD = ['', '', '', ';;;1v', '']; FXI_OF = null;");
   e.run("S.seg[0].fx = 4; S.seg[0].fxn = 'Mine'; EDFILES = {0: {name: 'Mine', layers: [{fx: 'Solid'}, {fx: 'Glitter'}]}}; CUSTOMWASM = null;");
   assert.equal(e.run("simLook()"), null);
   e.run("CUSTOMWASM = new Map([['Mine', 7]]);"); assert.equal(e.run("simLook().wid"), 7);
   e.element("eddialog").hidden = false; assert.equal(e.run("simLook()"), null); e.element("eddialog").hidden = true;
-  for (const layer of ["{fx: 'Breathing'}", "{fx: 'Solid', palette: 1}", "{fx: 'Solid', palette: 199}", "{fx: 'Not there'}"]) {
+  for (const layer of ["{fx: 'Breathing'}", "{fx: 'Solid', palette: 199}", "{fx: 'Not there'}"]) {
     e.run(`EDFILES[0].layers = [${layer}, {fx: 'Glitter'}]; CUSTOMGEN++;`); assert.equal(e.run("simLook()"), null, layer);
   }
   e.run("EDFILES[0].layers = [{fx: 'Solid'}]; CUSTOMGEN++;"); assert.equal(e.run("simLook().wid"), 7);

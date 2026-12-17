@@ -15,7 +15,8 @@ It talks to WLED's JSON API (`/json/state`, `/json/info`, `/json/eff`, `/json/pa
 (the looks library, from `data/scenes.json`), `/json/fxgroups`, and the effect engine `/fxprev.wasm.gz` for the live previews.
 The additions are listed in [docs/API_CHANGES.md](../docs/API_CHANGES.md).
 
-Layout: on a phone a top bar (power, name, current look, live strip, brightness), the content, and a bottom bar of four places
+Layout: on a phone a top bar (power, name, what is on, live strip) with a panel that slides down from it (brightness, zones, the
+picked zone's look), the content, and a bottom bar of four places
 (Home, Zones, Schedule, More); from 900 px wide the places move to a left rail and the cards to two columns. Dark or light
 follows the system setting.
 
@@ -30,4 +31,6 @@ python tools/ui_prototype_upload.py <light>   # or try it on a light as /ui.htm 
 
 The simulator embeds the packed page when it is built, so run `ui_pack.py` before building it. `tools/ui_test.js` (Playwright)
 drives the whole page against a light; it changes the light's state, so do not point it at a light someone is using.
+`tools/ui_header_test.mjs` (the top bar, its panel, the zones' pictures) and `tools/ui_zones_test.mjs` (the strip the page
+draws against the light's own, LED by LED) need only Node and Edge: run them against the simulator.
 <!-- AI: end -->

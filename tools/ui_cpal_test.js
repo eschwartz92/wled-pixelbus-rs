@@ -37,17 +37,16 @@ const MODS0 = { blink: 0, breathe: 0, sparkle: 0, trail: 0, hue: 0, strobe: 0 };
       return sum / n;
     });
     const avg = async () => { let t = 0; for (let k = 0; k < 6; k++) { t += await lit(); await sleep(300); } return t / 6; };
-    const full = await avg(), wFull = await p.evaluate(() => document.getElementById("previewlvl").style.width);
-    await p.locator("#bri").fill("5"); await p.locator("#bri").dispatchEvent("input"); await sleep(2500);
-    const low = await avg(), wLow = await p.evaluate(() => document.getElementById("previewlvl").style.width);
+    const full = await avg();
+    await p.evaluate((v) => { const b = document.getElementById("bri"); b.value = v; b.dispatchEvent(new Event("input")); }, "5"); await sleep(2500); // (on a phone the slider is in the panel)
+    const low = await avg();
     check("the preview stays readable at brightness 5 (at least half its full-brightness level)", low >= full * 0.5 && low > 40, `full ${full.toFixed(1)}, at 5: ${low.toFixed(1)}`);
     check("the preview still shows a change (dimmer at 5 than at full)", low < full * 0.9, `${(low / full * 100).toFixed(0)}%`);
-    check("the bar under the strip shows the level", parseFloat(wFull) > 95 && parseFloat(wLow) < 5, wFull + " / " + wLow);
     await p.locator("header").screenshot({ path: OUT + "/cpal_preview_bri5.png" });
     const live = await (await fetch(H + "/json/live?full")).json(), liveW = await (await fetch(H + "/json/live")).json();
     check("/json/live?full: colors at full level and the brightness", live.bri === 5 && Array.isArray(live.leds), JSON.stringify(live).slice(0, 80));
     check("/json/live as WLED's (no bri, scaled)", liveW.bri === undefined, JSON.stringify(liveW).slice(0, 60));
-    await p.locator("#bri").fill("255"); await p.locator("#bri").dispatchEvent("input"); await sleep(1200);
+    await p.evaluate((v) => { const b = document.getElementById("bri"); b.value = v; b.dispatchEvent(new Event("input")); }, "255"); await sleep(1200); // (on a phone the slider is in the panel)
 
     // ---- the palette maker
     await p.click("#nbopen"); await sleep(500);

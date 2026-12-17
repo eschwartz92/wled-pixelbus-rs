@@ -52,6 +52,19 @@ const check = (name, cond, d = "") => { if (!cond) failed++; console.log((cond ?
   w.set_segment(65, 0, 0, 0, 128, 16, 200, 0, 0, 0, 0, 0, 0, 0, 0); const before = frame(20000);
   p = w.alloc(own.length); mem().set(own, p); const r2 = w.set_custom_palette(0, p, own.length); w.dealloc(p, own.length);
   check("a palette of the user's is drawn", r2 === 0 && name(65) === "Palette" && frame(20016).every((c) => (c & 0xFF00FF) === 0 && c) && before.some((c) => c & 0xFF00FF), frame(20032).slice(0, 2).map((c) => c.toString(16)));
+  // a whole light: two zones in their places, each with its own look; the Random Cycle palette changes as time goes by
+  {
+    const zone = (uid, flags, from, to, grp, bri, color) => { w.zone_n(7, uid, flags, from, to, 0, 1, grp, 0, 0, bri, 0, 0); w.set_segment_n(7, 98, 128, 50, 128, 128, 16, 0, color, 0, 0, 0, 0, 0, 0, 0); };
+    const row = (now) => Array.from(new Uint32Array(w.memory.buffer, w.frame_n(7, now), 30));
+    const set = (flags, bri) => { w.zones_n(7, 0); zone(1, 1, 0, 10, 1, 255, 0xFF0000); zone(2, flags, 12, 30, 2, bri, 0x0000FF); w.zones_end_n(7, 1000); };
+    w.init_matrix_n(7, 30, 1); set(1, 255); for (let t = 0; t < 90; t++) row(1001 + t); const at = row(1100), lit = (a, c) => a.map((x, i) => (x & c ? i : -1)).filter((i) => i >= 0);
+    check("a light's zones draw each in its place", name(98) === "Percent" && lit(at, 0xFF0000).join() === "0,1,2,3,4" && lit(at, 0xFF)[0] === 12 && at[10] === 0 && at[11] === 0, at.map((c) => c.toString(16)).join(" "));
+    set(3, 128); const rev = row(1200); check("a zone turned round and dimmed in place", lit(rev, 0xFF).at(-1) === 29 && rev[29] === 128 && rev[0] === 0xFF0000, rev[29]);
+    set(2, 255); check("a zone that is off is dark", row(1300).slice(10).every((c) => c === 0));
+    w.zones_n(7, 0); w.zone_n(7, 1, 1, 0, 30, 0, 1, 1, 0, 0, 255, 0, 0); w.set_segment_n(7, 65, 0, 0, 0, 128, 16, 1, 0, 0, 0, 0, 0, 0, 0, 0); w.zones_end_n(7, 2000);
+    const pals = new Set(); for (let t = 2000; t < 40000; t += 40) { const f = row(t); if (t % 4000 === 0) pals.add(f.join()); }
+    check("Random Cycle changes its colors", pals.size > 4, pals.size + " pictures");
+  }
   console.log(failed ? failed + " FAILED" : "ALL PASSED"); process.exit(failed ? 1 : 0);
 })();
 // AI: end
