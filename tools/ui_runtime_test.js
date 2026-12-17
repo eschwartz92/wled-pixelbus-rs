@@ -238,6 +238,32 @@ async function main() {
   vary = false; e.run("S.seg[0].sx = 98;"); assert.notEqual(e.run("simLook()"), null);
   // one that draws random numbers: the light's frames, though both runs came out the same (its ants still dark)
   rnd = 1; e.run("S.seg[0].sx = 97;"); assert.equal(e.run("simLook()"), null); rnd = 0;
+  // Random Cycle: the light's own random colors, the light's frames
+  e.run("S.seg[0].pal = 1;"); assert.equal(e.run("simLook()"), null); e.run("S.seg[0].pal = 0;");
+  // a glitter's random sparks over a lit picture: drawn here while they are few, the light's frames when many
+  let sparks = 2, dark = 0;
+  const same = e.box.engine.frame_n;
+  e.box.engine.frame_n = (slot, now) => { const px = new Uint32Array(mem, 4096, 30); px.fill(dark ? 0 : 0xFF0000); if (slot === 62) px.fill(0xFFFFFF, 0, sparks); return 4096; };
+  e.box.engine.restart_n = () => {};
+  rnd = 1; e.run("FX = ['Solid', 'Glitter'];"); names[1] = "Glitter"; e.run("SIM.names = null;");
+  e.run("S.seg[0].sx = 96;"); assert.notEqual(e.run("simLook()"), null);
+  sparks = 4; e.run("S.seg[0].sx = 95;"); assert.equal(e.run("simLook()"), null);
+  sparks = 2; dark = 1; e.run("S.seg[0].sx = 94;"); assert.equal(e.run("simLook()"), null); dark = 0;
+  // one of the user's effects ("fxn"): drawn here once its file is in the engine, under its number there; not with a
+  // layer that draws random numbers itself, the editor open, or a sound effect or a random palette in a layer
+  let layerRandom = 0;
+  e.box.engine.random_used_n = () => (layerRandom || lastFx !== 0 ? 1 : 0);
+  let lastFx = 0; e.box.engine.set_segment_n = (slot, fx) => { lastFx = fx; };
+  e.run("FX = ['Solid', 'Glitter', 'Ants', 'Beat', 'Mine']; FXD = ['', '', '', ';;;1v', '']; FXI_OF = null;");
+  e.run("S.seg[0].fx = 4; S.seg[0].fxn = 'Mine'; EDFILES = {0: {name: 'Mine', layers: [{fx: 'Solid'}, {fx: 'Glitter'}]}}; CUSTOMWASM = null;");
+  assert.equal(e.run("simLook()"), null);
+  e.run("CUSTOMWASM = new Map([['Mine', 7]]);"); assert.equal(e.run("simLook().wid"), 7);
+  e.element("eddialog").hidden = false; assert.equal(e.run("simLook()"), null); e.element("eddialog").hidden = true;
+  for (const layer of ["{fx: 'Ants'}", "{fx: 'Beat'}", "{fx: 'Solid', palette: 1}", "{fx: 'Solid', palette: 200}", "{fx: 'Not there'}"]) {
+    e.run(`EDFILES[0].layers = [${layer}, {fx: 'Glitter'}]; CUSTOMGEN++;`); assert.equal(e.run("simLook()"), null, layer);
+  }
+  e.run("EDFILES[0].layers = [{fx: 'Solid'}]; CUSTOMGEN++;"); assert.equal(e.run("simLook().wid"), 7);
+  e.box.engine.frame_n = same; rnd = 0;
   // AI: end
   console.log("Offline UI checks passed: RGB/sampling, strip/matrix drawing, transport lifecycle, request sharing and cache invalidation, the page-drawn strip.");
 }

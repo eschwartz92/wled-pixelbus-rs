@@ -276,6 +276,22 @@ impl Sim {
       }
     }
     self.load_palettes(st);
+    self.load_effects(st);
+  }
+
+  /// the user's effects, /fx0.json ... /fx15.json (the node's `custom_fx::load`): at the start, after one is saved or
+  /// deleted; a file the loader refuses is skipped. (One list for the whole program, as the effect ids are)
+  fn load_effects(&self, st: &mut State) {
+    let parse = |d: Vec<u8>| pixelbus_api::custom_fx::parse(&d, &pixelbus_api::custom_fx::builtin_id).ok();
+    let list: Vec<_> = (0..pixelbus_fx::custom::MAX_EFFECTS).filter_map(|k| self.read_file(st, &format!("fx{k}.json")).and_then(parse)).collect();
+    if list.is_empty() && pixelbus_fx::custom::list().is_empty() {
+      return;
+    }
+    pixelbus_fx::custom::set_custom(list);
+    let n = st.light.nsegs as usize;
+    for s in st.light.segs[..n].iter_mut().filter(|s| s.seg.mode >= pixelbus_fx::custom::mode_count()) {
+      s.seg.mode = 0; // (an effect that is gone shows Solid)
+    }
   }
 
   fn load_palettes(&self, st: &mut State) {
@@ -601,6 +617,9 @@ impl Sim {
         if n.starts_with("palette") {
           self.load_palettes(st);
         }
+        if n.starts_with("fx") && n.ends_with(".json") {
+          self.load_effects(st);
+        }
         Response::text(200, "File Uploaded!")
       }
       (false, "/edit") => {
@@ -623,6 +642,9 @@ impl Sim {
               if self.delete_file(st, &p) {
                 if p.contains("palette") {
                   self.load_palettes(st);
+                }
+                if p.trim_start_matches('/').starts_with("fx") {
+                  self.load_effects(st);
                 }
                 Response::text(200, "File deleted")
               } else {

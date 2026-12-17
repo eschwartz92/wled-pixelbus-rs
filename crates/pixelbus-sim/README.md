@@ -26,7 +26,7 @@ sends live frames after `{"lv":true}`.
 
 **Served:** `/`, `/ui.htm`, `/fxprev.wasm`, `/json` and `/json/{ui,si,state,info,eff,pal,fxdata,palx,live,cfg,fxgroups,scenes,nodes}`
 (POST to `/json`, `/json/state`, `/json/si` and `/json/cfg`), `/presets.json`, `/upload`, `/edit?func=list|download|delete`,
-and the files themselves (custom palettes `palette0.json` ... are loaded as the light loads them).
+and the files themselves (custom palettes `palette0.json` ... and effects `fx0.json` ... are loaded as the light loads them).
 
 **Not simulated:** LED outputs and their power limit, UDP sync and realtime input (the screen sync the light gets from a
 PC), OTA, usermods, audio, the Image effect's files, and time zones beyond `cfg.json` (the clock
