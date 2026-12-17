@@ -39,6 +39,11 @@ const check = (name, cond, d = "") => { if (!cond) failed++; console.log((cond ?
   check("a bad file is refused with its reason", r > 0 && why.includes("not a built-in effect"), why); w.dealloc(p, bad.length);
   w.clear_custom();
   check("clearing removes it", w.effect_count() === n0);
+  // one of the user's palettes, as its file has it: ID 200 (the Palette effect shows its colors)
+  const own = new TextEncoder().encode('{"name":"Mine","palette":[0,"00FF00",255,"00FF00"]}');
+  w.set_segment(65, 0, 0, 0, 128, 16, 200, 0, 0, 0, 0, 0, 0, 0, 0); const before = frame(20000);
+  p = w.alloc(own.length); mem().set(own, p); const r2 = w.set_custom_palette(0, p, own.length); w.dealloc(p, own.length);
+  check("a palette of the user's is drawn", r2 === 0 && name(65) === "Palette" && frame(20016).every((c) => (c & 0xFF00FF) === 0 && c) && before.some((c) => c & 0xFF00FF), frame(20032).slice(0, 2).map((c) => c.toString(16)));
   console.log(failed ? failed + " FAILED" : "ALL PASSED"); process.exit(failed ? 1 : 0);
 })();
 // AI: end
