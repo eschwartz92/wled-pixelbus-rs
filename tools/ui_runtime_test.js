@@ -8,7 +8,7 @@ const vm = require("node:vm");
 const source = fs.readFileSync("ui-prototype/index.html", "utf8").match(/<script>([\s\S]*)<\/script>/)[1];
 new Function(source);
 
-function page() {
+function page(parts) {
   let now = 10000, next = 0;
   const timers = new Map(), events = {}, elements = new Map(), sockets = [], calls = [];
   const element = (id) => {
@@ -37,7 +37,7 @@ function page() {
     location: { protocol: "http:", host: "offline.invalid" },
     devicePixelRatio: 2.625, setTimeout: (cb, ms) => { timers.set(++next, { cb, ms }); return next; }, clearTimeout: (id) => timers.delete(id),
     fetch: () => { throw new Error("No network is allowed in this test"); }, calls });
-  vm.runInContext(source.replace(/^boot\(\)\.catch\(.*$/m, ""), box);
+  vm.runInContext(source.replace(/^boot\(\)\.catch\(.*$/m, "").replace("const PARTS = null;", parts ? `const PARTS = ${parts};` : "$&"), box);
   vm.runInContext('S = {on:true,bri:255,transition:0,nl:{on:false}}; INFO = {leds:{count:30}};', box);
   const run = (s) => vm.runInContext(s, box);
   const live = run("LIVE");
@@ -51,7 +51,28 @@ function frame(n, matrix) {
   return data.buffer;
 }
 
+// The page cut into parts (tools/ui_pack.py): what is not in yet is asked for once, and used only when it is in.
+async function parts() {
+  const p = page('{"engine":"e1","look":"l1","tabs":"t1","settings":"s1"}');
+  p.box.console = console;
+  p.run(`S = null; var asked = [], answer = {}; document.createElement = () => ({ remove() {}, set textContent(t) { if (t) PARTIN.add(t); } }); document.head = { appendChild: (e) => e };
+    fetch = (u) => { asked.push(u); const part = u.slice(4).split(".")[0], a = answer[part] || 200; return Promise.resolve({ status: a, ok: a === 200, headers: { get: () => "1" }, text: () => Promise.resolve(part) }); };`);
+  assert.equal(p.run('ready("look")'), false);
+  // (a part comes with the one it builds on, each asked for once for everyone who waits)
+  p.run('var ran = 0; var both = Promise.all([withPart("look", () => ran++), need("look"), need("engine")]);');
+  assert.equal(p.run("ran"), 0); await p.run("both");
+  assert.equal(p.run("ran"), 1); assert.deepEqual(Array.from(p.run("asked")).sort(), ["/ui/engine.e1.js", "/ui/look.l1.js"]);
+  p.run('withPart("look", () => ran++)'); assert.equal(p.run("ran"), 2); assert.equal(p.run("asked.length"), 2); // (in: at once)
+  // (one the light does not have: refused, not asked for again at once, then asked for when it is needed)
+  p.run('answer.tabs = 404; var why = null; var e1 = need("tabs").catch((e) => { why = e; });'); await p.run("e1");
+  assert.equal(p.run("why.gone"), true); p.run('var e2 = need("tabs").catch(() => 0);'); await p.run("e2"); assert.equal(p.run("asked.length"), 3);
+  p.advance(4000); p.run('answer.tabs = 200; var e3 = need("settings");'); await p.run("e3");
+  assert.equal(p.run('ready("tabs") && ready("settings")'), true);
+  assert.equal(page().run('["engine", "look", "tabs", "settings"].every(ready)'), true); // (the uncut file has them all)
+}
+
 async function main() {
+  await parts();
   const p = page();
   // The colors at full level (as /json/live?full; the strip shows the brightness its own way), with HTTP's sample
   // indices at the 256 LED boundary.
@@ -265,7 +286,7 @@ async function main() {
   e.run("EDFILES[0].layers = [{fx: 'Solid'}]; CUSTOMGEN++;"); assert.equal(e.run("simLook().wid"), 7);
   e.box.engine.frame_n = same; rnd = 0;
   // AI: end
-  console.log("Offline UI checks passed: RGB/sampling, strip/matrix drawing, transport lifecycle, request sharing and cache invalidation, the page-drawn strip.");
+  console.log("Offline UI checks passed: RGB/sampling, strip/matrix drawing, transport lifecycle, request sharing and cache invalidation, the page-drawn strip, the parts loaded later.");
 }
 
 let finished = false;

@@ -7,7 +7,7 @@ when nothing is on, and the effect groups list every effect once. The light is p
 
 usage: python tools/modifiers_test.py [host]
 """
-import json, sys, time, urllib.request
+import gzip, json, sys, time, urllib.request
 
 HOST = sys.argv[1] if len(sys.argv) > 1 else __import__("os").environ.get("PIXELBUS_HOST", "4.3.2.1")
 ok = True
@@ -21,7 +21,8 @@ def check(name, cond, detail=""):
 
 def js(path, body=None):
     r = urllib.request.Request(f"http://{HOST}{path}", None if body is None else json.dumps(body).encode(), {"Content-Type": "application/json"})
-    return json.load(urllib.request.urlopen(r, timeout=8))
+    d = urllib.request.urlopen(r, timeout=8).read()
+    return json.loads(gzip.decompress(d) if d[:2] == b"\x1f\x8b" else d)  # AI: (the scenes and groups are sent packed)
 
 
 def live():

@@ -5,6 +5,11 @@
 into the firmware and served at `http://<light>/`. What it does for the user is in [docs/USER_GUIDE.md](../docs/USER_GUIDE.md);
 the design notes are in [docs/specs/5-ui.md](../docs/specs/5-ui.md) and [5-ui-architecture.md](../docs/specs/5-ui-architecture.md).
 
+Packed, it is cut into a page (header, Home) and four parts loaded later from `/ui/<part>.<hash>.js`: `engine`, `look`,
+`tabs`, `settings`. The lines `AI: part <name>` in the source say where each begins; `core` is the page itself. Code that
+uses another part asks for it first (`withPart("look", () => openPal())`, `need`, `ready`); `ui_pack.py` refuses it otherwise.
+The source itself is never cut: it runs whole as `/ui.htm` and in the offline test.
+
 It talks to WLED's JSON API (`/json/state`, `/json/info`, `/json/eff`, `/json/pal`, `/json/palx`, `/json/cfg`, the WebSocket
 `/ws`) plus what this firmware adds: `/json/ui` (the fixed data in one request, cached under its `uiv` hash), `/json/scenes`
 (the looks library, from `data/scenes.json`), `/json/fxgroups`, and the effect engine `/fxprev.wasm.gz` for the live previews.
@@ -17,7 +22,7 @@ follows the system setting.
 ## Working on it
 
 ```sh
-python tools/ui_pack.py                       # pack index.html into the firmware (crates/pixelbus-node/ui.html.gz)
+python tools/ui_pack.py                       # cut and pack index.html into the firmware (ui.html.gz, ui.parts)
 cargo run --release -p pixelbus-sim           # then the page at http://localhost:8080/ against a simulated strip
 node tools/ui_runtime_test.js                 # the page's logic, offline
 python tools/ui_prototype_upload.py <light>   # or try it on a light as /ui.htm without a firmware build (--wasm: the preview engine too)

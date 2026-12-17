@@ -20,7 +20,13 @@ time.sleep(1)
 r = urllib.request.urlopen(f"http://{host}/", timeout=10)
 got = r.read()
 tag = r.headers.get("ETag", "")
-ok = tag == f'"u{h & 0xFFFFFFFF:08x}"' and got == data
+ok = tag == f'"u{h & 0xFFFFFFFF:08x}"'
+# (the page is the first part of the file, the parts it loads later follow: ui.parts)
+for line in open(os.path.join(ROOT, "crates", "pixelbus-node", "ui.parts"), encoding="utf-8"):
+    name, path, at, size = line.split()
+    if path != "/":
+        got = urllib.request.urlopen(f"http://{host}{path}", timeout=10).read()
+    ok = ok and got == data[int(at):int(at) + int(size)]
 print(f"uploaded {len(data)} bytes (version {h & 0xFFFFFFFF:08x});", "the light serves it at /" if ok else f"NOT SERVED (ETag {tag or 'none'}, {len(got)} bytes back)")
 sys.exit(0 if ok else 1)
 # AI: end

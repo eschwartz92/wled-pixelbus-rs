@@ -58,8 +58,8 @@ if "--write-min" in sys.argv:
     # the compact file the firmware serves as /json/scenes (feature `scenes`)
     # (without the tags: the UI does not use them; the full file keeps them)
     compact = {"v": data.get("v", 1), "scenes": [{k: v for k, v in sc.items() if k != "tags"} for sc in data["scenes"]]}
-    open(os.path.join(ROOT, "data/scenes.min.json"), "w", encoding="utf-8", newline=chr(10)).write(json.dumps(compact, separators=(",", ":"), ensure_ascii=False))
-    print("wrote data/scenes.min.json")
+    open(os.path.join(ROOT, "data/scenes.min.json.gz"), "wb").write(gzip.compress(json.dumps(compact, separators=(",", ":"), ensure_ascii=False).encode(), 9, mtime=0))
+    print("wrote data/scenes.min.json.gz")
 print(len(data["scenes"]), "scenes", dict(tabs), f"| {gz} bytes gzipped")
 if gz > 6 * 1024:
     bad.append(f"{gz} bytes gzipped: over 6 KB")

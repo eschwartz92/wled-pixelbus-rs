@@ -5,7 +5,7 @@ arrived.
 
 usage: python tools/scenes_preview.py [host] [--dwell SECONDS] [--tab Nature] [--only "Campfire"] [--device]
 """
-import argparse, json, os, re, sys, time, urllib.request
+import argparse, gzip, json, os, re, sys, time, urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ap = argparse.ArgumentParser()
@@ -19,7 +19,8 @@ a = ap.parse_args()
 
 def js(path, body=None):
     r = urllib.request.Request(f"http://{a.host}{path}", None if body is None else json.dumps(body).encode(), {"Content-Type": "application/json"})
-    return json.load(urllib.request.urlopen(r, timeout=5))
+    d = urllib.request.urlopen(r, timeout=5).read()
+    return json.loads(gzip.decompress(d) if d[:2] == b"\x1f\x8b" else d)  # AI: (the scenes and groups are sent packed)
 
 
 effects = {}
