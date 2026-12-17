@@ -39,7 +39,7 @@
 | repeat visit, PC | 169 to 187 ms | 157 to 269 ms |
 
 - Repeat visits on the phone profile were slower on the light in these runs, taken at different times. Against the
-  simulator, old and new alternating, they were faster: 389 to 604 ms before, 229 to 289 ms after.
+  simulator, old and new alternating, they were faster: 389 to 604 ms before, 229 to 362 ms after (12 visits each).
 - **Checked:** every place and dialog (23 states, phone and PC) has the same elements, positions and styles as the uncut
   page. Parts slow, busy (503), failing, gone after an update (the page reloads once) and links straight to a place work.
 - Owner image 1,503,088 B (11,776 less), main stack 16,480 B. Look, `lor`, cfg and files the same after the install.
