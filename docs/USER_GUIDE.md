@@ -23,7 +23,8 @@ Tap the sliders button and a **panel slides down** with the whole light's settin
 and the other sliders, for every zone at once. Each zone's **pencil** (above the looks, or a tap on that zone in the strip)
 opens the same panel for that zone only, with its own power and brightness. **Done** closes the panel. On a computer the
 brightness is in the bar, and Home shows the panel's settings beside the looks. After a change, a message with **Undo**
-shows for a few seconds.
+shows for a few seconds. A slider moves only when you drag its dot: touching its bar does nothing, so scrolling past it
+is safe.
 
 ### Home: the current look and the Looks library
 
