@@ -45,8 +45,8 @@ shows for a few seconds.
 ### Zones
 
 Split the strip into zones, each with its own look and brightness: **Add a zone**, set the first and last LED, and **Edit look**.
-Every zone shows its own lights, live. On Home, pick **All zones** or one zone above the looks before you tap a look, a
-preset of one zone or one of your own effects (Create): it goes there.
+Every zone shows its own lights, live. On Home, a look, a preset of one zone or one of your own effects (Create) goes to
+every zone; tap a zone above the looks first to send it to that zone alone (tap it again for every zone).
 Every LED belongs to a zone, so shrink one to make room for the next.
 
 ### Schedule

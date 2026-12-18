@@ -16,7 +16,7 @@ It talks to WLED's JSON API (`/json/state`, `/json/info`, `/json/eff`, `/json/pa
 The additions are listed in [docs/API_CHANGES.md](../docs/API_CHANGES.md).
 
 Layout: on a phone a top bar (power, name, what is on, live strip) with a panel that slides down from it (the whole light's
-settings; a zone's pencil opens it for that zone), the looks with "All zones" or one zone to send them to, the content, and a bottom bar of four places
+settings; a zone's pencil opens it for that zone), the looks with the zones above them (none picked: every zone), the content, and a bottom bar of four places
 (Home, Zones, Schedule, More); from 900 px wide the places move to a left rail and the cards to two columns. Dark or light
 follows the system setting.
 
