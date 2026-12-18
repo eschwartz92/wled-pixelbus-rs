@@ -14,19 +14,20 @@ open the light's address in any browser, on a phone or a computer. Installing it
 
 ## The page
 
-<img src="images/home-phone.png" width="260" alt="Home on a phone"> <img src="images/adjust-phone.png" width="260" alt="The panel that slides down from the top bar: brightness, the zones, the picked zone's effect"> <img src="images/zones-phone.png" width="260" alt="Zones on a phone">
+<img src="images/home-phone.png" width="260" alt="Home on a phone"> <img src="images/adjust-phone.png" width="260" alt="A zone's panel, opened from its pencil: its power, brightness, colors and sliders"> <img src="images/zones-phone.png" width="260" alt="Zones on a phone">
 
 The bar at the bottom (on a computer, the rail on the left) has four places: **Home, Zones, Schedule, More**. The top bar is
 always there: power, the light's name (tap it to rename the light), what it shows, and a live picture of the strip.
 
-Tap the sliders button or the strip and a **panel slides down**: the overall brightness, then your zones, each with its own
-live picture. Pick one, or tap it in the strip, to change its power, brightness, effect, palette and colors right there.
-**Done** closes the panel. On a computer the brightness is in the bar, and Home shows the rest beside the looks. After a
-change, a message with **Undo** shows for a few seconds.
+Tap the sliders button and a **panel slides down** with the whole light's settings: brightness, palette, colors, speed
+and the other sliders, for every zone at once. Each zone's **pencil** (above the looks, or a tap on that zone in the strip)
+opens the same panel for that zone only, with its own power and brightness. **Done** closes the panel. On a computer the
+brightness is in the bar, and Home shows the panel's settings beside the looks. After a change, a message with **Undo**
+shows for a few seconds.
 
 ### Home: the current look and the Looks library
 
-- **The current look** (in the panel on a phone) has its own settings: effect, palette, colors, speed and the effect's other sliders, and six **effects on top**
+- **The current look** (in the panel on a phone) has its own settings: palette, colors, speed and the effect's other sliders, and six **effects on top**
   that work with any look: blink, breathe, sparkle (in colors you choose), trail, color shift and strobe, each on a 1 to 100 scale.
   **Save this look as a preset** keeps it.
 - **Looks** is the library. Every card is a live preview of what the strip will show; tap one to use it. Search finds looks and
@@ -44,7 +45,8 @@ change, a message with **Undo** shows for a few seconds.
 ### Zones
 
 Split the strip into zones, each with its own look and brightness: **Add a zone**, set the first and last LED, and **Edit look**.
-Every zone shows its own lights, live. On Home, pick the zone above the looks before you tap one.
+Every zone shows its own lights, live. On Home, pick **All zones** or one zone above the looks before you tap a look, a
+preset of one zone or one of your own effects (Create): it goes there.
 Every LED belongs to a zone, so shrink one to make room for the next.
 
 ### Schedule

@@ -24,22 +24,44 @@ try {
   await send("Page.navigate", { url: origin + "/" }); await sleep(4000);
   const h = () => ev(`Math.round(document.querySelector("header").getBoundingClientRect().height)`);
   console.log("header height, one zone:", await h()); await shot("1_one_zone");
-  check("no zones to pick with one zone", !(await vis("#zonepick")) && !(await vis("#lookzones")) && !(await vis("#zonectl")));
+  check("no zones to pick with one zone", !(await vis("#lookzones")) && !(await vis("#zonectl")));
   check("no bar under the strip", !(await ev(`!!document.getElementById("previewlvl")`)));
-  if (kind === "phone") { await tap("#nbopen"); await shot("2_panel_one"); check("the panel has the brightness and the effect", await vis("#sheet #bri") && await vis("#sheet #fxsel")); await tap("#nbopen"); check("the button closes it", !(await vis("#sheet"))); }
+  check("no effect list: the effects are the cards on Home", !(await ev(`!!document.getElementById("fxsel")`)) && await vis("#scenes .scene"));
+  if (kind === "phone") { await tap("#nbopen"); await shot("2_panel_one"); check("the panel has the brightness and the effect's sliders, headed by the effect", await vis("#sheet #bri") && await vis("#sheet #sliders input") && await ev(`$("scopename").textContent===FX[seg().fx]`)); await tap("#nbopen"); check("the button closes it", !(await vis("#sheet"))); }
   await post("/json/state", { seg: [{ id: 0, start: 0, stop: 60, fx: 28, col: [[255, 0, 0], [0, 0, 0], [0, 0, 255]] }, { id: 1, start: 60, stop: 136, fx: 9, pal: 11, sx: 200, on: true }] }); await sleep(1800);
   pics = 0; await sleep(3000); check("two zones: no pictures from the light", pics === 0 && await ev("!!SIM.raf"), pics);
   await shot("3_two_zones"); console.log("look line:", await ev(`$("nbname").textContent`));
-  if (kind === "phone") {
-    await tap("#nowbar", .8); check("tapping the second zone in the strip opens the panel for it", await vis("#sheet") && await ev(`seg().id===1 && document.querySelector('#zonepick .zchip[data-zone="1"]').getAttribute("aria-pressed")==="true"`)); await shot("4_panel_two");
-  } else { check("a wide Home has no panel button, the zones beside the looks", !(await vis("#nbopen")) && await vis("#zonepick") && !(await vis("#lookzones"))); }
+  const state = async () => (await (await fetch(origin + "/json/state")).json()).seg;
+  check("above the looks: All zones, then each zone, all with an edit button", await vis("#lookzones") && await ev(`[...document.querySelectorAll("#lookzones .zchip")].map((c)=>c.dataset.zone+":"+c.querySelector("b").textContent+":"+!!c.querySelector(".zedit")).join()`) === "all:All zones:true,0:Zone 1:true,1:Zone 2:true");
   const painted = (s) => ev(`(()=>{const c=document.querySelector(${JSON.stringify(s)});const d=c.getContext("2d").getImageData(0,0,c.width,c.height).data;let r=new Set();for(let i=0;i<d.length;i+=4)r.add(d[i]+","+d[i+1]+","+d[i+2]);return [c.width,r.size].join()})()`);
-  console.log("zone pictures (LEDs, colors):", await painted('#zonepick canvas[data-z="0"]'), "|", await painted('#zonepick canvas[data-z="1"]'));
-  await ev(`$("zbri").value=100;$("zbri").dispatchEvent(new Event("input"))`); await sleep(900); let st = await (await fetch(origin + "/json/state")).json(); check("the zone's brightness goes to that zone", st.seg[st.seg.length > 1 && (await ev("seg().id")) ? 1 : 0].bri === 100 && st.bri === 255, st.seg.map((x) => x.bri).join());
-  await tap("#zonepick .zchip:nth-child(1)"); await ev(`$("fxsel").value=FX.indexOf("Scanner");$("fxsel").dispatchEvent(new Event("change"))`); await sleep(1200); st = await (await fetch(origin + "/json/state")).json();
-  check("an effect picked in the panel goes to the picked zone", await ev(`FX[${st.seg[0].fx}]`) === "Scanner" && st.seg[1].fx === 9);
-  await tap("#zpower"); await sleep(500); st = await (await fetch(origin + "/json/state")).json(); check("the zone's power", st.seg[0].on === false && st.on === true); await tap("#zpower");
+  console.log("zone pictures (LEDs, colors):", await painted('#lookzones canvas[data-z="all"]'), "|", await painted('#lookzones canvas[data-z="0"]'), "|", await painted('#lookzones canvas[data-z="1"]'));
+  // the header's panel (on a PC the look card beside the looks): every zone
+  if (kind === "phone") await tap("#nbopen"); else await tap('#lookzones .zchip[data-zone="all"] .zsel');
+  await shot("4_all_zones"); check("the header's panel is for all zones, with the light's brightness", await ev(`$("scopename").textContent`) === "All zones" && !(await vis("#zonectl")) && await vis("#bri"));
+  await ev(`(()=>{const e=$("s-sx");e.value=20;e.dispatchEvent(new Event("input"))})()`); await sleep(900); let sg = await state();
+  check("a slider there changes every zone", sg[0].sx === sg[1].sx && Math.abs(sg[0].sx - 51) < 3, sg.map((x) => x.sx).join());
+  if (kind === "phone") await tap("#sheetclose");
+  await ev(`(()=>{const t=[...document.querySelectorAll("#looktabs .tab")];(t.find((b)=>b.textContent==="Motion")||t[1]).click()})()`); await sleep(1500); // (Today has looks only, no effect cards)
+  const card = async () => { const fx = await ev(`(()=>{const c=[...document.querySelectorAll("#scenes .scene[data-effect]")].find((c)=>!seg().fx||+c.dataset.effect!==seg().fx);c.scrollIntoView({block:"center"});return +c.dataset.effect})()`); await tap(`#scenes .scene[data-effect="${fx}"]`); await sleep(1200); return fx; };
+  let fx = await card(); sg = await state(); check("a card tapped with All zones goes to every zone", sg[0].fx === fx && sg[1].fx === fx, sg.map((x) => x.fx).join() + " want " + fx);
+  // a zone's own panel, from its edit button
+  await tap('#lookzones .zchip[data-zone="1"] .zedit'); await sleep(400); await shot("5_zone_panel");
+  check("a zone's edit button opens the panel for it, with its power and brightness", (kind === "pc" || await vis("#sheet")) && await ev(`$("scopename").textContent`) === "Zone 2" && await vis("#zonectl") && (kind === "pc" || !(await vis("#sheet #bri"))));
+  await ev(`$("zbri").value=100;$("zbri").dispatchEvent(new Event("input"))`); await sleep(900); sg = await state(); check("the zone's brightness goes to that zone only", sg[1].bri === 100 && sg[0].bri === 255, sg.map((x) => x.bri).join());
+  const sx0 = (await state())[0].sx; await ev(`(()=>{const e=$("s-sx");e.value=90;e.dispatchEvent(new Event("input"))})()`); await sleep(900); sg = await state(); check("a slider there changes that zone only", Math.abs(sg[1].sx - 230) < 3 && sg[0].sx === sx0, sg.map((x) => x.sx).join());
+  await tap("#zpower"); await sleep(500); sg = await state(); check("the zone's power", sg[1].on === false && sg[0].on === true); await tap("#zpower"); await sleep(400);
   if (kind === "phone") { await tap("#sheetclose"); check("Done closes the panel, the brightness goes back", !(await vis("#sheet")) && await ev(`$("bribox").parentElement.tagName==="HEADER"`)); }
+  // a card goes to the zone picked above the looks
+  await tap('#lookzones .zchip[data-zone="0"] .zsel'); const was1 = (await state())[1].fx; fx = await card(); sg = await state();
+  check("with one zone picked, a card goes to that zone only", sg[0].fx === fx && sg[1].fx === was1, sg.map((x) => x.fx).join());
+  if (kind === "phone") { await tap("#nowbar", .8); check("tapping the second zone in the strip opens the panel for it", await vis("#sheet") && await ev(`$("scopename").textContent`) === "Zone 2"); await key("Escape"); }
+  // your own effects (Create): a tap uses one on the zone picked, its pencil edits it
+  await tap('#looktabs .tab:nth-last-child(2)'); await sleep(2500);
+  if (await ev(`!!document.querySelector("#scenes .scwrap")`)) {
+    await tap('#lookzones .zchip[data-zone="1"] .zsel'); const name = await ev(`document.querySelector("#scenes .scwrap .scene").dataset.create`);
+    await tap("#scenes .scwrap .scene"); await sleep(1200); sg = await state(); check("one of your effects, tapped, goes on the zone picked", await ev(`FX[${sg[1].fx}]`) === name && await ev(`FX[${sg[0].fx}]`) !== name, sg.map((x) => x.fx).join() + " " + name);
+    await tap("#scenes .scwrap .scedit"); check("its pencil opens it in the editor", await vis("#eddialog")); await ev(`$("edclose").click()`); await sleep(400);
+  } else console.log("(no effects of your own on this light: Create not checked)");
   // rename
   const was = (await (await fetch(origin + "/json/info")).json()).name;
   await tap("#devren"); check("the name opens for editing, with the name in it", await ev(`document.activeElement.id==="devedit" && $("devedit").value`) === was); await shot("5_rename");
