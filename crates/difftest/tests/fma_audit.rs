@@ -34,13 +34,13 @@ fn fma_audit() {
   let mut r = Rng(0x5EED_0F_EFFEC75);
   // (not the 2D-only ones: WLED's own first line makes them Solid on a strip; see pixelbus-fx's unit test)
   // AI: (WLED's effects only)
-  let ids: Vec<u8> = (0..fx::MODE_COUNT).filter(|&i| cpp::wled_id(i).is_some() && !fx::is_2d_only(i)).collect();
+  let ids: Vec<u16> = (0..fx::MODE_COUNT).filter(|&i| cpp::wled_id(i).is_some() && !fx::is_2d_only(i)).collect();
   // per effect: runs, runs that diverged, first frame of a divergence, largest channel difference
   let mut stats: std::collections::BTreeMap<u8, (u32, u32, u32, u32)> = Default::default();
   for run in 0..7200 {
     let mut seg = Segment { mode: ids[run % ids.len()], ..Segment::DEFAULT };
     // effects WLED runs into undefined behavior with on too short a segment (Flow divides by zero on 1 LED)
-    let fits = |mode: u8, len: usize| !(mode == fx::fx::FLOW && len < 2);
+    let fits = |mode: u16, len: usize| !(mode == fx::fx::FLOW && len < 2);
     let len = [1, 2, 3, 30, 1 + (r.next() % 300) as usize][run % 5];
     let len = if fits(seg.mode, len) { len } else { 2 };
     let seed = (r.next() as u32) | 1;

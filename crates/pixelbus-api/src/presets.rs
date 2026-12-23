@@ -119,7 +119,7 @@ pub fn write_content(w: &mut impl Write, s: &Save, l: &Light, pl: &Playlist, lc:
       let mut first = true;
       let mut named = false;
       for (k, v) in members_raw(s.body) {
-        if [&b"o"[..], b"v", b"time", b"error", b"psave", b"bootps"].contains(&k) {
+        if [&b"o"[..], b"v", b"time", b"error", b"psave", b"bootps", b"np"].contains(&k) {
           continue;
         }
         named |= k == b"n";

@@ -9,6 +9,7 @@
 
 use pixelbus_api::cfg::{self, Config, Facts};
 use pixelbus_api::clock::Clock;
+use pixelbus_api::origin::Caller;
 use pixelbus_api::playlist::Playlist;
 use pixelbus_api::{call_mode, presets, Applied, Info, Light, RawPixels};
 use pixelbus_core::color::Gamma;
@@ -52,10 +53,27 @@ pub struct Options {
   pub dir: Option<PathBuf>,
   /// the effect engine for the page (`/fxprev.wasm`); None or missing: the page works without its previews
   pub wasm: Option<PathBuf>,
+  /// frames a second
+  pub fps: u16,
+  /// the light's name until one is set
+  pub name: &'static str,
+  /// where the light's page and API are ("/play"); empty: at the root. Any other path is then `other`'s
+  pub mount: &'static str,
+  pub other: Option<Other>,
+}
+
+/// Answers the requests outside `Options::mount` (pixelbus-companion's own page)
+#[derive(Clone)]
+pub struct Other(pub Arc<dyn Fn(&Request) -> Response + Send + Sync>);
+
+impl std::fmt::Debug for Other {
+  fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result { f.write_str("Other") }
 }
 
 impl Default for Options {
-  fn default() -> Self { Self { leds: 30, matrix: None, dir: None, wasm: Some(PathBuf::from(DEFAULT_WASM)) } }
+  fn default() -> Self {
+    Self { leds: 30, matrix: None, dir: None, wasm: Some(PathBuf::from(DEFAULT_WASM)), fps: FPS, name: "PC simulator", mount: "", other: None }
+  }
 }
 
 /// An HTTP request as the router sees it
@@ -66,6 +84,8 @@ pub struct Request<'a> {
   pub query: &'a str,
   pub content_type: &'a str,
   pub body: &'a [u8],
+  /// AI: whose page sent it (origin.rs)
+  pub from: Caller,
 }
 
 /// An answer
@@ -87,16 +107,16 @@ fn ui_part(path: &str) -> Response {
     UI_GZ.get(at..at + f[3].parse::<usize>().ok()?)
   };
   match find() {
-    Some(b) => Response { status: 200, ctype: if path == "/" { "text/html" } else { "text/javascript" }, body: b.to_vec(), gzip: true },
+    Some(b) => Response { status: 200, ctype: if path == "/" { "text/html" } else if path.starts_with("/json/") { "application/json" } else { "text/javascript" }, body: b.to_vec(), gzip: true },
     None => Response::not_found(),
   }
 }
 // AI: end
 
 impl Response {
-  fn json(status: u16, body: String) -> Self { Self { status, ctype: "application/json", body: body.into_bytes(), gzip: false } }
-  fn text(status: u16, body: &str) -> Self { Self { status, ctype: "text/plain", body: body.as_bytes().to_vec(), gzip: false } }
-  fn not_found() -> Self { Self::text(404, "Not Found") }
+  pub fn json(status: u16, body: String) -> Self { Self { status, ctype: "application/json", body: body.into_bytes(), gzip: false } }
+  pub fn text(status: u16, body: &str) -> Self { Self { status, ctype: "text/plain", body: body.as_bytes().to_vec(), gzip: false } }
+  pub fn not_found() -> Self { Self::text(404, "Not Found") }
 }
 
 /// The light: its state as the JSON API keeps it, the engine that draws it, and its files
@@ -116,6 +136,12 @@ struct State {
   files: Vec<(String, Vec<u8>)>,
   /// changes the page should hear about (the WebSocket broadcast)
   gen: u32,
+  /// "alert": what played before it
+  alert: pixelbus_api::alert::Alerts,
+  // AI: (the sound that is sent here, as the firmware keeps it: the last packet and when it came)
+  audio: pixelbus_api::audio::Audio,
+  sound: Option<[u8; pixelbus_api::audio::PACKET_V2]>,
+  sound_at: Option<u32>,
   // the frame loop's
   show: Show,
   target: Option<(Vec<SegTarget>, Global)>,
@@ -150,6 +176,8 @@ pub struct Sim {
   st: Mutex<State>,
   opts: Options,
   started: Instant,
+  /// AI: (the page's password: who gave a wrong one)
+  tries: std::sync::Mutex<pixelbus_api::pagelock::Tries>,
   /// WebSocket sessions open (/json/info "ws")
   pub ws_clients: AtomicI16,
 }
@@ -161,7 +189,7 @@ impl Sim {
       light = light.with_matrix(w, h);
     }
     let mut cfg = Config::new(false, "0.wled.pool.ntp.org");
-    cfg.name = cfg::Text32::new("PC simulator");
+    cfg.name = cfg::Text32::new(opts.name);
     let mut rng = 0x1234_5678 ^ std::process::id();
     let mut rb = || next(&mut rng) as u8;
     let random = RandomPalette::new(random_palette::generate_random(&mut rb), random_palette::generate_random(&mut rb));
@@ -181,6 +209,10 @@ impl Sim {
       custom: Vec::new(),
       files: Vec::new(),
       gen: 0,
+      alert: pixelbus_api::alert::Alerts::new(),
+      audio: pixelbus_api::audio::Audio::new(),
+      sound: None,
+      sound_at: None,
       show,
       target: None,
       random,
@@ -193,11 +225,11 @@ impl Sim {
       fps: 0,
       fps_since: 0,
     };
-    let sim = Self { st: Mutex::new(st), opts, started: Instant::now(), ws_clients: AtomicI16::new(0) };
+    let sim = Self { st: Mutex::new(st), opts, started: Instant::now(), ws_clients: AtomicI16::new(0), tries: std::sync::Mutex::new(pixelbus_api::pagelock::Tries::new()) };
     sim.load_files();
     // the clock from this PC's (the light gets it over NTP; UTC unless cfg.json sets a time zone)
     if let Ok(t) = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH) {
-      sim.lock().clock.set_from_api(t.as_secs() as u32, 0);
+      sim.lock().clock.toki.set_time_sec(t.as_secs() as u32, t.subsec_millis() as u16, pixelbus_api::clock::TOKI_TS_JSON, 0);
     }
     sim
   }
@@ -294,6 +326,15 @@ impl Sim {
     }
     self.load_palettes(st);
     self.load_effects(st);
+    self.load_places(st);
+  }
+
+  /// /pos.json, where the LEDs hang (one table for the whole program, as the effects)
+  fn load_places(&self, st: &mut State) {
+    let list = self.read_file(st, "pos.json").and_then(|d| pixelbus_api::positions::parse(&d).ok()).unwrap_or_default();
+    if !(list.is_empty() && pixelbus_fx::space::places().is_empty()) {
+      pixelbus_fx::space::set_places(list);
+    }
   }
 
   /// the user's effects, /fx0.json ... /fx15.json (the node's `custom_fx::load`): at the start, after one is saved or
@@ -402,13 +443,44 @@ impl Sim {
   pub fn apply(&self, body: &[u8]) -> Result<bool, ()> {
     let mut st = self.lock();
     let st = &mut *st;
+    // AI: below section was generated by an AI
+    // ("alert", as the firmware's control.rs: what plays is kept first; any other request ends an alert where it is)
+    use pixelbus_api::alert::{self, Look};
+    let alert = alert::of(body);
+    match alert {
+      None => st.alert.cancel(),
+      Some((look, ms)) => {
+        let State { alert, light, pl, .. } = &mut *st;
+        alert.start(self.now_ms(), ms, || (look != Look::End).then(|| Self::snapshot(light, pl)));
+      }
+    }
+    // AI: end
     let mut rng = st.rng;
-    let a = pixelbus_api::apply_state(body, &mut st.light, &mut st.pl, &mut || next(&mut rng))?;
+    let mut a = pixelbus_api::apply_state(body, &mut st.light, &mut st.pl, &mut || next(&mut rng))?;
+    // AI: below section was generated by an AI
+    match alert {
+      Some((Look::State(look), _)) => a = pixelbus_api::apply_state(look, &mut st.light, &mut st.pl, &mut || next(&mut rng))?,
+      Some((Look::Preset(id), _)) => (a.load, a.call_mode) = (Some(id), call_mode::DIRECT_CHANGE),
+      _ => {}
+    }
+    // AI: end
     st.rng = rng;
     let verbose = a.verbose;
     self.finish(st, a);
     Ok(verbose)
   }
+
+  // AI: below section was generated by an AI
+  fn snapshot(l: &Light, pl: &Playlist) -> Vec<u8> {
+    if pl.current > 0 {
+      return format!(r#"{{"ps":{}}}"#, pl.current).into_bytes();
+    }
+    let mut doc = String::new();
+    let save = presets::Save { id: 255, kind: presets::Kind::State { ib: true, sb: true, sc: false }, name: None, ql: None, body: b"{}" };
+    let _ = presets::write_content(&mut doc, &save, l, pl, LC);
+    doc.into_bytes()
+  }
+  // AI: end
 
   // ---- the frame loop ----
 
@@ -416,7 +488,8 @@ impl Sim {
   pub fn frame(&self, now: u32) {
     let mut g = self.lock();
     let st = &mut *g;
-    let frametime = 1000 / FPS;
+    let frametime = 1000 / self.opts.fps;
+    st.light.clock_ms = now; // AI: (as the firmware's `keep_current()`: "rem" of the timers is told from it)
     {
       let State { random, rng, cfg, light, .. } = &mut *st;
       let mut rb = || next(rng) as u8;
@@ -429,11 +502,41 @@ impl Sim {
       });
     }
     let mut rng = st.rng;
-    let step = st.pl.tick(now, st.light.bri, &mut || next(&mut rng));
+    // AI: (as the light: held by the nightlight, and by the clock if the playlist says so)
+    let clock = st.clock.toki.get_time(now);
+    let bri = if st.light.nl.active { 0 } else { st.light.bri };
+    let step = st.pl.tick_by(now, Some(clock.sec as u64 * 1000 + clock.ms as u64), bri, &mut || next(&mut rng));
+    if let Some(t) = step.timebase {
+      st.light.timebase = t;
+    }
+    let step = step.preset;
     st.rng = rng;
     if let Some(id) = step {
       self.finish(st, Applied { load: Some(id), call_mode: call_mode::DIRECT_CHANGE, ..Applied::default() });
     }
+    // AI: below section was generated by an AI
+    // the timer on the strip ("tmr") is over: its preset, or off again
+    let lit = st.light.bri > 0;
+    match st.light.timer.tick(now, lit) {
+      Some(pixelbus_api::TimerOver::Preset(id)) => self.finish(st, Applied { load: Some(id), call_mode: call_mode::DIRECT_CHANGE, ..Applied::default() }),
+      Some(pixelbus_api::TimerOver::Off) => st.light.bri = 0,
+      Some(pixelbus_api::TimerOver::Nothing) | None => {}
+    }
+    // the nightlight's fade, or its sunrise
+    let _ = pixelbus_api::nightlight::tick(&mut st.light, now);
+    // an alert is over: what played before it
+    if let Some(back) = st.alert.due(now) {
+      let State { light, pl, rng, .. } = &mut *st;
+      if let Ok(a) = pixelbus_api::apply_state(&back, light, pl, &mut || next(rng)) {
+        self.finish(st, a);
+      }
+    }
+    // the demo reel's next effect
+    if let Some((b, n)) = st.light.demo_tick(now) {
+      let State { light, pl, rng, .. } = &mut *st;
+      let _ = pixelbus_api::apply_state(&b[..n], light, pl, &mut || next(rng));
+    }
+    // AI: end
     let t: Vec<SegTarget> = st.light.segs().iter().map(seg_target).collect();
     let global = Global { bri: st.light.bri, transition_ms: st.light.transition_ms, style: st.light.blending_style };
     let pals = Palettes { custom: &st.custom, usermod: &[] };
@@ -455,7 +558,25 @@ impl Sim {
     }
     st.show.local_time = st.clock.local_time(now);
     st.show.handle_transitions(now, &st.random.current, pals);
-    let State { show, random, gamma, custom, light, cfg, px, rng, .. } = &mut *st;
+    // AI: (sound that is sent here, for as long as it comes; without any the effects make it up, as on a light with no microphone)
+    let heard = st.sound_at.is_some_and(|t| now.wrapping_sub(t) < 1000).then(|| {
+      let mut s = pixelbus_api::audio::Settings { sync_mode: 2, ..Default::default() };
+      let p = st.sound.take();
+      st.audio.tick(&mut s, now, frametime, false, true, true);
+      st.audio.receive_tick(&s, true, p.as_ref().map(|p| &p[..]), now, frametime);
+      let d = st.audio.data();
+      pixelbus_fx::AudioLink {
+        volume_smth: d.volume_smth,
+        volume_raw: d.volume_raw,
+        fft: d.fft_result,
+        sample_peak: d.sample_peak,
+        major_peak: d.major_peak,
+        magnitude: d.magnitude,
+        max_vol: st.audio.max_vol.into(),
+        bin_num: st.audio.bin_num.into(),
+      }
+    });
+    let State { show, random, gamma, custom, light, cfg, px, rng, target, .. } = &mut *st;
     let frame = pixelbus_fx::Frame {
       now,
       palette_blend: cfg.palette_blend,
@@ -468,9 +589,19 @@ impl Sim {
       bri: 0,
       last_frame: &[],
       timebase: light.timebase,
-      audio: None,
+      audio: heard.as_ref(),
     };
+    // AI: (the links of readings to sliders, as the light draws them; a PC has only the time of day to read)
+    let hour = (show.local_time % 86_400) as f32 / 3600.0;
+    let links = cfg.bind.map(|b| (b.src == pixelbus_api::bind::src::HOUR).then_some(b));
+    let own = &target.as_ref().unwrap().0;
+    links.iter().flatten().for_each(|b| b.set(&mut show.segs, own, hour));
     let bri16 = show.frame_without_transitions(&frame, &gamma.inv, &mut || next(rng), px);
+    links.iter().flatten().for_each(|b| b.unset(&mut show.segs, own, hour));
+    light.marker.draw(px); // AI: (the marker over the look, as the light draws it)
+    light.timer.draw(px, now); // AI: (the timer over it)
+    show.power_sweep = cfg.power_sweep; // AI
+    let bri16 = show.off_look(cfg.off_look, bri16, px); // AI: (the look for "off", as the light draws it)
     st.bri = (bri16 >> 8) as u8;
     st.frames += 1;
     if now.wrapping_sub(st.fps_since) >= 1000 {
@@ -482,7 +613,7 @@ impl Sim {
 
   /// Draws frames at the light's rate until the process ends
   pub fn run_frames(self: &Arc<Self>) {
-    let period = Duration::from_millis(1000 / FPS as u64);
+    let period = Duration::from_millis(1000 / self.opts.fps as u64);
     let mut at = Instant::now();
     loop {
       self.frame(self.now_ms());
@@ -494,6 +625,43 @@ impl Sim {
         at = now;
       }
     }
+  }
+
+  // AI: below section was generated by an AI
+  /// The sound the effects follow for the next second, a sound sync v2 packet (the firmware's `audio::ws_packet`);
+  /// false: something else
+  pub fn sound(&self, p: &[u8]) -> bool {
+    let Ok(p) = <[u8; pixelbus_api::audio::PACKET_V2]>::try_from(p) else { return false };
+    if !p.starts_with(pixelbus_api::audio::HEADER_V2) {
+      return false;
+    }
+    let mut st = self.lock();
+    st.sound = Some(p);
+    st.sound_at = Some(self.now_ms());
+    true
+  }
+  // AI: end
+
+  /// Another number of LEDs, with the first zone's look over all of them (the companion's lights came or went)
+  pub fn resize(&self, leds: u16) { self.reshape(leds, None) }
+
+  /// The same, as a strip or as a matrix (its width and height come to `leds`)
+  pub fn reshape(&self, leds: u16, matrix: Option<(u16, u16)>) {
+    let mut st = self.lock();
+    if (st.px.len() == leds as usize && st.light.matrix == matrix) || leds == 0 {
+      return;
+    }
+    let old = &st.light;
+    let mut light = Light::new(old.bri, old.segs[0].seg, leds);
+    (light.transition_ms, light.blending_style, light.custom_palettes) = (old.transition_ms, old.blending_style, old.custom_palettes);
+    if let Some((w, h)) = matrix {
+      light = light.with_matrix(w, h);
+    }
+    st.light = light;
+    st.show.matrix = matrix;
+    st.target = None;
+    st.px = vec![0; leds as usize];
+    st.gen = st.gen.wrapping_add(1);
   }
 
   /// the LEDs as the light shows them now: (colors before brightness, brightness)
@@ -509,13 +677,21 @@ impl Sim {
     let fs_used = self.list_files(st).iter().map(|(_, n)| *n as u32).sum();
     Info {
       name: st.cfg.name,
-      leds: self.opts.leds,
+      leds: st.px.len() as u16,
       lc: LC,
       fps: st.fps,
       live: None,
-      live_seg: -1,
+      live_seg: if st.cfg.realtime.main_segment_only { st.light.main_seg as i16 } else { -1 }, // AI
       udp_port: st.cfg.sync_port,
       live_ip: None,
+      link: None,
+      crash: "",
+      temp: None, // AI
+      still: None, // AI
+      music: st.cfg.music.on.then_some((pixelbus_api::music::Hears::Quiet, false)), // AI: (the simulator hears nothing)
+      claps: None, // AI
+      // AI: (a PC has the time of day to read)
+      bind: st.cfg.bind.map(|link| link.is_on().then(|| pixelbus_api::bind::Now { link, reading: (link.src == pixelbus_api::bind::src::HOUR).then(|| (st.clock.local_time(now) % 86_400) as f32 / 3600.0) })),
       ip: [127, 0, 0, 1],
       mac: [0x02, 0, 0, 0, 0, 1],
       bssid: [0; 6],
@@ -539,7 +715,7 @@ impl Sim {
       node_count: -1,
       ws: self.ws_clients.load(Ordering::Relaxed),
       active_segs: st.light.segs().iter().filter(|s| s.is_active()).count() as u8,
-      matrix: self.opts.matrix,
+      matrix: st.light.matrix,
       pwr: 0,
       maxpwr: 0,
       bus: Vec::new(),
@@ -566,8 +742,11 @@ impl Sim {
   pub fn live_ws(&self, out: &mut Vec<u8>) {
     let st = self.lock();
     let on = st.bri > 0;
-    pixelbus_api::ws::live_frame(out, st.px.len(), self.opts.matrix, on, |i| st.px.get(i).copied().unwrap_or(0));
+    pixelbus_api::ws::live_frame(out, st.px.len(), st.light.matrix, on, |i| st.px.get(i).copied().unwrap_or(0));
   }
+
+  /// AI: (the page's password, while it is asked for)
+  fn page_password(&self) -> Option<Vec<u8>> { self.lock().cfg.sec.page().map(|p| p.as_bytes().to_vec()) }
 
   fn wasm(&self) -> Option<Vec<u8>> { self.opts.wasm.as_deref().and_then(|p| std::fs::read(p).ok()) }
 
@@ -587,6 +766,21 @@ impl Sim {
       (false, "/edit") if arg("func").is_none() && arg("list").is_none() => ui_part("/"),
       (false, "/json/scenes") => Response { status: 200, ctype: "application/json", body: SCENES.to_vec(), gzip: true },
       (false, "/json/fxgroups") => Response { status: 200, ctype: "application/json", body: FX_GROUPS.to_vec(), gzip: true },
+      // AI: (Music Assistant: a server that plays, with a pairing code of its own at each "renew")
+      (_, "/json/sendspin") => {
+        let st = self.lock();
+        let mut x = if r.body.windows(5).any(|w| w == b"renew") { 9u8 } else { 1 };
+        let store = pixelbus_api::sendspin::Store::new(&mut |b| b.iter_mut().for_each(|b| {
+          x = x.wrapping_mul(29).wrapping_add(7);
+          *b = x;
+        }));
+        let mut s = String::new();
+        let on = st.cfg.sendspin.on;
+        let _ = pixelbus_api::sendspin::write_status(&mut s, if on { "Living room" } else { "" }, on, 0, on.then_some(&store), true);
+        Response::json(200, s)
+      }
+      // AI: (the settings schema, from the page's file as the light serves it since 2026-12-21)
+      (false, "/json/cfg/schema") => ui_part("/json/cfg/schema"),
       // AI: end
       (false, "/fxprev.wasm") => match self.wasm() {
         Some(w) => Response { status: 200, ctype: "application/wasm", body: w, gzip: false },
@@ -600,6 +794,9 @@ impl Sim {
       (true, "/json/cfg" | "/cfg.json") => {
         let mut st = self.lock();
         let st = &mut *st;
+        // (as the light: the keys it does not have)
+        let shown = self.cfg_json(st);
+        let rejected = cfg::unknown_keys(r.body, shown.as_ref());
         match cfg::apply_config(r.body, &mut st.cfg, &mut st.light, &mut st.clock, false) {
           Some(a) => {
             if let Some(b) = a.boot_preset {
@@ -611,7 +808,8 @@ impl Sim {
               }
             }
             st.gen = st.gen.wrapping_add(1);
-            Response::json(200, r#"{"success":true}"#.into())
+            let list: Vec<String> = rejected.iter().map(|k| format!("\"{}\"", k.replace('\\', "\\\\").replace('"', "\\\""))).collect();
+            Response::json(200, format!(r#"{{"success":true,"restart":false,"rejected":[{}]}}"#, list.join(",")).into())
           }
           None => Response::json(400, format!(r#"{{"error":{}}}"#, pixelbus_api::ERR_JSON)),
         }
@@ -620,6 +818,9 @@ impl Sim {
         let file = pixelbus_api::multipart::boundary(r.content_type.as_bytes()).and_then(|b| pixelbus_api::multipart::first_file(r.body, b));
         let Some((name, data)) = file else { return Response::text(400, "Bad Request") };
         let name = String::from_utf8_lossy(name).into_owned();
+        if name.contains("wsec") {
+          return Response::text(403, "Access Denied"); // (the firmware's: never the passwords)
+        }
         if !Self::valid_name(&name) {
           return Response::text(400, "Bad file name");
         }
@@ -641,6 +842,9 @@ impl Sim {
         if n.starts_with("fx") && n.ends_with(".json") {
           self.load_effects(st);
         }
+        if pixelbus_api::positions::is_file(n) {
+          self.load_places(st);
+        }
         Response::text(200, "File Uploaded!")
       }
       (false, "/edit") => {
@@ -658,6 +862,7 @@ impl Sim {
             s.push(']');
             Response::json(200, s)
           }
+          Some("delete") if r.from != Caller::Local => Response::text(403, "Refused: another website asked for this."),
           Some("delete") => match arg("path") {
             Some(p) if Self::valid_name(&p) && p.trim_start_matches('/') != "presets.json" => {
               if self.delete_file(st, &p) {
@@ -666,6 +871,9 @@ impl Sim {
                 }
                 if p.trim_start_matches('/').starts_with("fx") {
                   self.load_effects(st);
+                }
+                if pixelbus_api::positions::is_file(&p) {
+                  self.load_places(st);
                 }
                 Response::text(200, "File deleted")
               } else {
@@ -728,9 +936,17 @@ impl Sim {
             s.push_str(",\"fxdata\":");
             pixelbus_api::write_fxdata(&mut s)?;
           }
-          s.push_str(",\"tools\":[],\"files\":");
-          let files: Vec<(String, u32, Option<u32>)> = self
-            .list_files(st)
+          // AI: (generated by an AI) the page tools put on the light as files (as the node lists them)
+          let listed = self.list_files(st);
+          let tools: Vec<String> = ["lights", "map", "layout", "guest"]
+            .iter()
+            .filter(|t| {
+              listed.iter().any(|(n, _)| n.trim_start_matches('/') == format!("{t}.htm") || n.trim_start_matches('/') == format!("{t}.htm.gz"))
+            })
+            .map(|t| format!("\"{t}\""))
+            .collect();
+          s.push_str(&format!(",\"tools\":[{}],\"files\":", tools.join(",")));
+          let files: Vec<(String, u32, Option<u32>)> = listed
             .into_iter()
             .map(|(n, size)| {
               let tag = if pixelbus_api::ui_file_tagged(&n) { self.read_file(st, &n).map(|d| pixelbus_api::fnv1a(&d)) } else { None };
@@ -758,7 +974,7 @@ impl Sim {
         let page = arg("page").and_then(|p| p.parse().ok()).unwrap_or(0);
         pixelbus_api::write_palx(&mut s, page, Palettes { custom: &st.custom, usermod: &[] })
       }
-      "/json/live" => pixelbus_api::write_live(&mut s, &st.px, st.bri, self.opts.matrix, r.query.contains("full")),
+      "/json/live" => pixelbus_api::write_live(&mut s, &st.px, st.bri, st.light.matrix, r.query.contains("full")),
       "/json/cfg" => {
         s = self.cfg_json(st);
         Ok(())
@@ -816,19 +1032,60 @@ fn connection(sim: &Sim, mut s: TcpStream) -> std::io::Result<()> {
   let mut first = head.lines().next().unwrap_or("").split(' ');
   let (method, target) = (first.next().unwrap_or("GET").to_string(), first.next().unwrap_or("/").to_string());
   let (path, query) = target.split_once('?').unwrap_or((&target, ""));
-  if path == "/ws" {
+  // AI: (whose page sent it, as the firmware asks)
+  let net = match s.local_addr()?.ip() {
+    std::net::IpAddr::V4(a) => Some((a.octets(), 24)),
+    _ => None,
+  };
+  let from = pixelbus_api::origin::caller(&buf[..head_end], net, false);
+  // AI: below section was generated by an AI
+  // the page's password, by the light's own rules (`pixelbus_api::pagelock`)
+  const MAC: [u8; 6] = [0x02, 0, 0, 0, 0, 1];
+  let peer = match s.peer_addr()?.ip() {
+    std::net::IpAddr::V4(a) => a.octets(),
+    _ => [0; 4],
+  };
+  let sign_in = {
+    use pixelbus_api::pagelock::{gate, refusal, Gate};
+    let (now, page) = (sim.now_ms(), sim.page_password());
+    let g = gate(&buf[..head_end], page.as_deref(), MAC, false, false, &mut sim.tries.lock().unwrap_or_else(|e| e.into_inner()), peer, now);
+    match g {
+      Gate::In { sign_in } => sign_in,
+      _ => {
+        s.write_all(refusal(&buf[..head_end]).as_bytes())?;
+        // (the rest of the request is read and left: closing with it unread would take the answer back)
+        s.shutdown(std::net::Shutdown::Write)?;
+        s.set_read_timeout(Some(Duration::from_millis(500)))?;
+        for _ in 0..1024 {
+          if s.read(&mut chunk)? == 0 {
+            break;
+          }
+        }
+        return Ok(());
+      }
+    }
+  };
+  // AI: end
+  // (the light's page under a path of its own, everything else the companion's)
+  let mount = sim.opts.mount;
+  let inside = path.strip_prefix(mount).filter(|p| p.starts_with('/'));
+  if path == mount && !mount.is_empty() {
+    return write!(s, "HTTP/1.1 302 Found\r\nLocation: {mount}/\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+  }
+  let path = inside.unwrap_or(path);
+  if path == "/ws" && inside.is_some() {
     if let Some(key) = header(&head, "Sec-WebSocket-Key") {
       let accept = pixelbus_api::ws::accept_key(key.as_bytes());
       let accept = String::from_utf8_lossy(&accept).into_owned();
       write!(s, "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: {accept}\r\n\r\n")?;
       sim.ws_clients.fetch_add(1, Ordering::Relaxed);
-      let r = websocket(sim, &mut s, buf.split_off(head_end));
+      let r = websocket(sim, &mut s, buf.split_off(head_end), from == Caller::Foreign);
       sim.ws_clients.fetch_sub(1, Ordering::Relaxed);
       return r;
     }
   }
   let len: usize = header(&head, "Content-Length").and_then(|v| v.parse().ok()).unwrap_or(0);
-  if len > 4 * 1024 * 1024 {
+  if len > 64 * 1024 * 1024 {
     s.write_all(b"HTTP/1.1 413 Payload Too Large\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")?;
     return Ok(());
   }
@@ -842,14 +1099,26 @@ fn connection(sim: &Sim, mut s: TcpStream) -> std::io::Result<()> {
   }
   body.truncate(len);
   let ctype = header(&head, "Content-Type").unwrap_or("");
-  let resp = if method == "OPTIONS" {
+  let resp = if from == Caller::Foreign && !matches!(method.as_str(), "GET" | "HEAD" | "OPTIONS") {
+    if path.starts_with("/json") {
+      Response::json(403, r#"{"error":1}"#.into())
+    } else {
+      Response::text(403, "Refused: another website asked for this.")
+    }
+  } else if method == "OPTIONS" {
     Response { status: 200, ctype: "text/plain", body: Vec::new(), gzip: false }
   } else {
-    sim.handle(&Request { method: &method, path, query, content_type: ctype, body: &body })
+    let r = Request { method: &method, path, query, content_type: ctype, body: &body, from };
+    match (&sim.opts.other, inside) {
+      (Some(o), None) => (o.0)(&r),
+      (None, None) => Response::not_found(),
+      _ => sim.handle(&r),
+    }
   };
   let reason = match resp.status {
     200 => "OK",
     400 => "Bad Request",
+    403 => "Forbidden",
     404 => "Not Found",
     _ => "Error",
   };
@@ -859,6 +1128,9 @@ fn connection(sim: &Sim, mut s: TcpStream) -> std::io::Result<()> {
   }
   // AI: (a part of the page, its hash in its path, is kept by the browser for good, as from the light)
   out.push_str(if path.starts_with("/ui/") && resp.status == 200 { "Cache-Control: public, max-age=31536000, immutable\r\n" } else { "Cache-Control: no-cache\r\n" });
+  if let Some(p) = sim.page_password().filter(|_| sign_in) {
+    out.push_str(&pixelbus_api::pagelock::set_cookie(&p, MAC)); // AI
+  }
   out.push_str("Access-Control-Allow-Origin: *\r\nAccess-Control-Allow-Methods: GET, POST\r\nAccess-Control-Allow-Headers: Content-Type\r\nConnection: close\r\n\r\n");
   s.write_all(out.as_bytes())?;
   if method != "HEAD" {
@@ -876,7 +1148,7 @@ fn send_frame(s: &mut TcpStream, opcode: u8, payload: &[u8]) -> std::io::Result<
 
 /// A WebSocket session (the firmware's ws.rs): the state on connect and after each change (at most once a second),
 /// "pong" to the heartbeat, {"lv":true} for the live view every 40 ms, any other JSON applied as a request
-fn websocket(sim: &Sim, s: &mut TcpStream, mut buf: Vec<u8>) -> std::io::Result<()> {
+fn websocket(sim: &Sim, s: &mut TcpStream, mut buf: Vec<u8>, sound_only: bool) -> std::io::Result<()> {
   use pixelbus_api::ws::{OP_BINARY, OP_CLOSE, OP_PING, OP_PONG, OP_TEXT};
   s.set_read_timeout(Some(Duration::from_millis(40)))?;
   send_frame(s, OP_TEXT, sim.state_info().as_bytes())?;
@@ -913,6 +1185,7 @@ fn websocket(sim: &Sim, s: &mut TcpStream, mut buf: Vec<u8>) -> std::io::Result<
         }
         OP_PING => send_frame(s, OP_PONG, &data)?,
         OP_TEXT if !data.is_empty() && data.len() < 10 && data[0] == b'p' => send_frame(s, OP_TEXT, b"pong")?,
+        OP_TEXT if sound_only => send_frame(s, OP_TEXT, br#"{"error":1}"#)?,
         OP_TEXT => {
           let t = String::from_utf8_lossy(&data);
           if t.contains("\"lv\"") {
@@ -937,7 +1210,9 @@ fn websocket(sim: &Sim, s: &mut TcpStream, mut buf: Vec<u8>) -> std::io::Result<
             }
           }
         }
-        OP_BINARY => {} // (realtime input: not simulated)
+        OP_BINARY => {
+          sim.sound(&data); // AI: (a browser's sound; other realtime input is not simulated)
+        }
         _ => {}
       }
     }

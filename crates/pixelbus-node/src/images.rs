@@ -5,7 +5,6 @@
 
 use alloc::boxed::Box;
 use core::cell::RefCell;
-use esp_println::println;
 use pixelbus_fx::gif::Source;
 use pixelbus_fx::image::{ImageHook, ImageSeg, Player};
 

@@ -147,12 +147,12 @@ impl World {
     assert_eq!(format!("{{{}}}", &actual[1..]), std::str::from_utf8(info).unwrap());
   }
 }
-const VALID: &str = r#"{"PWM-fan":{"enabled":true,"PWM-pin":21,"tacho-pin":23,"tacho-update-s":1,"target-temp-C":35,"min-PWM-percent":0,"max-PWM-percent":100,"IRQs-per-rotation":2}}"#;
+const VALID: &str = r#"{"PWM-fan":{"enabled":true,"PWM-pin":21,"tacho-pin":23,"tacho-update-s":1,"target-temp-C":35,"min-PWM-percent":0,"max-PWM-percent":100,"IRQs-per-rotation":2,"invert-PWM":false}}"#;
 
 #[test]
 fn all_config_keys_missing_types_bounds_and_live_pin_changes() {
   let _lock = LOCK.lock().unwrap();
-  let keys = ["enabled", "PWM-pin", "tacho-pin", "tacho-update-s", "target-temp-C", "min-PWM-percent", "max-PWM-percent", "IRQs-per-rotation"];
+  let keys = ["enabled", "PWM-pin", "tacho-pin", "tacho-update-s", "target-temp-C", "min-PWM-percent", "max-PWM-percent", "IRQs-per-rotation", "invert-PWM"];
   for key in keys {
     for value in ["null", "true", "false", "-1", "0", "1", "100", "255", "256", "99999", "0.5", "\"23\"", "[]", "{}"] {
       let mut w = World::new();
@@ -178,40 +178,43 @@ fn fan_temperature_steps_manual_lock_disabled_guard_and_rollover() {
     let diff = n as f32 / 100.0;
     assert_eq!(PwmFan::step(diff), unsafe { fan_step(diff) }, "{diff}");
   }
-  let mut w = World::new();
-  w.state(r#"{"PWM-fan":{"enabled":false,"speed":90}}"#); // ignored before setup
-  w.config(VALID);
-  w.setup();
-  for (now, temp, count, busy) in [
-    (999, 40., 30, false),
-    (1000, 35.1, 10, true),
-    (1001, 35.5, 5, false),
-    (2000, 35., 7, false),
-    (2500, -127., 9, false),
-    (3500, 40., 100000, false),
-  ] {
-    w.step(now, temp, count, busy);
+  // (the pin the other way around too: wled/WLED#6055)
+  for invert in [false, true] {
+    let mut w = World::new();
+    w.state(r#"{"PWM-fan":{"enabled":false,"speed":90}}"#); // ignored before setup
+    w.config(&VALID.replace("\"invert-PWM\":false", &format!("\"invert-PWM\":{invert}")));
+    w.setup();
+    for (now, temp, count, busy) in [
+      (999, 40., 30, false),
+      (1000, 35.1, 10, true),
+      (1001, 35.5, 5, false),
+      (2000, 35., 7, false),
+      (2500, -127., 9, false),
+      (3500, 40., 100000, false),
+    ] {
+      w.step(now, temp, count, busy);
+    }
+    for text in [
+      r#"{"PWM-fan":{"speed":50}}"#,
+      r#"{"PWM-fan":{"speed":0}}"#,
+      r#"{"PWM-fan":{"speed":-1}}"#,
+      r#"{"PWM-fan":{"speed":256}}"#,
+      r#"{"PWM-fan":{"lock":false}}"#,
+      r#"{"PWM-fan":{"speed":42,"lock":false}}"#,
+      r#"{"PWM-fan":{"enabled":false}}"#,
+      r#"{"PWM-fan":{"speed":80,"lock":true}}"#,
+      r#"{"PWM-fan":{"enabled":true}}"#,
+    ] {
+      w.state(text);
+      w.step(5000, 36., 2, false);
+    }
+    w.step(u32::MAX - 100, 38., 10, false);
+    w.step(899, 35., 0, false);
+    w.step(900, 35., 0, false);
+    w.config(r#"{"PWM-fan":{"tacho-pin":-1}}"#);
+    w.state(r#"{"PWM-fan":{"speed":23}}"#);
+    w.state(r#"{"PWM-fan":{"lock":false}}"#);
   }
-  for text in [
-    r#"{"PWM-fan":{"speed":50}}"#,
-    r#"{"PWM-fan":{"speed":0}}"#,
-    r#"{"PWM-fan":{"speed":-1}}"#,
-    r#"{"PWM-fan":{"speed":256}}"#,
-    r#"{"PWM-fan":{"lock":false}}"#,
-    r#"{"PWM-fan":{"speed":42,"lock":false}}"#,
-    r#"{"PWM-fan":{"enabled":false}}"#,
-    r#"{"PWM-fan":{"speed":80,"lock":true}}"#,
-    r#"{"PWM-fan":{"enabled":true}}"#,
-  ] {
-    w.state(text);
-    w.step(5000, 36., 2, false);
-  }
-  w.step(u32::MAX - 100, 38., 10, false);
-  w.step(899, 35., 0, false);
-  w.step(900, 35., 0, false);
-  w.config(r#"{"PWM-fan":{"tacho-pin":-1}}"#);
-  w.state(r#"{"PWM-fan":{"speed":23}}"#);
-  w.state(r#"{"PWM-fan":{"lock":false}}"#);
 }
 
 #[test]

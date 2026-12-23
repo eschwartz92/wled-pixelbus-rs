@@ -165,4 +165,45 @@ fn drawn_pixels_show_under_modifiers_while_frozen() {
   assert!(p[..3].iter().all(|&c| c >> 16 & 0xFF > 0x30 && c & 0xFF < 0x08), "{:x?}", &p[..4]);
   assert!(p[3] & 0xFF > 0 && p[3] >> 16 & 0xFF == 0, "{:x}", p[3]);
 }
+
+/// a formula draws what it says: place and brightness, the slider it names, time at its speed, on a strip and a matrix
+#[test]
+fn a_formula_draws() {
+  let _one = REGISTRY.lock().unwrap_or_else(|e| e.into_inner());
+  let fx = |layer: &str| parse(format!(r#"{{"v":1,"name":"F","sliders":{{"intensity":{{"label":"Size","default":9}}}},"layers":[{layer}]}}"#).as_bytes(), &builtin_id).unwrap();
+  let seg = |ix: u8, sx: u8| Segment { mode: pixelbus_fx::MODE_COUNT, palette: 11, intensity: ix, speed: sx, ..Segment::default() };
+  let mut px = [0u32; 32];
+  // half the strip dark, the lit half a rainbow that moves a quarter turn in 250 ms at speed 128
+  custom::set_custom(vec![fx(r#"{"expr":{"color":"x+t","light":"i<16?255:0"},"params":{"speed":128}}"#)]);
+  let mut show = show_of(seg(0, 0), 32);
+  frame_at(&mut show, 0, &mut px);
+  let first = px;
+  assert!(px[..16].iter().all(|c| *c != 0) && px[16..].iter().all(|c| *c == 0), "{px:x?}");
+  frame_at(&mut show, 256, &mut px); // (256 ms: t = 64, 8 LEDs of 32)
+  assert_eq!(px[..8], first[8..16]);
+  // the sliders by their names
+  custom::set_custom(vec![fx(r#"{"expr":{"color":"0","light":"i<intensity&i<c3?255:0"}}"#)]);
+  for n in [5usize, 20, 31] {
+    let mut show = show_of(Segment { custom3: n as u8, ..seg(200, 0) }, 32);
+    frame_at(&mut show, 0, &mut px);
+    assert_eq!(px.iter().filter(|c| **c != 0).count(), n);
+  }
+  // two layers: a formula laid over an effect
+  custom::set_custom(vec![fx(r#"{"fx":"Solid","colors":[[0,0,255]]},{"expr":{"color":"0","light":"i==3?255:0"},"blend":"lighten"}"#)]);
+  let mut show = show_of(seg(0, 0), 32);
+  frame_at(&mut show, 0, &mut px);
+  assert!(px[2] == 0xFF && px[3] != 0xFF && px[4] == 0xFF, "{px:x?}");
+  // what the page is told: rows make it 2D too, the volume and the bands make it follow sound
+  assert!(fx(r#"{"expr":{"color":"x"}}"#).data.ends_with(";1;ix=9"));
+  assert!(fx(r#"{"expr":{"color":"x+y","light":"vol"}}"#).data.ends_with(";12v;ix=9"));
+  assert!(fx(r#"{"expr":{"color":"bass"}}"#).data.ends_with(";1f;ix=9"));
+  // rows on a matrix: 8 x 4, a color a row
+  custom::set_custom(vec![fx(r#"{"expr":{"color":"y","light":"255"}}"#)]);
+  let g = Geometry { stop: 8, stop_y: 4, ..Geometry::full(8) };
+  let mut show = Show::new(&[SegTarget::new(1, seg(0, 0), g)], &Global { bri: 128, transition_ms: 0, style: 0 }, pixelbus_fx::transition::MAX_SEGMENT_DATA);
+  show.matrix = Some((8, 4));
+  frame_at(&mut show, 0, &mut px);
+  assert!((0..4).all(|r| px[r * 8..r * 8 + 8].iter().all(|c| *c == px[r * 8])) && px[0] != px[8] && px[8] != px[16], "{px:x?}");
+  custom::set_custom(Vec::new());
+}
 // AI: end

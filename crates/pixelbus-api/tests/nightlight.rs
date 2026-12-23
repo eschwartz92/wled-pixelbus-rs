@@ -142,4 +142,80 @@ fn xml_brightness_while_a_nightlight_fades() {
   write_xml(&mut x, &l, -1, "WLED", false, false).unwrap();
   assert!(x.contains(&format!("<ac>{}</ac>", l.bri)) && l.bri != 77, "{x}");
 }
+
+/// The wake-up light of the page's schedule: "on" with the sunrise is a sunset, then dark (as in WLED: the sun goes down when
+/// the light is on), so it turns the light off first; another look fades up from the lowest brightness
+#[test]
+fn the_wake_up_light_brightens() {
+  let run = |body: &str, at: u32| {
+    let mut l = light();
+    json(&mut l, 1000, body);
+    for t in (1000..=1000 + at).step_by(1000) {
+      l.clock_ms = t;
+      tick(&mut l, t);
+    }
+    (l.bri, l.segs[0].seg.mode, l.segs[0].seg.speed)
+  };
+  let old = r#"{"on":true,"bri":1,"nl":{"on":true,"dur":30,"mode":3,"tbri":200}}"#;
+  assert_eq!(run(old, 60_000), (1, fx::SUNRISE, 90), "61 to 120 is a sunset");
+  assert_eq!(run(old, 1_900_000).0, 0, "and dark when one should be awake");
+  let sun = r#"{"on":false,"bri":200,"tt":0,"nl":{"on":true,"dur":30,"mode":3,"tbri":200}}"#;
+  assert_eq!(run(sun, 60_000), (200, fx::SUNRISE, 30));
+  assert_eq!(run(sun, 1_900_000).0, 200);
+  let look = r#"{"on":true,"bri":1,"tt":0,"seg":[{"id":0,"fx":9}],"nl":{"on":true,"dur":30,"mode":1,"tbri":200}}"#;
+  let (bri, mode, _) = run(look, 900_000);
+  assert!((95..=105).contains(&bri) && mode == 9, "{bri}");
+  assert_eq!(run(look, 1_900_000).0, 200);
+}
+
+/// the frames of a sunrise, drawn: the one of the next morning starts dark again (the effect was still on the light, and stayed at its end)
+#[test]
+fn the_next_sunrise_starts_dark() {
+  use pixelbus_fx::transition::{Global, SegTarget, Show, MAX_SEGMENT_DATA};
+  use pixelbus_fx::{Frame, Gamma8, Palettes};
+  let target = |l: &Light| {
+    let s = &l.segs()[0];
+    [SegTarget { on: s.on, opacity: s.opacity, ..SegTarget::new(s.uid, s.seg, s.geom) }]
+  };
+  let same: [u8; 256] = core::array::from_fn(|i| i as u8);
+  let mut l = light();
+  let global = |l: &Light| Global { bri: l.bri, transition_ms: 0, style: 0 };
+  let mut show = Show::new(&target(&l), &global(&l), MAX_SEGMENT_DATA);
+  // the brightness of the drawn LEDs `at` ms after `from`, a frame each 100 ms
+  let mut play = |l: &mut Light, from: u32, at: u32| {
+    let mut px = [0u32; 30];
+    for now in (from..=from + at).step_by(100) {
+      l.clock_ms = now;
+      tick(l, now);
+      show.apply(&target(l), &global(l), now, &[0; 16], Palettes::NONE);
+      let gamma = Gamma8 { fwd: &same, inv: &same };
+      let f = Frame { now, palette_blend: 0, frametime: 23, random_palette: &[0; 16], palettes: Palettes::NONE, image: None, files: None, gamma, bri: l.bri, last_frame: &[], timebase: 0, audio: None };
+      show.frame_without_transitions(&f, &same, &mut || 0, &mut px);
+    }
+    px.iter().map(|c| (c >> 16 & 255) + (c >> 8 & 255) + (c & 255)).sum::<u32>()
+  };
+  let wake = r#"{"on":false,"bri":200,"tt":0,"nl":{"on":true,"dur":1,"mode":3,"tbri":200}}"#;
+  json(&mut l, 1000, wake);
+  let (early, late) = (play(&mut l, 1000, 3000), play(&mut l, 4100, 60_000));
+  assert!(late > 4 * early.max(1), "{early} {late}");
+  // in the evening it is turned off, the look stays; the next morning
+  json(&mut l, 70_000, r#"{"on":false,"tt":0}"#);
+  play(&mut l, 70_000, 2000);
+  json(&mut l, 80_000, wake);
+  let again = play(&mut l, 80_000, 3000);
+  assert!(again <= early + early / 4 + 3, "{early} {again}");
+  assert!(play(&mut l, 83_100, 60_000) > 4 * early.max(1));
+}
+
+/// "np": a look stored without being played
+#[test]
+fn a_look_only_stored() {
+  let mut l = light();
+  let before = state(&l);
+  let a = apply_state(br#"{"psave":7,"n":"Later","o":true,"np":true,"on":true,"bri":9,"seg":[{"id":0,"fx":3}]}"#, &mut l, &mut Playlist::new(), &mut || 0).unwrap();
+  assert_eq!(state(&l), before);
+  let mut doc = String::new();
+  pixelbus_api::presets::write_content(&mut doc, &a.save.unwrap(), &l, &Playlist::new(), 1).unwrap();
+  assert_eq!(doc, r#"{"n":"Later","on":true,"bri":9,"seg":[{"id":0,"fx":3}]}"#);
+}
 // AI: end

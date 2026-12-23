@@ -103,6 +103,7 @@ fn core_pin_taken(c: &Config, p: u8) -> bool {
   c.leds.output_pins().any(|q| q == p)
     || c.buttons.active().iter().any(|b| b.pin == p as i8)
     || c.leds.relay_pin == p as i8
+    || c.leds.status_pin == p as i8 // AI
     || c.infrared.pin == p as i8
 }
 

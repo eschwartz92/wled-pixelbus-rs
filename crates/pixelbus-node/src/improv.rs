@@ -100,7 +100,7 @@ fn handle(c: Command) {
     Command::Wifi { ssid, pass } => {
       // parseWiFiCommand()
       let ssid = core::str::from_utf8(&ssid).unwrap_or("");
-      esp_println::println!("improv: joining \"{}\"", ssid);
+      crate::println!("improv: joining \"{}\"", ssid);
       send_state(improv::STATE_PROVISIONING, false);
       ACTIVE.store(2, Ordering::Relaxed);
       crate::config::set_wifi(ssid, &pass);

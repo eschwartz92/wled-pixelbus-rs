@@ -7,7 +7,6 @@ use alloc::vec::Vec;
 use core::cell::RefCell;
 use core::sync::atomic::{AtomicU16, AtomicU32, Ordering};
 use critical_section::Mutex;
-use esp_println::println;
 use pixelbus_api::cfg::Text32;
 use pixelbus_api::leds::LedSetup;
 use pixelbus_api::ledmap;

@@ -4,8 +4,9 @@ use crate::{set_mode, set_palette, Light, LightSeg};
 use pixelbus_rt::{DmxEffect, DmxSegmentEffects};
 
 fn apply_record(seg: &mut LightSeg, effect: DmxEffect, custom_palettes: u8, usermod_palettes: u8) {
-  if effect.mode < pixelbus_fx::MODE_COUNT && effect.mode != seg.seg.mode {
-    seg.seg.mode = set_mode(effect.mode);
+  let mode = effect.mode as u16;
+  if mode < pixelbus_fx::MODE_COUNT && mode != seg.seg.mode {
+    seg.seg.mode = set_mode(mode);
   }
   seg.seg.speed = effect.speed;
   seg.seg.intensity = effect.intensity;

@@ -61,8 +61,8 @@ fn configure(ch: u8, pin: u8, frequency: u32, bits: u8) -> bool {
   ][ch as usize % 8];
   let regs = esp_hal::peripherals::LEDC::regs();
   // Outputs::new already enables LEDC and its APB slow clock. Timer/Channel::new do not reset the peripheral.
-  // SAFETY: the API checked pin ownership; the pool reserves this channel and a compatible timer.
-  let pad = unsafe { AnyPin::steal(pin) };
+  // (the API checked pin ownership; the pool reserves this channel and a compatible timer)
+  let pad = crate::outputs::pad(pin);
   let frequency = esp_hal::time::Rate::from_hz(frequency);
   if ch < 8 {
     let mut t = timer::Timer::<HighSpeed>::new(regs, number);

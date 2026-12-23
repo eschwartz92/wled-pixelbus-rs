@@ -64,6 +64,13 @@ fn web_ui() {
     assert_eq!(at, end, "ui.parts");
     end = at + len;
     arms += &format!("    b\"{}\" => ({at}, {len}),\n", f[1]);
+    // (the data parts: today's data files, gzipped as they are)
+    if let Some(data) = match f[0] { "scenes" => Some("scenes.min.json.gz"), "fxgroups" => Some("fx_groups.min.json.gz"), "schema" => Some("cfg_schema.min.json.gz"), _ => None } {
+      let file = manifest.join("../../data").join(data);
+      println!("cargo:rerun-if-changed={}", file.display());
+      let want = std::fs::read(&file).expect("data/*.min.json.gz");
+      assert!(ui.get(at..at + len) == Some(&want[..]), "ui.html.gz holds another data/{data}: python tools/ui_pack.py");
+    }
   }
   assert_eq!(end, ui.len(), "ui.parts is not of this ui.html.gz (python tools/ui_pack.py)");
   let code = format!("/// where a part of the page is in ui.html.gz, by its path (\"/\": the page itself)\nfn ui_part(path: &[u8]) -> Option<(usize, usize)> {{\n  Some(match path {{\n{arms}    _ => return None,\n  }})\n}}\n");

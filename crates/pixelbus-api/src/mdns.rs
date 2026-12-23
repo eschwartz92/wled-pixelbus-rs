@@ -31,6 +31,12 @@ pub struct Host<'a> {
   pub ip: [u8; 4],
   /// escapedMac: 12 lowercase hex digits
   pub mac: &'a str,
+  /// AI: Music Assistant may play here: announced for it too (`crate::sendspin`), under the light's name
+  pub music: Option<&'a str>,
+}
+
+impl Host<'_> {
+  fn services(&self) -> core::ops::Range<usize> { 0..if self.music.is_some() { SERVICES.len() } else { SERVICES.len() - 1 } }
 }
 
 /// The name WLED uses: cmDNS, its default replaced by "wled-" and the MAC's last 6 hex digits; None when empty (mDNS
@@ -183,7 +189,7 @@ enum Rec {
   Enum(usize),
 }
 
-const SERVICES: [&str; 2] = ["_http._tcp.local", "_wled._tcp.local"];
+const SERVICES: [&str; 3] = ["_http._tcp.local", "_wled._tcp.local", "_sendspin._tcp.local"];
 
 fn write_rec(m: &mut Msg, h: &Host, r: Rec) -> Option<()> {
   let host = alloc::format!("{}.local", h.name);
@@ -204,6 +210,14 @@ fn write_rec(m: &mut Msg, h: &Host, r: Rec) -> Option<()> {
         let _ = write!(t, "mac={}", h.mac);
         m.put(&[t.len() as u8])?;
         m.put(t.as_bytes())
+      } else if s == 2 {
+        for (k, v) in [("path", crate::sendspin::PATH), ("name", h.music.unwrap_or(""))] {
+          m.put(&[(k.len() + 1 + v.len()) as u8])?;
+          m.put(k.as_bytes())?;
+          m.put(b"=")?;
+          m.put(v.as_bytes())?;
+        }
+        Some(())
       } else {
         m.put(&[0]) // an empty TXT record has one empty string
       }
@@ -219,9 +233,9 @@ fn answers(h: &Host, name: &str, ty: u16, out: &mut alloc::vec::Vec<Rec>) {
     out.push(Rec::A);
   }
   if name == "_services._dns-sd._udp.local" && (ty == T_PTR || any) {
-    out.extend([Rec::Enum(0), Rec::Enum(1)]);
+    out.extend(h.services().map(Rec::Enum));
   }
-  for s in 0..SERVICES.len() {
+  for s in h.services() {
     let inst = alloc::format!("{}.{}", h.name.to_ascii_lowercase(), SERVICES[s]);
     if name == SERVICES[s] && (ty == T_PTR || any) {
       out.push(Rec::Ptr(s));
@@ -317,7 +331,17 @@ pub fn respond(pkt: &[u8], src_port: u16, h: &Host, out: &mut [u8]) -> Option<us
 
 /// The unsolicited announcement at start (RFC 6762 section 8.3): every record of the node
 pub fn announce(h: &Host, out: &mut [u8]) -> Option<usize> {
-  let recs = [Rec::A, Rec::Ptr(0), Rec::Srv(0), Rec::Txt(0), Rec::Ptr(1), Rec::Srv(1), Rec::Txt(1)];
+  announce_all(h, &[Rec::A, Rec::Ptr(0), Rec::Srv(0), Rec::Txt(0), Rec::Ptr(1), Rec::Srv(1), Rec::Txt(1)], out)
+}
+
+/// AI: the same for Music Assistant, if it may play here, in a message of its own (one for all three would not fit the
+/// firmware's 512 bytes with a long name)
+pub fn announce_music(h: &Host, out: &mut [u8]) -> Option<usize> {
+  h.music?;
+  announce_all(h, &[Rec::A, Rec::Ptr(2), Rec::Srv(2), Rec::Txt(2)], out)
+}
+
+fn announce_all(h: &Host, recs: &[Rec], out: &mut [u8]) -> Option<usize> {
   let mut m = Msg { out, n: 0 };
   m.put(&[0, 0])?;
   m.u16(0x8400)?;
@@ -325,7 +349,7 @@ pub fn announce(h: &Host, out: &mut [u8]) -> Option<usize> {
   m.u16(recs.len() as u16)?;
   m.u16(0)?;
   m.u16(0)?;
-  for r in recs {
+  for &r in recs {
     write_rec(&mut m, h, r)?;
   }
   Some(m.n)

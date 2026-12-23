@@ -50,6 +50,84 @@ fn playlist_off_light_and_next() {
   assert_eq!(pl.current, -1);
 }
 
+// (wled/WLED#5663's "clockSync" and "deterministic")
+#[test]
+fn playlist_by_the_clock_is_the_same_on_every_light() {
+  let list = br#"{"ps":[1,2,3,4,5],"dur":[10,20,30,10,30],"clockSync":true,"r":true,"deterministic":true}"#; // 10 s in all
+  let start = 1_797_900_000_000u64; // a whole number of rounds
+  let light = |up_at: u32, late: u32| {
+    let mut pl = Playlist::new();
+    pl.load(list, 7, 0, 700);
+    let (mut seen, mut shown) = (Vec::new(), 0);
+    for t in (0..60_000u32).step_by(100) {
+      if t >= late {
+        let s = pl.tick_by(up_at + t, Some(start + t as u64), 128, &mut || 0);
+        shown = s.preset.unwrap_or(shown);
+        // the effect's time runs from the entry's start
+        let into = s.timebase.unwrap().wrapping_add(up_at + t);
+        assert!(into < 3000, "{into}");
+        seen.push((t, shown, into));
+      }
+    }
+    seen
+  };
+  let (a, b) = (light(5_000, 0), light(3_000_000, 23_400));
+  assert_eq!(a[234..], b[..]); // one switched on later falls in with the other
+  // every round has all five, in an order of its own
+  let rounds: Vec<Vec<u8>> = (0..6).map(|r| {
+    let mut o: Vec<u8> = a[r * 100..(r + 1) * 100].iter().map(|x| x.1).collect();
+    o.dedup();
+    o
+  }).collect();
+  for r in &rounds {
+    let mut s = r.clone();
+    s.sort();
+    assert_eq!(s, [1, 2, 3, 4, 5]);
+  }
+  assert!(rounds.iter().any(|r| *r != rounds[0]));
+}
+
+#[test]
+fn playlist_by_the_clock_ends_holds_and_goes_on_without_it() {
+  let mut pl = Playlist::new();
+  pl.load(br#"{"ps":[1,2],"dur":[10,20],"repeat":2,"end":9,"clockSync":true}"#, 7, 0, 700);
+  assert!(pl.clocked());
+  let mut got = Vec::new();
+  for t in (0..12_000u64).step_by(100) {
+    got.extend(pl.tick_by(t as u32, Some(3_000_000 + t), 128, &mut || 0).preset.map(|p| (t, p)));
+  }
+  assert_eq!(got, [(0, 1), (1000, 2), (3000, 1), (4000, 2), (6000, 9)]);
+  // off: held; on again: where the time is now, "next" has no say
+  pl.load(br#"{"ps":[1,2],"dur":[10,20],"clockSync":true}"#, 7, 0, 700);
+  assert_eq!(pl.tick_by(0, Some(3_000_000), 128, &mut || 0).preset, Some(1));
+  assert_eq!(pl.tick_by(1500, Some(3_001_500), 0, &mut || 0).preset, None);
+  pl.advance = true;
+  let s = pl.tick_by(1600, Some(3_001_600), 128, &mut || 0);
+  assert_eq!((s.preset, s.timebase.unwrap().wrapping_add(1600)), (Some(2), 600));
+  assert_eq!(pl.tick_by(1700, Some(3_001_700), 128, &mut || 0).preset, None);
+  // no time any more: it goes on by itself from there
+  assert_eq!(pl.tick_by(2900, None, 128, &mut || 0).preset, None);
+  assert_eq!(pl.tick_by(3100, None, 128, &mut || 0), pixelbus_api::playlist::Step { preset: Some(1), timebase: None });
+  // entries that stay for good cannot follow a clock
+  pl.load(br#"{"ps":[4,5],"dur":0,"clockSync":true}"#, 7, 0, 700);
+  assert!(!pl.clocked());
+  assert_eq!(pl.tick_by(1, Some(5), 128, &mut || 0).preset, Some(4));
+}
+
+#[test]
+fn playlist_by_the_clock_is_saved_in_its_given_order() {
+  let mut pl = Playlist::new();
+  let given = r#"{"ps":[1,2,3,4,5,6,7],"dur":[10,20,30,40,50,60,70],"transition":[0,0,0,0,0,0,0],"repeat":0,"end":0,"r":1,"deterministic":true,"clockSync":true}"#;
+  pl.load(given.as_bytes(), 7, 0, 700);
+  for t in 0..9u32 {
+    pl.tick_by(t * 28_000, Some(t as u64 * 28_000), 128, &mut || 0);
+    let mut w = String::new();
+    pl.write(&mut w).unwrap();
+    assert_eq!(w, given);
+  }
+  assert_ne!(pl.entries().iter().map(|e| e.preset).collect::<Vec<_>>(), [1, 2, 3, 4, 5, 6, 7]);
+}
+
 #[test]
 fn nested_playlist_returns_to_parent() {
   let mut pl = Playlist::new();

@@ -192,7 +192,7 @@ pub fn unpack_pixel(dst: &mut [u8], src: &[u8], mut bit: usize, ch_bytes: usize,
 
 // ---- compile-time G1151 check (WLEDpixelBus_PackTest.cpp): a wrong gap entry or packing change stops the build ----
 
-const G1151_GAPS: [u8; 6] = match crate::led_types::led_type(crate::led_types::ty::G1151) {
+const G1151_GAPS: [u8; crate::MAX_CUSTOM_CHANNELS] = match crate::led_types::led_type(crate::led_types::ty::G1151) {
   Some(t) => t.gaps,
   None => panic!("G1151 missing from LED_TYPE_TABLE"),
 };
@@ -244,8 +244,8 @@ mod tests {
   /// channels, zero and one gaps, buffers that already hold other pixels, a pixel packed again over itself
   #[test]
   fn pack_stream_matches_pack_pixel() {
-    let layouts: [([u8; 6], usize); 5] =
-      [([2, 2, 2, 2, 2, 0], 5), ([0; 6], 3), ([1, 0, 3, 0, 0, 0], 4), ([16, 7, 0, 5, 0, 0], 4), ([3, 1, 4, 1, 5, 9], 6)];
+    let m = crate::layout::channel_map;
+    let layouts = [(m(&[2; 5]), 5), (m(&[]), 3), (m(&[1, 0, 3]), 4), (m(&[16, 7, 0, 5]), 4), (m(&[3, 1, 4, 1, 5, 9]), 6), (m(&[1; 16]), 16)];
     let mut seed = 0x1234_5678u32;
     let mut rnd = || {
       seed ^= seed << 13;
@@ -272,7 +272,7 @@ mod tests {
             }
             let mut b = a;
             for _ in 0..2 {
-              let mut src = [0u8; 12];
+              let mut src = [0u8; 32];
               for s in src[..nch * ch_bytes].iter_mut() {
                 *s = rnd() as u8;
               }

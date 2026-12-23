@@ -31,6 +31,10 @@ impl<const N: usize> Leases<N> {
 
 pub const SERVER_PORT: u16 = 67;
 pub const CLIENT_PORT: u16 = 68;
+/// Room for a client's message. RFC 2131 wants a server to take 548 bytes; phones send more than the 300 of a bare one
+/// (their name, a vendor class, a long list of options). With 300 bytes of room those were dropped unanswered, and a phone
+/// could not join the access point (the owner's, 2026-12-23).
+pub const MAX_REQUEST: usize = 1024;
 const COOKIE: [u8; 4] = [99, 130, 83, 99];
 const LEASE_S: u32 = 7200;
 

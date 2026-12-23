@@ -20,7 +20,7 @@ pub struct AutoSave {
   /// `autoSaveAfter`: when to save (millis), 0 for not
   save_after: u32,
   /// `knownBrightness`, `knownEffectSpeed`, `knownEffectIntensity`, `knownMode`, `knownPalette`
-  known: [u8; 5],
+  known: [u16; 5],
   /// `loop()`'s `lastRun`
   last_run: u32,
 }
@@ -47,9 +47,9 @@ impl AutoSave {
 
   /// bri, then the main segment's speed, intensity, effect and palette (`effectSpeed`, `effectIntensity` follow the
   /// main segment)
-  fn current(cx: &Cx) -> [u8; 5] {
+  fn current(cx: &Cx) -> [u16; 5] {
     let m = &cx.light.main().seg;
-    [cx.light.bri, m.speed, m.intensity, m.mode, m.palette]
+    [cx.light.bri as u16, m.speed as u16, m.intensity as u16, m.mode, m.palette as u16]
   }
 
   /// `saveSettings()`: "~ MM-DD HH:MM:SS ~"

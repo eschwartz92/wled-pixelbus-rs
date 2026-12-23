@@ -11,7 +11,6 @@ use critical_section::Mutex;
 use embassy_net::udp::{PacketMetadata, UdpSocket};
 use embassy_net::Stack;
 use embassy_time::{Duration, Instant, Timer};
-use esp_println::println;
 use pixelbus_api::audio::{self as ar, Audio, Settings};
 use pixelbus_fx::AudioLink;
 
@@ -50,6 +49,12 @@ pub fn browser_live(now: u32) -> bool {
   let at = WS_AT.load(Ordering::Relaxed);
   at != 0 && now.wrapping_sub(at) < 1000
 }
+
+/// whether there is any sound to go by: a microphone, a browser's, or packets from another light or computer
+pub fn heard(now: u32) -> bool {
+  let synced = || critical_section::with(|cs| AUDIO.borrow_ref(cs).last_udp_time);
+  SOURCE_OK.load(Ordering::Relaxed) || browser_live(now) || SYNC_CONNECTED.load(Ordering::Relaxed) && matches!(synced(), t if t != 0 && now.wrapping_sub(t) < 2500)
+}
 // AI: end
 /// (test hooks, /test/mic: the last batch's samples as read, the batches, the DMA's restarts when full, when stalled)
 pub static MIC_TEST: Mutex<RefCell<alloc::vec::Vec<i16>>> = Mutex::new(RefCell::new(alloc::vec::Vec::new()));
@@ -60,7 +65,8 @@ fn now() -> u32 { Instant::now().as_millis() as u32 }
 
 /// `getUMData()`: the effects' audio for a frame while the usermod is on (None: they make it up)
 pub fn link() -> Option<AudioLink> {
-  if !config(|c| c.audio.enabled) {
+  // AI: (sound that is sent here is meant for the effects, also with the usermod off)
+  if !config(|c| c.audio.enabled) && !browser_live(now()) {
     return None;
   }
   Some(critical_section::with(|cs| {
@@ -220,6 +226,13 @@ pub async fn task(primary: Stack<'static>, recovery: Option<Stack<'static>>) -> 
     let n = if palettes_on() { ar::PALETTE_NAMES.len() as u8 } else { 0 };
     if light(|l| l.usermod_palettes) != n {
       light_mut(|l| l.usermod_palettes = n);
+    }
+    if !s.enabled && browser_live(now()) {
+      // AI: (sent sound with the usermod off: its loop alone)
+      s.sync_mode = 0;
+      tick(&mut s, None, &mut []).await;
+      Timer::after(Duration::from_millis(5)).await;
+      continue;
     }
     if !s.enabled {
       critical_section::with(|cs| AUDIO.borrow_ref_mut(cs).idle(now()));

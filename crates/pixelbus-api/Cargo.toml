@@ -11,6 +11,10 @@ publish.workspace = true
 pixelbus-core = { path = "../pixelbus-core" }
 pixelbus-fx = { path = "../pixelbus-fx" }
 pixelbus-rt = { path = "../pixelbus-rt" }
+# the encryption Sendspin asks for (src/sendspin/noise.rs), 16 KB of the image
+x25519-dalek = { version = "2", default-features = false, features = ["static_secrets"] }
+chacha20poly1305 = { version = "0.10", default-features = false }
+sha2 = { version = "0.10", default-features = false, features = ["force-soft-compact"] }
 
 [features]
 dmx-output = ["pixelbus-rt/dmx-output"]

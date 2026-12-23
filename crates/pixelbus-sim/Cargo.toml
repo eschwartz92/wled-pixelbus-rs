@@ -9,6 +9,7 @@ publish.workspace = true
 
 [dependencies]
 pixelbus-core = { path = "../pixelbus-core" }
-pixelbus-fx = { path = "../pixelbus-fx", features = ["themes"] }
-pixelbus-api = { path = "../pixelbus-api", features = ["themes"] }
+# AI: (the effects of the lights' builds, at the same ids)
+pixelbus-fx = { path = "../pixelbus-fx", features = ["themes", "um-user-fx"] }
+pixelbus-api = { path = "../pixelbus-api", features = ["themes", "um-user-fx"] }
 # AI: end

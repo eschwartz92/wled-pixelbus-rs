@@ -16,7 +16,7 @@ const PX: [[u16; NCH]; 2] = [[0x1234, 0x5678, 0x9ABC, 0xDEF0, 0x0F1E], [0xFFFF, 
 const EXPECTED: [u8; BYTES] =
   [0x04, 0x8D, 0x05, 0x67, 0x82, 0x6A, 0xF0, 0xDE, 0xF0, 0x03, 0xC7, 0x8F, 0xFF, 0xF2, 0x00, 0x04, 0x00, 0x01, 0x20, 0x00, 0x0A, 0xAA, 0xA0];
 
-fn gaps() -> [u8; 6] { led_type(ty::G1151).unwrap().gaps }
+fn gaps() -> [u8; pixelbus_core::MAX_CUSTOM_CHANNELS] { led_type(ty::G1151).unwrap().gaps }
 
 fn channels(v: &[u16; NCH]) -> [u8; 2 * NCH] {
   let mut s = [0u8; 2 * NCH];
@@ -75,7 +75,7 @@ fn pixel_buffer_packs_g1151_frames() {
   let t = led_type(ty::G1151).unwrap();
   let props = BusProperties {
     num_channels: 5,
-    channel_colors: [Ch::G as u8, Ch::R as u8, Ch::B as u8, Ch::Cw as u8, Ch::Ww as u8, 0],
+    channel_colors: pixelbus_core::layout::channel_map(&[Ch::G as u8, Ch::R as u8, Ch::B as u8, Ch::Cw as u8, Ch::Ww as u8]),
     is16bit: true,
     gap_bits: t.gaps,
     ..BusProperties::default()

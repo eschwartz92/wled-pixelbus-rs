@@ -34,4 +34,30 @@ fn spi_frame_sizes_and_errors_are_bounded() {
   let mut out = [0u8; 1];
   assert_eq!(materialize(ty::APA102, &[1, 2, 3], 1, 3, 31, &mut out), Err(SpiFrameError::DestinationTooShort { needed: 9 }));
 }
+
+/// HD108, checked against FastLED's encoders/hd108.h: `[1][RRRRR][GG] [GGG][BBBBB]` with every gain at 31, the colors as
+/// 16-bit big-endian R, G, B, then n / 2 + 4 bytes of ones
+#[test]
+fn hd108_sends_sixteen_bits_a_channel() {
+  use pixelbus_core::bus::{BusConfig, BusDigital, BusGlobals, ColorOrderMap};
+  let cfg = BusConfig::new(ty::HD108, 0, 2);
+  let mut buf = vec![0u8; BusDigital::required_len(&cfg).unwrap()];
+  let mut bus = BusDigital::new(&cfg, &mut buf, &ColorOrderMap::default()).unwrap();
+  assert!(bus.wire16() && bus.has_rgb() && !bus.has_white());
+  let gl = BusGlobals::default();
+  let sent = |bus: &mut BusDigital, bri: u16| {
+    bus.set_brightness16(bri);
+    bus.set_pixel_color(&gl, &pixelbus_core::color::Gamma::identity(), 0, 0xFF8001);
+    bus.set_pixel_color(&gl, &pixelbus_core::color::Gamma::identity(), 1, 0x0000FF);
+    bus.prepare_show(false).to_vec()
+  };
+  let full = sent(&mut bus, 255 << 8);
+  assert_eq!(full.len(), 16 + 2 * 8 + 5);
+  assert_eq!((&full[..16], &full[32..]), (&[0u8; 16][..], &[0xFFu8; 5][..]));
+  assert_eq!(full[16..32], [0xFF, 0xFF, 0xFF, 0xFF, 0x80, 0x80, 0x01, 0x01, 0xFF, 0xFF, 0, 0, 0, 0, 0xFF, 0xFF]);
+  // dimmed: the 16-bit values carry it, finer than 8 bits could; the header stays
+  let dim = sent(&mut bus, 3 << 8);
+  let red = u16::from_be_bytes([dim[18], dim[19]]);
+  assert!((dim[16], dim[17]) == (0xFF, 0xFF) && (700..860).contains(&red), "{red}");
+}
 // AI: end

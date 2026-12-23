@@ -7,20 +7,31 @@ mod common;
 use common::{Lcg, Ram};
 use pixelbus_lfs::{Config, Error, Fs};
 use std::alloc::{GlobalAlloc, Layout, System};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 /// Refuses allocations of a block (4 KB) or more while FULL is set
 struct Tight;
 static FULL: AtomicBool = AtomicBool::new(false);
+/// The most blocks (4 KB or more) taken from the heap at once since this was set, and those taken now
+static MOST: AtomicUsize = AtomicUsize::new(0);
+static NOW: AtomicUsize = AtomicUsize::new(0);
 unsafe impl GlobalAlloc for Tight {
   unsafe fn alloc(&self, l: Layout) -> *mut u8 {
     if FULL.load(Ordering::Relaxed) && l.size() >= 4096 {
       core::ptr::null_mut()
     } else {
+      if l.size() >= 4096 {
+        MOST.fetch_max(NOW.fetch_add(1, Ordering::Relaxed) + 1, Ordering::Relaxed);
+      }
       unsafe { System.alloc(l) }
     }
   }
-  unsafe fn dealloc(&self, p: *mut u8, l: Layout) { unsafe { System.dealloc(p, l) } }
+  unsafe fn dealloc(&self, p: *mut u8, l: Layout) {
+    if l.size() >= 4096 {
+      NOW.fetch_sub(1, Ordering::Relaxed);
+    }
+    unsafe { System.dealloc(p, l) }
+  }
 }
 #[global_allocator]
 static A: Tight = Tight;
@@ -50,5 +61,27 @@ fn no_room_for_a_block_is_an_error_not_an_abort() {
   assert_eq!(fs.read("/cfg.json").unwrap(), small);
   assert_eq!(fs.read("/big.bin").unwrap(), big);
   assert_eq!(fs.read("/new.bin").unwrap(), more);
+
+  // a file that comes in pieces (an update's page) takes one block of heap while it comes, whatever its length: three
+  // could not be had on a light with 60 KB free, which refused an update (2026-12-22)
+  let page = r.bytes(60_001);
+  fs.begin("/page.gz").unwrap();
+  let before = NOW.load(Ordering::Relaxed);
+  MOST.store(before, Ordering::Relaxed);
+  for piece in page.chunks(1460) {
+    fs.push(piece).unwrap();
+  }
+  assert_eq!(MOST.load(Ordering::Relaxed) - before, 1);
+  fs.end().unwrap();
+  // with no room for even that one: an error, and the file system goes on
+  fs.begin("/two.gz").unwrap();
+  FULL.store(true, Ordering::Relaxed);
+  let res = page.chunks(1460).map(|p| fs.push(p)).find(|r| r.is_err());
+  FULL.store(false, Ordering::Relaxed);
+  assert_eq!(res, Some(Err(Error::NoMem)));
+  fs.abort();
+  let mut fs = Fs::mount(fs.into_storage(), cfg).unwrap();
+  assert_eq!(fs.read("/page.gz").unwrap(), page);
+  assert_eq!(fs.read("/two.gz").err(), Some(Error::NoEnt));
 }
 // AI: end

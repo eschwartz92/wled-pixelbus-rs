@@ -7,8 +7,8 @@ use pixelbus_api::{
 use pixelbus_fx::{effect_name, Segment, MODE_COUNT};
 use pixelbus_rt::{DmxEffect, DmxSegmentEffects, MAX_DMX_EFFECT_SEGMENTS};
 
-fn record(mode: u8, palette: u8, brightness: u8) -> DmxEffect {
-  DmxEffect { brightness, mode, speed: 7, intensity: 8, palette, options: 0xDE, colors: [[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12]] }
+fn record(mode: u16, palette: u8, brightness: u8) -> DmxEffect {
+  DmxEffect { brightness, mode: mode as u8, speed: 7, intensity: 8, palette, options: 0xDE, colors: [[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12]] }
 }
 
 #[test]
@@ -23,6 +23,8 @@ fn effect_validates_reserved_modes_and_palette_ranges() {
   assert_eq!((l.bri, l.segs[0].seg.mode, l.segs[0].seg.palette), (33, next, 0));
   assert_eq!(l.segs[0].seg.colors[0], 0x04_010203);
   assert!(l.segs[0].geom.reverse && l.segs[0].geom.mirror && l.segs[0].geom.reverse_y);
+  // (255 is an effect of its own once 256 or more are built in; before, it changes nothing)
+  let next = if MODE_COUNT > 255 { 255 } else { next };
   l.custom_palettes = 1;
   l.usermod_palettes = 1;
   apply_effect(&mut l, record(255, 200, 42));

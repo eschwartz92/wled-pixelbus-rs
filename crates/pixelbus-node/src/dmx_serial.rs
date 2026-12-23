@@ -50,7 +50,7 @@ pub fn prepare(setup: &LedSetup, reserved: &mut Vec<u8>, uart1: esp_hal::periphe
     occupied.push(2);
     critical_section::with(|cs| OUTPUT.borrow_ref_mut(cs).2 = true);
     Some(tx)
-  } else { esp_println::println!("dmx: GPIO2 busy; output disabled"); None };
+  } else { crate::println!("dmx: GPIO2 busy; output disabled"); None };
   #[cfg(feature = "dmx-output")]
   let output_enabled = tx.is_some();
   #[cfg(feature = "dmx-input")]
@@ -72,7 +72,7 @@ pub fn prepare(setup: &LedSetup, reserved: &mut Vec<u8>, uart1: esp_hal::periphe
         slot.as_mut().unwrap().uart.listen(UartInterrupt::RxFifoFull | UartInterrupt::RxBreakDetected | UartInterrupt::RxTimeout);
       });
       reserved.extend([pins.tx as u8, pins.rx as u8, pins.enable as u8]);
-    } else if pins.rx >= 0 { esp_println::println!("dmx: input port or pins unavailable; input disabled"); }
+    } else if pins.rx >= 0 { crate::println!("dmx: input port or pins unavailable; input disabled"); }
   }
   let _ = (uart2, output_enabled);
   #[cfg(not(feature = "dmx-input"))]
@@ -112,7 +112,7 @@ pub fn render(pixels: &[u32], map: &[u16]) {
       // `WS2812FX::getPixelColor()` reads the global pixel buffer before bus gamma/white conversion.
       // Mapping validates the index but does not reorder this buffer (FX.h, global-pixel-buffer build).
       if output.render(length, BRIGHTNESS.load(core::sync::atomic::Ordering::Relaxed), |i| {
-        if crate::led_of(map, i as usize) < length as u32 { pixels[i as usize] } else { 0 }
+        if crate::stage::led_of(map, i as usize) < length as u32 { pixels[i as usize] } else { 0 }
       }, &mut frame.0) { frame.1 = true; }
     }
   });

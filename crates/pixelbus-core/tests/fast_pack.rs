@@ -20,11 +20,11 @@ fn word_packer_matches_bit_packer() {
   let mut rng = Rng(0x9E37_79B9_7F4A_7C15);
   for _ in 0..200_000 {
     let ch_bytes = 1 + rng.below(2) as usize;
-    let nch = 1 + rng.below(6) as usize;
-    let gaps: [u8; 6] = core::array::from_fn(|_| rng.below(17) as u8);
+    let nch = 1 + rng.below(16) as usize;
+    let gaps: [u8; 16] = core::array::from_fn(|_| rng.below(17) as u8);
     let src: Vec<u8> = (0..nch * ch_bytes).map(|_| rng.next() as u8).collect();
     let bit = rng.below(400) as usize;
-    let mut init: Vec<u8> = (0..80).map(|_| rng.next() as u8).collect();
+    let mut init: Vec<u8> = (0..130).map(|_| rng.next() as u8).collect();
     // pack_channels writes zero gaps, pack_pixel leaves them: start from a pixel whose gaps are already zero
     let old: Vec<u8> = (0..nch * ch_bytes).map(|_| rng.next() as u8).collect();
     pack_channels(&mut init, bit, &old, ch_bytes, nch, &gaps);
@@ -33,8 +33,8 @@ fn word_packer_matches_bit_packer() {
     pack_pixel(&mut b, bit, &src, ch_bytes, nch, &gaps);
     assert_eq!(a, b, "pack: ch_bytes {ch_bytes} nch {nch} gaps {gaps:?} bit {bit}");
     // unpacking reads any buffer content the same way
-    let noise: Vec<u8> = (0..80).map(|_| rng.next() as u8).collect();
-    let (mut ua, mut ub) = ([0u8; 12], [0u8; 12]);
+    let noise: Vec<u8> = (0..130).map(|_| rng.next() as u8).collect();
+    let (mut ua, mut ub) = ([0u8; 32], [0u8; 32]);
     unpack_channels(&mut ua, &noise, bit, ch_bytes, nch, &gaps);
     unpack_pixel(&mut ub, &noise, bit, ch_bytes, nch, &gaps);
     assert_eq!(ua, ub, "unpack: ch_bytes {ch_bytes} nch {nch} gaps {gaps:?} bit {bit}");

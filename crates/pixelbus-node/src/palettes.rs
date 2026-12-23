@@ -7,7 +7,6 @@ use alloc::vec::Vec;
 use core::cell::RefCell;
 use core::sync::atomic::{AtomicU32, Ordering};
 use critical_section::Mutex;
-use esp_println::println;
 use pixelbus_api::palettes;
 use pixelbus_fx::Palette16;
 

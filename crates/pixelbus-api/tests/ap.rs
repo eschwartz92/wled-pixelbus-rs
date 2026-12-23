@@ -88,6 +88,16 @@ fn dhcp_offers_acks_and_releases() {
   assert!(dhcp::answer(&request(a, 1, &[53, 1, 7]), &mut leases, server, &mut out).is_none());
   dhcp::answer(&request([2, 0, 0, 0, 0, 0xCC], 1, &[53, 1, 1]), &mut leases, server, &mut out).unwrap();
   assert_eq!(&out[16..20], &[4, 3, 2, 2]);
+  // a phone's: its name, a vendor class and a long list of options make it longer than the 300 bytes of a bare message
+  let mut phone = vec![53, 1, 1, 61, 7, 1, 2, 0, 0, 0, 0, 0xCC, 57, 2, 5, 220, 60, 15];
+  phone.extend_from_slice(b"android-dhcp-16");
+  phone.extend_from_slice(&[12, 24]);
+  phone.extend_from_slice(b"Somebodys-Galaxy-S24-Ult");
+  phone.extend_from_slice(&[55, 12, 1, 3, 6, 15, 26, 28, 51, 58, 59, 43, 114, 108, 80, 0]);
+  let phone = request([2, 0, 0, 0, 0, 0xCC], 2, &phone);
+  assert!(phone.len() > 300 && phone.len() <= dhcp::MAX_REQUEST && dhcp::MAX_REQUEST >= 548, "{}", phone.len());
+  dhcp::answer(&phone, &mut leases, server, &mut out).unwrap();
+  assert_eq!((options(&out)[0].1[0], &out[16..20]), (2, &[4, 3, 2, 2][..]));
   // not a request
   assert!(dhcp::answer(&out.clone(), &mut leases, server, &mut out).is_none());
 }

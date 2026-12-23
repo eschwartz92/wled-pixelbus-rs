@@ -78,8 +78,8 @@ fn timers_fire_as_in_wled() {
       };
       let added = ours.add(t);
       let size = c.timer_add(t.preset, t.hour, t.minute, t.weekdays, t.month_start, t.month_end, t.day_start, t.day_end);
-      if added != (size as u8 > ours.len - added as u8) || ours.len as u32 != size {
-        bad.push(format!("run {run}: add {t:?}: ours {added} (now {}), WLED now {size}", ours.len));
+      if added != (size as u8 > (ours.entries.len() as u8) - added as u8) || (ours.entries.len() as u8) as u32 != size {
+        bad.push(format!("run {run}: add {t:?}: ours {added} (now {}), WLED now {size}", (ours.entries.len() as u8)));
       }
       timers.push(t);
     }
@@ -95,11 +95,10 @@ fn timers_fire_as_in_wled() {
       c.set_millis(ms);
       let theirs = c.timers_check(flat, flon);
       let local = clock.local_time(ms);
-      let mut due = [0u8; MAX_TIMERS];
-      let k = ours.tick_with_sun(local, || sun::calculate(local, loc, &mut clock), &mut due);
+      let due = ours.tick_with_sun(local, || sun::calculate(local, loc, &mut clock));
       fired += theirs.len();
-      if due[..k] != theirs[..] {
-        bad.push(format!("run {run} step {step}: local {local} tz {tz} offset {offset} lat {flat} lon {flon}: ours {:?}, WLED {theirs:?}; timers {timers:?}", &due[..k]));
+      if due != theirs {
+        bad.push(format!("run {run} step {step}: local {local} tz {tz} offset {offset} lat {flat} lon {flon}: ours {:?}, WLED {theirs:?}; timers {timers:?}", due));
         break;
       }
     }

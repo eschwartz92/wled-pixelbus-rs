@@ -37,7 +37,7 @@ pub struct RotaryEncoderUi {
   enc_a: bool,
   enc_a_prev: bool,
   /// the effects and palettes by name: `modes_alpha_indexes[i]` is the id of the i-th
-  modes_alpha: Vec<u8>,
+  modes_alpha: Vec<u16>,
   palettes_alpha: Vec<u8>,
   current_effect_and_palette_initialized: bool,
   effect_current_index: usize,
@@ -78,10 +78,10 @@ fn qstring_cmp(a: &str, b: &str) -> core::cmp::Ordering {
 }
 
 /// the effect's data string, "RSVD" for the ids WLED leaves free
-fn mode_data(id: u8) -> &'static str { effect_data(id).unwrap_or("RSVD") }
+fn mode_data(id: u16) -> &'static str { effect_data(id).unwrap_or("RSVD") }
 
 /// `extractModeSlider(mode, slider, ...)`: whether the effect names that slider (a non-empty name in its "@" part)
-fn has_slider(mode: u8, slider: usize) -> bool {
+fn has_slider(mode: u16, slider: usize) -> bool {
   let data = mode_data(mode);
   let (Some(start), Some(stop)) = (data.find('@'), data.find(';')) else { return false };
   if start == 0 || stop == 0 || stop < start {
@@ -208,7 +208,7 @@ impl RotaryEncoderUi {
   }
 
   /// the legacy globals: the first selected segment's effect, speed, intensity and palette
-  fn globals(cx: &Cx) -> (u8, u8, u8, u8) {
+  fn globals(cx: &Cx) -> (u16, u8, u8, u8) {
     let s = &cx.light.segs[cx.light.first_selected()].seg;
     (s.mode, s.speed, s.intensity, s.palette)
   }

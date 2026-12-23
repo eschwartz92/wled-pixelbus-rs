@@ -10,7 +10,7 @@
 
 use crate::playlist::Playlist;
 use crate::presets::{Kind, Save};
-use crate::{get_random_wheel_index, load_geometry_defaults, load_mode_defaults, parse_number, set_geometry, set_mode, set_palette, Light};
+use crate::{get_random_wheel_index, load_geometry_defaults, load_mode_defaults, parse_number, parse_wide, set_geometry, set_mode, set_palette, Light};
 use core::fmt::{self, Write};
 use pixelbus_fx::FIXED_PALETTE_COUNT;
 
@@ -300,7 +300,11 @@ pub fn handle_set(req: &[u8], l: &mut Light, pl: &mut Playlist, from_request: bo
   let (mut fx, mut sx, mut ix, mut fp) = (seg.mode, seg.speed, seg.intensity, seg.palette);
   let (mut x1, mut x2, mut x3) = (seg.custom1, seg.custom2, seg.custom3);
   let (mut m1, mut m2, mut m3) = (seg.check1 as u8, seg.check2 as u8, seg.check3 as u8);
-  let fx_changed = update(req, "FX=", &mut fx, 0, pixelbus_fx::mode_count() - 1, rng);
+  let fx_at = find0(req, "FX=");
+  if let Some(p) = fx_at {
+    fx = parse_wide(&req[p + 3..], fx, 0, pixelbus_fx::mode_count() - 1, 0xFFFF, rng);
+  }
+  let fx_changed = fx_at.is_some();
   if fx_changed && from_request {
     pl.unload();
   }

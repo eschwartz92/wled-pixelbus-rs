@@ -73,6 +73,7 @@ fn geometry_2d(r: &mut Rng, w: usize, h: usize) -> Geometry {
     mirror_y: r.chance(25),
     transpose: r.chance(25),
     map1d2d: r.below(5) as u8,
+    interleave: false, // AI: (this firmware's own option: the C++ has none)
   }
 }
 
@@ -128,7 +129,7 @@ fn segments() {
   let mut r = Rng(0x5E6_0F_57A1F);
   // (not Flow, which divides by zero below 2 pixels, nor PS Sparkler, which writes before its pixels on 2: both are
   // covered by fx_diff)
-  let ids: Vec<u8> =
+  let ids: Vec<u16> =
     (0..fx::MODE_COUNT).filter(|&i| cpp::wled_id(i).is_some() && !fx::is_2d_only(i) && i != fx::fx::FLOW && i != fx::fx::PSSPARKLER).collect();
   let styles = [0u8, 0, 0, 1, 2, 3, 4, 5, 0x10, 0x11];
   let transitions = [0u16, 0, 350, 700, 1500];
@@ -325,12 +326,12 @@ fn matrix_diff(seed: u64, two_d: &[u8], user_fx: bool) {
   let mut r = Rng(seed);
   // (not Flow, which divides by zero below 2 pixels, as on the strip)
   let not_2d = [fx::fx::FLOW];
-  let ps1d = |m: u8| (fx::fx::PSDRIP..=fx::fx::PS1DSPRINGY).contains(&m);
+  let ps1d = |m: u16| (fx::fx::PSDRIP..=fx::fx::PS1DSPRINGY).contains(&m);
   // PS Vortex on one virtual pixel: `mode_particlevortex()` draws Solid there before its init and keeps counting
   // SEGENV.call, so once a change gives it more pixels it takes SEGENV.data, whatever it holds, for its particle
   // system (on the segment after a mirror change, on the transition copy after a geometry change; WLED crashes then)
   let vortex_on_1 = |s: &SegTarget| s.seg.mode == fx::fx::PARTICLEVORTEX && s.geom.vlen() == 1;
-  let ids: Vec<u8> = (0..fx::MODE_COUNT)
+  let ids: Vec<u16> = (0..fx::MODE_COUNT)
     .filter(|&i| {
       // AI: (the lists hold WLED's ids)
       cpp::wled_id(i).is_some_and(|w| (!fx::is_2d_only(i) || two_d.contains(&w)) && !not_2d.contains(&i) && USER_FX.contains(&w) == user_fx)

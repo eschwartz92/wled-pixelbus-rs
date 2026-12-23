@@ -7,8 +7,8 @@
 use crate::usermod::{cfg_int, id, Action, Cx, Usermod};
 
 /// FX.h `FX_MODE_STATIC`, `FX_MODE_COLOR_WIPE`
-const FX_STATIC: u8 = 0;
-const FX_COLOR_WIPE: u8 = 3;
+const FX_STATIC: u16 = 0;
+const FX_COLOR_WIPE: u16 = 3;
 /// `CALL_MODE_NOTIFICATION`
 const NOTIFICATION: u8 = crate::call_mode::NOTIFICATION;
 
@@ -35,7 +35,7 @@ impl StairwayWipe {
   fn effect_time(cx: &Cx) -> u32 { cx.now.wrapping_add(cx.light.timebase) }
 
   /// `colorUpdated(CALL_MODE_NOTIFICATION)` with `effectCurrent` set
-  fn color_updated(cx: &mut Cx, effect: u8) {
+  fn color_updated(cx: &mut Cx, effect: u16) {
     crate::color_updated_legacy(cx.light, effect);
     cx.act(Action::StateUpdated { call_mode: NOTIFICATION });
   }

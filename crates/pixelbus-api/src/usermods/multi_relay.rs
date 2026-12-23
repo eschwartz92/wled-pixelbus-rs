@@ -34,10 +34,15 @@ pub struct Relay {
   pub button: i8,
   /// seconds after the light changed (at most 600)
   pub delay: u16,
+  /// AI: (wled/WLED#6063, there behind MULTI_RELAY_OVERLAY: while the relay is on, this many LEDs from this one on show
+  /// a color; -1: none)
+  pub ol_index: i16,
+  pub ol_count: u8,
+  pub ol_color: u32,
 }
 
 impl Relay {
-  const DEFAULT: Self = Self { pin: -1, active: false, invert: false, state: false, external: false, button: -1, delay: 0 };
+  const DEFAULT: Self = Self { pin: -1, active: false, invert: false, state: false, external: false, button: -1, delay: 0, ol_index: -1, ol_count: 0, ol_color: 0xFF0000 };
 }
 
 /// usermods/multi_relay `MultiRelay`
@@ -481,7 +486,11 @@ impl Usermod for MultiRelay {
     }
     write!(w, r#","MultiRelay":["{}"," relays"]"#, self.active_relay_count())?;
     for (i, r) in self.relays.iter().enumerate().filter(|(_, r)| r.pin >= 0 && r.external) {
-      write!(w, r#","Relay {i}":["#)?;
+      write!(w, r#","Relay {i}"#)?;
+      if r.ol_index >= 0 {
+        write!(w, " (OL:{},#{})", r.ol_index, r.ol_count)?;
+      }
+      w.write_str(r#"":["#)?;
       let html = format!(
         r#"<button class="btn btn-xs" onclick="requestJson({{MultiRelay:{{relay:{i},on:{}}}}});"><i class="icons {}">&#xe08f;</i></button>"#,
         !r.state,
@@ -533,8 +542,8 @@ impl Usermod for MultiRelay {
     for (i, r) in self.relays.iter().enumerate() {
       write!(
         w,
-        r#","relay-{i}":{{"pin":{},"active-high":{},"delay-s":{},"external":{},"button":{}}}"#,
-        r.pin, r.invert, r.delay, r.external, r.button
+        r##","relay-{i}":{{"pin":{},"active-high":{},"delay-s":{},"external":{},"button":{},"OL-index":{},"OL-count":{},"OL-color":"#{:06x}"}}"##,
+        r.pin, r.invert, r.delay, r.external, r.button, r.ol_index, r.ol_count, r.ol_color
       )?;
     }
     w.write_char('}')
@@ -544,10 +553,15 @@ impl Usermod for MultiRelay {
   fn append_config_data(&self, w: &mut dyn Write, _c: &Config) -> fmt::Result {
     w.write_str("addInfo('MultiRelay:PCF8574-address',1,'<i>(not hex!)</i>');")?;
     w.write_str("addInfo('MultiRelay:broadcast-sec',1,'(MQTT message)');")?;
+    write!(
+      w,
+      "for(let i=0;i<{MAX_RELAYS};i++){{let p='MultiRelay:relay-'+i+':';addInfo(p+'OL-index',1,'<i>first overlay LED (-1 to disable)</i>');\
+       addInfo(p+'OL-count',1,'<i>number of overlay LEDs (0-255)</i>');addInfo(p+'OL-color',1,'<i>overlay color when relay is on</i>');}}"
+    )?;
     w.write_str("d.extra.push({'MultiRelay':{pin:[['P0',100],['P1',101],['P2',102],['P3',103],['P4',104],['P5',105],['P6',106],['P7',107]]}});")
   }
 
-  /// `readFromConfig()`: true once "use-PCF8574" is there
+  /// `readFromConfig()`: true once the first relay's "OL-color" is there
   fn read_from_config(&mut self, um: &[u8], c: &mut Config) -> bool {
     let Some(Val::Obj(top)) = json::get(um, "MultiRelay") else { return false };
     self.enabled = cfg_bool(top, "enabled", self.enabled);
@@ -572,12 +586,34 @@ impl Usermod for MultiRelay {
       r.delay = cfg_int(o, "delay-s", r.delay).min(600);
       // (int8_t button : 4: the low four bits, sign-extended)
       r.button = (cfg_int(o, "button", r.button) << 4) >> 4;
+      r.ol_index = cfg_int(o, "OL-index", r.ol_index);
+      r.ol_count = cfg_int(o, "OL-count", r.ol_count);
+      // ("#rrggbb"; strtoul() stops at the first character that is no hex digit)
+      if let Some(Val::Str([b'#', hex @ ..])) = json::get(o, "OL-color") {
+        if hex.len() == 6 {
+          let digits = hex.iter().map_while(|c| (*c as char).to_digit(16));
+          r.ol_color = digits.fold(0, |v, d| v << 4 | d);
+        }
+      }
     }
     if self.init_done {
       // (deallocate the old pins and set the new ones up: the next loop())
       self.reinit = true;
     }
-    !matches!(json::get(top, "use-PCF8574"), None | Some(Val::Null))
+    matches!(json::get(top, "relay-0"), Some(Val::Obj(o)) if !matches!(json::get(o, "OL-color"), None | Some(Val::Null)))
+  }
+
+  fn draws_overlay(&self) -> bool { self.enabled && self.relays.iter().any(|r| r.pin >= 0 && r.state && r.ol_count > 0 && r.ol_index >= 0) }
+
+  /// `handleOverlayDraw()`: the LEDs of each relay that is on
+  fn handle_overlay_draw(&mut self, _cx: &mut Cx, leds: &mut [u32]) {
+    if !self.enabled {
+      return;
+    }
+    for r in self.relays.iter().filter(|r| r.pin >= 0 && r.state && r.ol_index >= 0) {
+      let start = r.ol_index as usize;
+      leds.iter_mut().skip(start).take(r.ol_count as usize).for_each(|p| *p = r.ol_color);
+    }
   }
 
   /// `/relays` (`server.on()` in `connected()`)

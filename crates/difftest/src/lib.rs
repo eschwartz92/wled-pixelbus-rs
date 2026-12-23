@@ -548,25 +548,25 @@ pub mod fx {
 
   /// WLED's id for pixelbus-fx's effect at `id`: the same id when WLED has that effect there, otherwise WLED's effect of
   /// that name; None for the node's own effects (the themes)
-  pub fn wled_id(id: u8) -> Option<u8> {
+  pub fn wled_id(id: u16) -> Option<u8> {
     use std::sync::OnceLock;
     static IDS: OnceLock<Vec<Option<u8>>> = OnceLock::new();
     IDS.get_or_init(|| {
-      (0..=255u8)
+      (0..pixelbus_fx::MODE_COUNT)
         .map(|i| {
           let name = pixelbus_fx::effect_data(i)?.split('@').next()?;
-          if mode_data(i).split('@').next() == Some(name) {
-            Some(i)
+          if u8::try_from(i).is_ok_and(|i| mode_data(i).split('@').next() == Some(name)) {
+            Some(i as u8)
           } else {
             mode_by_name(name)
           }
         })
         .collect()
-    })[id as usize]
+    }).get(id as usize).copied().flatten()
   }
 
   /// pixelbus-fx's id for WLED's effect at `wled` (the inverse of `wled_id`)
-  pub fn rust_id(wled: u8) -> Option<u8> { (0..=255u8).find(|&i| wled_id(i) == Some(wled)) }
+  pub fn rust_id(wled: u8) -> Option<u16> { (0..pixelbus_fx::MODE_COUNT).find(|&i| wled_id(i) == Some(wled)) }
 
   /// WLED's fixed palettes (0 to 72); from 73 up to pixelbus-fx's `FIXED_PALETTE_COUNT` are the node's own 50
   pub const WLED_FIXED_PALETTES: u8 = 73;

@@ -17,6 +17,8 @@ pub struct PwmFan {
   pub min_percent: u8,
   pub max_percent: u8,
   pub irqs_per_rotation: u8,
+  /// AI: (wled/WLED#6055: for a fan driver that runs the fan when the pin is low)
+  pub invert: bool,
   speed: u8,
   locked: bool,
   rpm: u16,
@@ -41,6 +43,7 @@ impl PwmFan {
       min_percent: 0,
       max_percent: 100,
       irqs_per_rotation: 2,
+      invert: false,
       speed: 0,
       locked: false,
       rpm: 0,
@@ -70,7 +73,7 @@ impl PwmFan {
     // Preserve upstream's disabled guard, including its no-op updateFanSpeed(0) after disabling.
     if self.enabled {
       if let Some(ch) = self.channel {
-        cx.hw.pwm_write(ch, duty as u32);
+        cx.hw.pwm_write(ch, if self.invert { 255 - duty } else { duty } as u32);
       }
     }
   }
@@ -171,7 +174,7 @@ impl Usermod for PwmFan {
   fn add_to_config(&self, w: &mut dyn Write, _: &Config) -> fmt::Result {
     write!(
       w,
-      r#", "PWM-fan":{{"enabled":{},"PWM-pin":{},"tacho-pin":{},"tacho-update-s":{},"target-temp-C":{},"min-PWM-percent":{},"max-PWM-percent":{},"IRQs-per-rotation":{}}}"#,
+      r#", "PWM-fan":{{"enabled":{},"PWM-pin":{},"tacho-pin":{},"tacho-update-s":{},"target-temp-C":{},"min-PWM-percent":{},"max-PWM-percent":{},"IRQs-per-rotation":{},"invert-PWM":{}}}"#,
       self.enabled,
       self.pwm_pin,
       self.tacho_pin,
@@ -179,7 +182,8 @@ impl Usermod for PwmFan {
       JsonFloat(self.target),
       self.min_percent,
       self.max_percent,
-      self.irqs_per_rotation
+      self.irqs_per_rotation,
+      self.invert
     )
   }
   fn read_from_config(&mut self, um: &[u8], _: &mut Config) -> bool {
@@ -197,8 +201,9 @@ impl Usermod for PwmFan {
     self.min_percent = cfg_int(top, "min-PWM-percent", self.min_percent).min(100);
     self.max_percent = cfg_int(top, "max-PWM-percent", self.max_percent).clamp(self.min_percent, 100);
     self.irqs_per_rotation = cfg_int(top, "IRQs-per-rotation", self.irqs_per_rotation).max(1);
+    self.invert = cfg_bool(top, "invert-PWM", self.invert);
     self.reinit |= self.init_done && old != (self.tacho_pin, self.pwm_pin);
-    !matches!(json::get(top, "IRQs-per-rotation"), None | Some(Val::Null))
+    !matches!(json::get(top, "invert-PWM"), None | Some(Val::Null))
   }
   fn add_to_json_info(&self, w: &mut dyn Write, _: &InfoCx) -> fmt::Result {
     w.write_str(",\"PWM-fan\":[")?;

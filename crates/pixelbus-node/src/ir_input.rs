@@ -9,7 +9,6 @@ use embassy_time::{Duration, Instant, Timer};
 use esp_hal::gpio::Level;
 use esp_hal::rmt::{Channel, PulseCode, Rx, RxChannelConfig};
 use esp_hal::Blocking;
-use esp_println::println;
 use pixelbus_api::irrecv::{self, RAW_BUF};
 
 use crate::control::Strip;

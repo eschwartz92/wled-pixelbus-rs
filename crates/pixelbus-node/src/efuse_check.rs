@@ -6,7 +6,6 @@
 //! the router as a new device and came back at a new address. When the checksum does not match, the eFuse controller
 //! is told to read the eFuses again (ESP-IDF's `efuse_ll_set_read_cmd`), a few times.
 
-use esp_println::println;
 
 const EFUSE: usize = 0x3FF5_A000;
 /// BLK0_RDATA1: MAC bytes 2..5; BLK0_RDATA2: MAC bytes 0..1 and the checksum (bits 16..23)

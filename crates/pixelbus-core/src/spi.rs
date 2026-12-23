@@ -18,10 +18,10 @@ pub enum SpiFrameError {
 /// Start frame bytes: 4 zeros for APA102 and P9813. `sendStartFrame()` would send ceil(N/32) zeros for LPD8806 and 4
 /// for LPD6803, but `show()` calls it only on its APA102/P9813 path, so those two get none (as WS2801).
 const fn start_len(led_type: u8, _n: usize) -> usize {
-  if has_header(led_type) {
-    4
-  } else {
-    0
+  match led_type {
+    ty::HD108 => 16, // AI: (128 zero bits, as NeoPixelBus sends; FastLED 64)
+    _ if header_len(led_type) > 0 => 4,
+    _ => 0,
   }
 }
 
@@ -32,12 +32,19 @@ const fn end_len(led_type: u8, n: usize) -> usize {
     ty::LPD6803 => n.div_ceil(8),
     ty::LPD8806 => n.div_ceil(32),
     ty::P9813 => 4,
+    ty::HD108 => n / 2 + 4, // AI: (0xFF, as FastLED: the clocks that push the data through to the last LED)
     _ => 0,
   }
 }
 
-/// APA102 and P9813 send a header byte before each pixel.
-const fn has_header(led_type: u8) -> bool { matches!(led_type, ty::APA102 | ty::P9813) }
+/// APA102 and P9813 send a header byte before each pixel, HD108 two.
+const fn header_len(led_type: u8) -> usize {
+  match led_type {
+    ty::APA102 | ty::P9813 => 1,
+    ty::HD108 => 2, // AI
+    _ => 0,
+  }
+}
 
 /// Bytes `SpiBus::show()` sends for `pixels` encoded pixels of `pixel_bytes` each.
 pub const fn required_len(led_type: u8, pixels: u16, pixel_bytes: u8) -> Result<usize, SpiFrameError> {
@@ -45,7 +52,7 @@ pub const fn required_len(led_type: u8, pixels: u16, pixel_bytes: u8) -> Result<
     return Err(SpiFrameError::UnsupportedType);
   }
   let n = pixels as usize;
-  let wire = pixel_bytes as usize + has_header(led_type) as usize;
+  let wire = pixel_bytes as usize + header_len(led_type);
   if n * wire == 0 {
     return Ok(0); // no encode buffer (allocateEncodeBuffer() of 0 bytes): show() sends nothing
   }
@@ -72,7 +79,11 @@ pub fn materialize(led_type: u8, compact: &[u8], pixels: u16, pixel_bytes: u8, a
   let mut at = start;
   for i in 0..n {
     let px = &compact[i * pb..(i + 1) * pb];
-    if has_header(led_type) {
+    if led_type == ty::HD108 {
+      // AI: (a one, then the three 5-bit current gains, all at full: the brightness is in the 16-bit values)
+      out[at..at + 2].fill(0xFF);
+      at += 2;
+    } else if header_len(led_type) > 0 {
       out[at] = if led_type == ty::APA102 {
         0xE0 | (apa102_hw_bri & 0x1F) // (setApa102HwBri() keeps 5 bits)
       } else {
@@ -86,7 +97,7 @@ pub fn materialize(led_type: u8, compact: &[u8], pixels: u16, pixel_bytes: u8, a
     at += pb;
   }
   let end = end_len(led_type, n);
-  out[at..at + end].fill(if led_type == ty::LPD8806 { 0xFF } else { 0 });
+  out[at..at + end].fill(if matches!(led_type, ty::LPD8806 | ty::HD108) { 0xFF } else { 0 });
   Ok(at + end)
 }
 // AI: end

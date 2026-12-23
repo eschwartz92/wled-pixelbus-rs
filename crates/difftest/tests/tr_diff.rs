@@ -124,7 +124,7 @@ fn transitions() {
   // (not usermods/user_fx's: seg_diff covers their transitions, and leaving them out keeps this random sequence)
   let user_fx = [169u8, 170, 171, 221, 222, 223, 224, 225, 226];
   // AI: (by WLED's id: the node's themes, when a build has them, take WLED's reserved ids and move the usermods' up)
-  let ids: Vec<u8> = (0..fx::MODE_COUNT).filter(|&i| cpp::wled_id(i).is_some_and(|w| !user_fx.contains(&w)) && !fx::is_2d_only(i)).collect();
+  let ids: Vec<u16> = (0..fx::MODE_COUNT).filter(|&i| cpp::wled_id(i).is_some_and(|w| !user_fx.contains(&w)) && !fx::is_2d_only(i)).collect();
   // styles that do something different in 1D, and the 2D ones (which fall back to plain clips)
   let styles = [0u8, 0, 0, 1, 2, 3, 4, 5, 8, 0x10, 0x11, 6, 7, 9, 0x0A, 0x0E, 0x12, 0x17];
   let transitions = [0u16, 100, 350, 700, 750, 1500, 3000];
@@ -132,7 +132,7 @@ fn transitions() {
   for run in 0..400 {
     let len = [1, 2, 7, 30, 1 + r.below(150) as usize][run % 5];
     // effects WLED runs into undefined behavior with on a 1-LED segment (Flow divides by zero)
-    let ids: Vec<u8> = ids.iter().copied().filter(|&m| len > 1 || m != fx::fx::FLOW).collect();
+    let ids: Vec<u16> = ids.iter().copied().filter(|&m| len > 1 || m != fx::fx::FLOW).collect();
     let seed = (r.u32()) | 1;
     let gamma_on = run % 3 != 2;
     let (fwd, inv) = cpp::gamma([2.2, 2.8][run % 2], gamma_on);

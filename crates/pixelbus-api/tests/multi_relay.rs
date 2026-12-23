@@ -106,20 +106,20 @@ const TWO: &str = r#"{"MultiRelay":{"enabled":true,"use-PCF8574":false,"relay-0"
 fn config_defaults_round_trip_and_bounds() {
   let w = World::new();
   let m = MultiRelay::new();
-  let defaults = r#","MultiRelay":{"enabled":false,"use-PCF8574":false,"PCF8574-address":32,"broadcast-sec":60,"HA-autodiscovery":false,"relay-0":{"pin":-1,"active-high":false,"delay-s":0,"external":false,"button":-1},"relay-1":{"pin":-1,"active-high":false,"delay-s":0,"external":false,"button":-1},"relay-2":{"pin":-1,"active-high":false,"delay-s":0,"external":false,"button":-1},"relay-3":{"pin":-1,"active-high":false,"delay-s":0,"external":false,"button":-1}}"#;
+  let defaults = r##","MultiRelay":{"enabled":false,"use-PCF8574":false,"PCF8574-address":32,"broadcast-sec":60,"HA-autodiscovery":false,"relay-0":{"pin":-1,"active-high":false,"delay-s":0,"external":false,"button":-1,"OL-index":-1,"OL-count":0,"OL-color":"#ff0000"},"relay-1":{"pin":-1,"active-high":false,"delay-s":0,"external":false,"button":-1,"OL-index":-1,"OL-count":0,"OL-color":"#ff0000"},"relay-2":{"pin":-1,"active-high":false,"delay-s":0,"external":false,"button":-1,"OL-index":-1,"OL-count":0,"OL-color":"#ff0000"},"relay-3":{"pin":-1,"active-high":false,"delay-s":0,"external":false,"button":-1,"OL-index":-1,"OL-count":0,"OL-color":"#ff0000"}}"##;
   assert_eq!(w.config(&m), defaults);
 
   let mut w = World::new();
   let mut m = MultiRelay::new();
   // no "MultiRelay": false, nothing changed
   assert!(!m.read_from_config(br#"{"Other":{}}"#, &mut w.c));
-  // no "use-PCF8574": read, but incomplete
+  // no "OL-color" (wled/WLED#6063): read, but incomplete
   assert!(!m.read_from_config(br#"{"MultiRelay":{"enabled":true}}"#, &mut w.c));
   assert!(m.enabled);
   // delay at most 600, broadcast at most 900, button a signed 4-bit field, a pin outside int8_t keeps the old one,
   // the expander dropped without global I2C pins
   let um = br#"{"MultiRelay":{"enabled":true,"use-PCF8574":true,"PCF8574-address":39,"broadcast-sec":1000,"HA-autodiscovery":true,"relay-0":{"pin":4,"active-high":true,"delay-s":700,"external":true,"button":8},"relay-1":{"pin":128,"button":7},"relay-2":{"delay-s":-5,"button":-9}}}"#;
-  assert!(m.read_from_config(um, &mut w.c));
+  assert!(!m.read_from_config(um, &mut w.c));
   assert_eq!((m.use_pcf8574, m.addr_pcf8574, m.periodic_broadcast_sec, m.ha_autodiscovery), (false, 39, 900, true));
   let r = m.relays;
   assert_eq!((r[0].pin, r[0].invert, r[0].delay, r[0].external, r[0].button), (4, true, 600, true, -8));
@@ -309,7 +309,7 @@ fn info_and_page_script() {
   );
   let mut s = String::new();
   m.append_config_data(&mut s, &w.c).unwrap();
-  assert_eq!(s, "addInfo('MultiRelay:PCF8574-address',1,'<i>(not hex!)</i>');addInfo('MultiRelay:broadcast-sec',1,'(MQTT message)');d.extra.push({'MultiRelay':{pin:[['P0',100],['P1',101],['P2',102],['P3',103],['P4',104],['P5',105],['P6',106],['P7',107]]}});");
+  assert_eq!(s, "addInfo('MultiRelay:PCF8574-address',1,'<i>(not hex!)</i>');addInfo('MultiRelay:broadcast-sec',1,'(MQTT message)');for(let i=0;i<4;i++){let p='MultiRelay:relay-'+i+':';addInfo(p+'OL-index',1,'<i>first overlay LED (-1 to disable)</i>');addInfo(p+'OL-count',1,'<i>number of overlay LEDs (0-255)</i>');addInfo(p+'OL-color',1,'<i>overlay color when relay is on</i>');}d.extra.push({'MultiRelay':{pin:[['P0',100],['P1',101],['P2',102],['P3',103],['P4',104],['P5',105],['P6',106],['P7',107]]}});");
 }
 
 #[test]
@@ -420,5 +420,31 @@ fn switch_sets_relays_and_other_buttons_pass() {
   let mut w = World::new();
   let mut m = relay_mod(&mut w, &BUTTONS.replace(r#""enabled":true"#, r#""enabled":false"#));
   assert!(!press(&mut m, &mut w, 0, TYPE_PUSH, &mut rt, true, 1000));
+}
+
+/// wled/WLED#6063: the LEDs of a relay that is on show its color
+#[test]
+fn a_relay_that_is_on_paints_its_leds() {
+  let mut w = World::new();
+  let um = r##"{"MultiRelay":{"enabled":true,"use-PCF8574":false,"relay-0":{"pin":4,"external":true,"OL-index":2,"OL-count":3,"OL-color":"#00a0FF"},"relay-1":{"pin":5,"external":true,"OL-index":8,"OL-count":200},"relay-2":{"pin":13,"external":true,"OL-index":-1,"OL-count":4},"relay-3":{"OL-index":0,"OL-count":1}}}"##;
+  let mut m = relay_mod(&mut w, um);
+  let mut leds = [7u32; 10];
+  assert!(!m.draws_overlay());
+  m.handle_overlay_draw(&mut w.cx(0), &mut leds);
+  assert_eq!(leds, [7; 10], "all off");
+  for i in 0..4 {
+    m.switch_relay(i, true, &mut w.cx(0));
+  }
+  assert!(m.draws_overlay());
+  m.handle_overlay_draw(&mut w.cx(0), &mut leds);
+  // (relay 1 stops at the strip's end with the default red, relay 2 has no LEDs, relay 3 no pin)
+  assert_eq!(leds, [7, 7, 0xA0FF, 0xA0FF, 0xA0FF, 7, 7, 7, 0xFF0000, 0xFF0000]);
+  assert!(w.config(&m).contains(r##""OL-index":2,"OL-count":3,"OL-color":"#00a0ff"}"##));
+  // a color that is no "#rrggbb" keeps the old one; the first LED past the end draws nothing
+  m.read_from_config(r##"{"MultiRelay":{"relay-0":{"OL-color":"red","OL-index":10}}}"##.as_bytes(), &mut w.c);
+  assert_eq!(m.relays[0].ol_color, 0xA0FF);
+  let mut leds = [7u32; 10];
+  m.handle_overlay_draw(&mut w.cx(0), &mut leds);
+  assert_eq!(leds[..8], [7; 8]);
 }
 // AI: end

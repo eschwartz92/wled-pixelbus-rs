@@ -101,8 +101,7 @@ impl DeepSleep {
     // weekdayMondayFirst(): 1 Monday ... 7 Sunday
     let weekday = if tm.wday == 1 { 7 } else { tm.wday as i32 - 1 };
     let mut min_difference = i32::MAX;
-    let timers = &cx.config.timers;
-    for t in &timers.entries[..timers.len as usize] {
+    for t in &cx.config.timers.entries {
       // only regular enabled timers whose date range has today
       if !t.enabled() || !t.regular() || !crate::timers::in_date_range(tm.month as u8, tm.day as u8, *t) {
         continue;

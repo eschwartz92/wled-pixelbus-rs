@@ -123,9 +123,9 @@ async fn apply_builtin(action: BuiltinAction, white_last: &mut u8, color_index: 
       let color = (color & 0x00FF_FFFF) | (((if on { *white_last } else { 0 }) as u32) << 24);
       apply_segment(color, None, false, strip).await
     }
-    BuiltinAction::Effect(effect) => apply_effect(Some(effect), None, None, None, strip).await,
+    BuiltinAction::Effect(effect) => apply_effect(Some(effect as u16), None, None, None, strip).await,
     BuiltinAction::EffectRelative(amount) => {
-      let effect = crate::light(|l| l.segs[l.first_selected()].seg.mode.saturating_add_signed(amount).min(pixelbus_fx::MODE_COUNT - 1));
+      let effect = crate::light(|l| l.segs[l.first_selected()].seg.mode.saturating_add_signed(amount as i16).min(pixelbus_fx::MODE_COUNT - 1));
       apply_effect(Some(effect), None, None, None, strip).await
     }
     BuiltinAction::PaletteRelative(amount) => {
@@ -181,7 +181,7 @@ async fn apply_segment(color: u32, cct: Option<u8>, static_mode: bool, strip: St
   apply_json(body.as_bytes(), strip).await
 }
 
-async fn apply_effect(effect: Option<u8>, speed: Option<u8>, intensity: Option<u8>, palette: Option<u8>, strip: Strip) -> bool {
+async fn apply_effect(effect: Option<u16>, speed: Option<u8>, intensity: Option<u8>, palette: Option<u8>, strip: Strip) -> bool {
   let all = crate::config(|c| c.infrared.apply_to_all_selected);
   let main = crate::light(|l| l.main_seg);
   let mut fields = String::new();

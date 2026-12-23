@@ -6,7 +6,6 @@ use alloc::vec::Vec;
 use core::cell::RefCell;
 use critical_section::Mutex;
 use embassy_time::{Duration, Timer};
-use esp_println::println;
 
 /// The ESP32's ROM flash routines, as esp-storage drives them: run from RAM with interrupts held off and the second
 /// core parked in RAM (no code from flash may run while the flash is busy), the flash unlocked before writing.

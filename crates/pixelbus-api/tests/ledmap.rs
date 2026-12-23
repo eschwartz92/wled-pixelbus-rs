@@ -77,7 +77,7 @@ fn state_and_info() {
   let mut s = String::new();
   write_state(&mut s, &l, -1, 1).unwrap();
   assert!(s.contains(r#""ledmap":2,"#), "{s}");
-  let i = Info {
+  let i = Info { claps: None,
     name: pixelbus_api::cfg::Text32::new("n"),
     leds: 30,
     lc: 1,
@@ -86,6 +86,12 @@ fn state_and_info() {
     live_seg: -1,
     udp_port: 21324,
     live_ip: None,
+    link: None,
+    crash: "",
+    temp: None, // AI
+    still: None, // AI
+    music: None, // AI
+    bind: Default::default(), // AI
     ip: [0; 4],
     mac: [0; 6],
     bssid: [0; 6],

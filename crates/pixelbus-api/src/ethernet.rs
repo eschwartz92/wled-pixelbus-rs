@@ -367,6 +367,7 @@ pub fn check_node_pins(
   if leds.relay_pin >= 0 {
     claim(leds.relay_pin as u8);
   }
+  // (AI: not the status LED: it gives way)
   for button in buttons.active().iter().copied().filter(|button| button.enabled()) {
     claim(button.pin as u8);
   }

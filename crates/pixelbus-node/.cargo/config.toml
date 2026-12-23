@@ -9,7 +9,12 @@ target = "xtensa-esp32-none-elf"
 # (esp-hal's linker scripts need a GCC ld: PlatformIO's toolchain-xtensa-esp-elf, GCC 15.2)
 # (-Zlocation-detail=none: no file/line text for panics, 52 KB of the image; the messages and the backtrace stay,
 # and the ELF's debug information places the backtrace)
-rustflags = ["-C", "link-arg=-nostartfiles", "-C", "link-arg=-Tlinkall.x", "-Zlocation-detail=none", "-Zfmt-debug=none"]
+# (panic=immediate-abort: a failed check stops where it is, without the message and the code that writes it, 47 KB of the image;
+# main.rs `__user_exception` keeps the address and restarts)
+# (-inline-threshold=5: only functions no larger than the call are copied into their callers: 29 KB of the image, frame
+# times at 120 LEDs unchanged within 1.5% (RESULTS.md 2026-12-22). The per-pixel path of pixelbus-core and
+# transition.rs says #[inline(always)] where it needs to)
+rustflags = ["-C", "link-arg=-nostartfiles", "-C", "link-arg=-Tlinkall.x", "-Zlocation-detail=none", "-Zfmt-debug=none", "-Zunstable-options", "-Cpanic=immediate-abort", "-C", "llvm-args=-inline-threshold=5"]
 
 [unstable]
 build-std = ["core", "alloc"]
