@@ -93,7 +93,10 @@ $("send").addEventListener("click", async () => {
   let slot = 0;
   try { const l = await (await fetch("http://" + host + "/edit?func=list")).json(); const used = new Set(l.map((f) => /^\/?fx(\d+)\.json$/.exec(f.name)).filter(Boolean).map((m) => +m[1])); while (used.has(slot) && slot < 15) slot++; } catch (e) { /* cross-origin: no list */ }
   const b = "----gal", body = `--${b}\r\nContent-Disposition: form-data; name="data"; filename="/fx${slot}.json"\r\n\r\n${JSON.stringify(cur)}\r\n--${b}--\r\n`;
-  try { await fetch("http://" + host + "/upload", { method: "POST", mode: "no-cors", headers: { "Content-Type": "multipart/form-data; boundary=" + b }, body }); msg("Sent as fx" + slot + ".json. Open your light's page: the effect is at the end of its effect list."); }
+  try { const r = await fetch("http://" + host + "/upload", { method: "POST", headers: { "Content-Type": "multipart/form-data; boundary=" + b }, body });
+    if (r.status === 403) return msg("Your light takes files only from pages on your own network. Press Download, then add the file on your light's page: More, Files.");
+    if (!r.ok) return msg(r.status === 401 ? "Your light is locked with a PIN. Unlock it on its own page first." : "The light answered " + r.status + ".");
+    msg("Sent as fx" + slot + ".json. Open your light's page: the effect is at the end of its effect list."); }
   catch (e) { msg("Could not reach " + host + "."); }
 });
 localStorage.getItem && ($("addr").value = (() => { try { return localStorage.getItem("lightaddr") || ""; } catch (e) { return ""; } })());

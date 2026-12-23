@@ -1,0 +1,1 @@
+{"v":1,"name":"Plasma clouds","tags":["formula","matrix"],"sliders":{"speed":{"label":"Speed","default":60},"intensity":{"label":"Detail","default":90}},"palette":{"default":11},"layers":[{"expr":{"color":"sin(x+t)/2+sin(y*2-t/2)/2+noise((x+y)*intensity/24,t)","light":"80+noise(x*intensity/16,y*3-t)"}}]}

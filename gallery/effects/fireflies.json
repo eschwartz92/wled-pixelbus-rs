@@ -1,0 +1,1 @@
+{"v":1,"name":"Slow fireflies","tags":["formula","calm"],"sliders":{"speed":{"label":"Speed","default":50},"intensity":{"label":"How many","default":90}},"palette":{"default":20},"layers":[{"expr":{"color":"r*7","light":"rand(i+(t+r)/256*31)<intensity?tri(t+r)*tri(t+r)/255:0"}}]}

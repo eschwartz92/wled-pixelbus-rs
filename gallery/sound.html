@@ -18,8 +18,10 @@ h1 { font-size: 1.3rem; margin: 0 0 4px; }
 button { background: var(--accent); color: #fff; border: 0; border-radius: 10px; padding: 10px 14px; font: inherit; min-height: 44px; cursor: pointer; }
 button.ghost { background: transparent; color: inherit; border: 1px solid var(--line); }
 input[type=text] { background: var(--bg); color: inherit; border: 1px solid var(--line); border-radius: 10px; padding: 10px; font: inherit; min-height: 44px; flex: 1 1 10rem; min-width: 0; }
+select { background: var(--bg); color: inherit; border: 1px solid var(--line); border-radius: 10px; padding: 8px; font: inherit; min-height: 44px; max-width: 100%; }
 input[type=range] { width: 100%; }
 canvas { width: 100%; height: 120px; border-radius: 10px; background: #000; border: 1px solid var(--line); display: block; }
+[hidden] { display: none !important; }
 #stat[data-k=ok] { color: var(--ok); } #stat[data-k=bad] { color: var(--bad); }
 </style>
 </head>
@@ -27,30 +29,123 @@ canvas { width: 100%; height: 120px; border-radius: 10px; background: #000; bord
 <main>
   <section class="card">
     <h1>Phone microphone</h1>
-    <div class="sub">This page listens to this device's microphone, works out the loudness, the beat and sixteen frequency bands, and sends them to your light about 40 times a second, as a light with its own microphone would. Its sound-reactive effects then follow what this device hears. Nothing is recorded or sent anywhere else.</div>
-    <div class="row"><input id="addr" type="text" inputmode="decimal" placeholder="Your light's address, e.g. 192.168.1.50" aria-label="Your light's address"></div>
+    <div class="sub" id="intro">This page listens to this device's microphone, works out the loudness, the tempo and its beats, and sixteen frequency bands, and sends them to your light about 40 times a second, as a light with its own microphone would. Its sound-reactive effects then follow what this device hears. Nothing is recorded or sent anywhere else.</div>
+    <div class="row" id="addrrow"><input id="addr" type="text" inputmode="decimal" placeholder="Your light's address, e.g. 192.168.1.50" aria-label="Your light's address"></div>
     <div class="row"><button id="go">Start</button><button id="stop" class="ghost" disabled>Stop</button><span id="stat" class="sub" role="status">Not started</span></div>
   </section>
   <section class="card">
     <canvas id="bars" aria-label="What the light receives: sixteen bands and the beat"></canvas>
     <label class="sub" for="gain">Sensitivity <output id="gainout">1.0x</output></label>
     <input id="gain" type="range" min="0.2" max="6" step="0.1" value="1">
+    <div class="row"><b id="bpm" aria-live="off">Listening for a beat...</b><label class="sub" for="phrase">Another effect</label>
+      <select id="phrase"><option value="0">only when I pick one</option><option value="16">every 16 beats</option><option value="32">every 32 beats</option><option value="64">every 64 beats</option></select></div>
     <div class="row" id="fxrow"></div>
   </section>
-  <section class="card sub">
+  <section class="card sub" id="needs">
     <b>Needs:</b> Chrome or Edge (Android, Windows, macOS) and this page from an https address, or from localhost on a computer. Chrome asks whether this page may reach devices on your local network: allow it. iPhone and iPad browsers cannot do this. Keep this page open and the screen on; the light goes back to its own microphone a second after the sound stops coming.
   </section>
 </main>
 <script>
 "use strict";
+const HUB = false; // (true when pixelbus-companion serves it: the sound goes through that program, to the lights chosen there)
 const $ = (id) => document.getElementById(id);
+let to = null; // (HUB: the names of the lights that follow, once told)
 let ws = null, ctx = null, stream = null, timer = 0, sent = 0, lastBeat = 0, avgLow = 0, smooth = 0;
 try { $("addr").value = localStorage.getItem("pixelbus-addr") || new URLSearchParams(location.search).get("light") || ""; } catch (e) { /* no storage */ }
 const say = (t, k) => { $("stat").textContent = t; $("stat").dataset.k = k || ""; };
 $("gain").addEventListener("input", () => { $("gainout").textContent = (+$("gain").value).toFixed(1) + "x"; });
 
+// what is different when it goes through the computer
+if (HUB) {
+  document.title = "Sound for your lights"; document.querySelector("h1").textContent = document.title; $("addrrow").hidden = true;
+  $("intro").textContent = "Your lights move to what this phone's microphone hears. Only how loud each pitch is goes to your computer, and from there to the lights. Nothing is recorded or leaves your home network.";
+  $("needs").textContent = "Keep this page open; the screen stays on meanwhile. When you stop, each light goes back to its own microphone, or to making its movement up if it has none.";
+}
+/* the screen stays on while it listens: a phone that locks takes the microphone from the page */
+let awake = null;
+async function stayAwake() { try { awake = ctx && await navigator.wakeLock.request("screen"); } catch (e) { /* (not offered, or the battery is low) */ } }
+document.addEventListener("visibilitychange", () => { if (ctx && !document.hidden) { stayAwake(); if (ctx.state === "suspended") ctx.resume(); } });
+
 /* the sixteen bands of WLED's AudioReactive (its GEQ channels), in Hz */
 const EDGES = [43, 86, 129, 216, 301, 430, 560, 818, 1076, 1421, 1895, 2412, 3015, 3704, 4479, 5340, 9259];
+
+/* ---- the tempo: how strongly the sound starts anew (the rise of its bands) is kept for the last eight seconds in steps
+   of 20 ms; the distance at which that repeats is the beat's length, and where the rises fall is the beat's place. The
+   next beats are then known before they are heard, so a quiet one is not missed and a loud note between them is no beat.
+   (tools/beat_test.js runs this part by itself) */
+/* tempo-begin */
+function makeTempo() {
+  const STEP = 20, N = 400, on = new Float32Array(N); // (8 s)
+  let head = 0, first = 0, last = null, checked = 0, period = 0, anchor = 0, sure = 0, beats = 0, next = 0, misses = 0;
+  const at = (i) => on[((i % N) + N) % N];
+  function put(t, rise) {
+    const i = Math.floor(t / STEP);
+    if (!first) { first = i; head = i; }
+    if (i - head > N) { reset(); first = i; head = i; }
+    while (head < i) on[++head % N] = 0;
+    on[i % N] = Math.max(on[i % N], rise);
+  }
+  function reset() { on.fill(0); first = 0; period = 0; sure = 0; beats = 0; misses = 0; }
+  // the beat's length: the lag from 60 to 180 a minute at which the rises repeat best, with its second and fourth
+  // multiple (a real beat repeats there too), those near 120 a little ahead (people tap there)
+  function measure() {
+    const n = Math.min(N, head - first); if (n < 200) return null; // (four seconds)
+    const x = new Float32Array(n); let mean = 0;
+    for (let k = 0; k < n; k++) { x[k] = at(head - n + 1 + k); mean += x[k] / n; }
+    let power = 0; for (let k = 0; k < n; k++) { x[k] -= mean; power += x[k] * x[k] / n; }
+    if (power < 4) return null; // (silence, or one even noise)
+    // (smoothed over three steps: a beat that falls between two of them)
+    const y = x.map((v, k) => (v * 2 + (x[k - 1] || 0) + (x[k + 1] || 0)) / 4); let py = 0; for (const v of y) py += v * v / n;
+    const ac = (lag) => { let s = 0; for (let k = lag; k < n; k++) s += y[k] * y[k - lag]; return s / (n - lag) / py; };
+    const peak = (lag) => { const i = Math.round(lag); return Math.max(ac(i - 1), ac(i), ac(i + 1)); };
+    let best = 0, score = -1, strong = 0;
+    for (let lag = 16.5; lag <= 50; lag += 0.25) { // (182 to 60 a minute)
+      const r = peak(lag), r2 = lag * 2 < n * 0.7 ? peak(lag * 2) : r, r4 = lag * 4 < n * 0.7 ? peak(lag * 4) : r2;
+      const prior = Math.exp(-0.5 * Math.pow(Math.log2(60000 / (lag * STEP) / 120) / 0.9, 2)), sc = (r + r2 + r4) / 3 * prior;
+      if (sc > score) { score = sc; best = lag; strong = (r + r2 + r4) / 3; }
+    }
+    // finer and with its place: the length and start whose beats hold the most rise
+    let top = -1, len = best, off = 0;
+    // (how strong the rises are on a beat of this length begun `o` steps ago)
+    const fold = (p, o) => { let s = 0, c = 0; for (let q = n - 1 - o; q >= 1; q -= p) { const i = Math.round(q); s += Math.max(y[i], y[i - 1], y[i + 1] ?? -99) + mean; c++; } return c ? s / c : 0; };
+    for (let p = best - 0.6; p <= best + 0.6; p += 0.05) for (let o = 0; o < p; o += 0.5) {
+      let s = 0, c = 0;
+      for (let q = n - 1 - o; q >= 1; q -= p) { const i = Math.floor(q), f = q - i, w = 0.6 + 0.4 * q / n; s += w * (y[i] * (1 - f) + (y[i + 1] || 0) * f); c += w; }
+      if (c && s / c > top) { top = s / c; len = p; off = o; }
+    }
+    // twice or half as fast? Above 135 a minute, every other beat much weaker than its neighbors: off-beats. Rises nearly as
+    // strong halfway between: beats too
+    const a = fold(len * 2, off), b = fold(len * 2, off + len);
+    if (len * STEP < 445 && Math.min(a, b) < Math.max(a, b) * 0.5) { if (b > a) off += len; len *= 2; }
+    else if (len / 2 >= 16.4 && fold(len, off + len / 2) > fold(len, off) * 0.55) { len /= 2; }
+    return { len: len * STEP, last: (head - off) * STEP + STEP / 2, strong };
+  }
+  // one step: the time in ms, the rise. `lead`: a beat is told this much ahead (the sound's own way through the page)
+  function tick(t, rise, lead) {
+    put(t, rise);
+    if (t - checked >= 500) {
+      checked = t; const m = measure();
+      if (!m || m.strong < 0.22) { if (++misses > 6 || !m) { sure = 0; } }
+      else {
+        misses = 0;
+        if (sure && Math.abs(m.len / period - 1) < 0.04) { // (the same tempo: followed softly)
+          period += (m.len - period) * 0.3;
+          let d = (m.last - anchor) % period; if (d > period / 2) d -= period; if (d < -period / 2) d += period;
+          anchor += d * 0.4; next += d * 0.4; sure = Math.min(8, sure + 1); last = null;
+        } else if (!sure || (last && Math.abs(m.len / last - 1) < 0.04)) { // (a new one, once two measures agree)
+          period = m.len; anchor = m.last; next = anchor; while (next < t + lead) next += period; sure = 1; beats = 0; last = null;
+        } else last = m.len;
+      }
+    }
+    if (!sure || !period) return { beat: false, bpm: 0, count: 0, sure: false };
+    let beat = false;
+    if (t + lead >= next) { beat = true; beats++; while (next <= t + lead) next += period; if (next - t - lead < period * 0.4) next += period; }
+    return { beat, bpm: 60000 / period, count: beats, sure: sure >= 3 };
+  }
+  return { tick, reset };
+}
+/* tempo-end */
+const TEMPO = makeTempo(); let was = null, looks = [], lookAt = 0;
 
 /* the sound sync v2 packet (audio_reactive.h `audioSyncPacket`, 44 bytes, little endian) */
 function packet(volRaw, volSmth, peak, bands, magnitude, majorPeak) {
@@ -65,16 +160,17 @@ function packet(volRaw, volSmth, peak, bands, magnitude, majorPeak) {
 
 async function start() {
   const host = $("addr").value.trim().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
-  if (!host) return say("Type your light's address first.", "bad");
-  try { localStorage.setItem("pixelbus-addr", host); } catch (e) { /* no storage */ }
+  if (!host && !HUB) return say("Type your light's address first.", "bad");
+  if (!HUB) try { localStorage.setItem("pixelbus-addr", host); } catch (e) { /* no storage */ }
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return say("This browser gives no microphone to this page (it needs https, or localhost).", "bad");
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); }
   catch (e) { return say("No microphone: " + e.message, "bad"); }
-  say("Connecting to " + host + "...");
-  ws = new WebSocket("ws://" + host + "/ws"); ws.binaryType = "arraybuffer";
-  ws.onopen = () => { say("Sending to " + host, "ok"); loadEffects(host); };
-  ws.onclose = () => { if (timer) { say("The light closed the connection. Start again.", "bad"); stop(); } };
-  ws.onerror = () => say("Cannot reach " + host + " (same Wi-Fi? Did Chrome ask about the local network?)", "bad");
+  say("Connecting to " + (HUB ? "your computer" : host) + "..."); to = null;
+  ws = new WebSocket(HUB ? "wss://" + location.host + location.pathname + "/ws" : "ws://" + host + "/ws"); ws.binaryType = "arraybuffer";
+  ws.onopen = () => { tell(host); loadEffects(host); stayAwake(); };
+  if (HUB) ws.onmessage = (e) => { try { to = JSON.parse(e.data).to; } catch (x) { return; } tell(host); };
+  ws.onclose = () => { if (timer) { say(HUB ? "Your computer ended it. Is a phone still chosen there, under Sound?" : "The light closed the connection. Start again.", "bad"); stop(); } };
+  ws.onerror = () => say(HUB ? "Cannot reach your computer. Is PixelBus Companion still running?" : "Cannot reach " + host + " (same Wi-Fi? Did Chrome ask about the local network?)", "bad");
   ctx = new (window.AudioContext || window.webkitAudioContext)();
   const src = ctx.createMediaStreamSource(stream), an = ctx.createAnalyser();
   an.fftSize = 2048; an.smoothingTimeConstant = 0.5; src.connect(an);
@@ -95,21 +191,29 @@ async function start() {
     }
     // the beat: the low bands well above their running average
     const low = (bands[0] + bands[1] + bands[2]) / 3, now = performance.now();
-    const beat = low > avgLow * 1.35 + 18 && now - lastBeat > 180; if (beat) lastBeat = now;
+    const heard = low > avgLow * 1.35 + 18 && now - lastBeat > 180; if (heard) lastBeat = now;
+    // (how much the bands rose since the last step, the bass twice; the beat as it is predicted once the tempo is known,
+    // about 40 ms ahead for the sound's way through the page and the network, else as it is heard)
+    let rise = 0; if (was) for (let k = 0; k < 16; k++) rise += Math.max(0, bands[k] - was[k]) * (k < 3 ? 2 : 1) / 19; was = bands;
+    const tempo = TEMPO.tick(now, smooth > 1 ? rise : 0, 40), beat = tempo.sure ? tempo.beat : heard;
+    $("bpm").textContent = tempo.sure ? Math.round(tempo.bpm) + " beats a minute" : "Listening for a beat...";
+    // (another of the effects below every so many beats)
+    const every = +$("phrase").value;
+    if (beat && tempo.sure && every && looks.length && tempo.count % every === 0 && ws && ws.readyState === 1) { lookAt = (lookAt + 1) % looks.length; pick(looks[lookAt]); }
     avgLow = avgLow * 0.92 + low * 0.08;
     const magnitude = Math.pow(10, best / 20) * 4096 * gain;
     if (ws && ws.readyState === 1 && ws.bufferedAmount < 2048) { ws.send(packet(vol, smooth, beat, bands, smooth > 1 ? magnitude : 0, smooth > 1 ? bestHz : 0)); sent++; }
     draw(bands, beat, smooth);
-    if (sent % 40 === 0 && ws && ws.readyState === 1) say("Sending to " + host + " (" + Math.round(bestHz) + " Hz, loudness " + Math.round(smooth) + ")", "ok");
+    if (sent % 40 === 0 && ws && ws.readyState === 1 && !HUB) say("Sending to " + host + " (" + Math.round(bestHz) + " Hz, loudness " + Math.round(smooth) + ")", "ok");
   }, 25);
 }
 function stop() {
   clearInterval(timer); timer = 0;
   if (ws) { ws.onclose = null; ws.close(); ws = null; }
   if (stream) stream.getTracks().forEach((t) => t.stop()); stream = null;
-  if (ctx) ctx.close(); ctx = null;
-  $("go").disabled = false; $("stop").disabled = true;
-  if ($("stat").dataset.k !== "bad") say("Stopped. The light uses its own microphone again.");
+  if (ctx) ctx.close(); ctx = null; if (awake) awake.release(); awake = null;
+  $("go").disabled = false; $("stop").disabled = true; TEMPO.reset(); was = null; $("bpm").textContent = "";
+  if ($("stat").dataset.k !== "bad") say(HUB ? "Stopped." : "Stopped. The light uses its own microphone again.");
 }
 function draw(bands, beat, vol) {
   const c = $("bars"), g = c.getContext("2d"), w = c.clientWidth, h = c.clientHeight, d = devicePixelRatio || 1;
@@ -119,16 +223,28 @@ function draw(bands, beat, vol) {
   bands.forEach((v, i) => { g.fillStyle = `hsl(${i * 16},90%,55%)`; const bh = (v / 255) * c.height; g.fillRect(i * bw + 2, c.height - bh, bw - 4, bh); });
   g.fillStyle = "#fff"; g.fillRect(0, c.height - 4 * d, (vol / 255) * c.width, 4 * d);
 }
+// who it goes to
+function tell(host) {
+  if (!HUB) return say("Sending to " + host, "ok");
+  if (!to) return say("Sending to your computer", "ok");
+  say(to.length ? "Sending to " + (to.length > 1 ? to.slice(0, -1).join(", ") + " and " : "") + to[to.length - 1] : "Your computer hears this phone, but no light follows yet. Choose the lights there, under Sound.", to.length ? "ok" : "");
+}
+// an effect on the light, or by its name on all that follow
+function pick(x, on) { ws.send(JSON.stringify(HUB ? { effect: x } : on ? { on: true, seg: [{ fx: x }] } : { seg: [{ fx: x }] })); }
 /* buttons for a few sound effects, when the light's effect list can be read (Chrome's local network permission) */
 async function loadEffects(host) {
-  const row = $("fxrow"); row.textContent = "";
-  let eff; try { eff = await (await fetch("http://" + host + "/json/eff", { targetAddressSpace: "local" })).json(); } catch (e) { return; }
+  const row = $("fxrow"); row.textContent = ""; looks = [];
+  let eff = null; if (!HUB) try { eff = await (await fetch("http://" + host + "/json/eff", { targetAddressSpace: "local" })).json(); } catch (e) { return; }
   for (const n of ["Spectrum Hue", "Gravimeter", "Freqwave", "Waterfall", "Beat Jump", "Ripple Peak", "Juggles"]) {
-    const id = eff.indexOf(n); if (id < 0) continue;
+    const id = HUB ? n : eff.indexOf(n); if (id === -1) continue;
+    looks.push(id);
     const b = document.createElement("button"); b.className = "ghost"; b.textContent = n;
-    b.addEventListener("click", () => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ on: true, seg: [{ fx: id }] })); });
+    b.addEventListener("click", () => { lookAt = looks.indexOf(id); if (ws && ws.readyState === 1) pick(id, true); });
     row.appendChild(b);
   }
+  if (HUB) return;
+  // (changing by itself goes on from the one that plays)
+  try { lookAt = looks.indexOf((await (await fetch("http://" + host + "/json/state", { targetAddressSpace: "local" })).json()).seg[0].fx); } catch (e) { lookAt = 0; }
 }
 $("go").addEventListener("click", start);
 $("stop").addEventListener("click", stop);
