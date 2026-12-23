@@ -580,7 +580,7 @@ pub(super) fn mode_sleep_trainer(c: &mut Ctx) {
 mod tests {
   use super::*;
 
-  fn id_of(name: &str) -> u8 { (0..MODE_COUNT).find(|&i| effect_name(i) == Some(name)).unwrap_or_else(|| panic!("{name} is registered")) }
+  fn id_of(name: &str) -> u16 { (0..MODE_COUNT).find(|&i| effect_name(i) == Some(name)).unwrap_or_else(|| panic!("{name} is registered")) }
 
   #[test]
   fn the_themes_are_registered() {

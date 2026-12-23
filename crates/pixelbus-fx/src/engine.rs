@@ -13,233 +13,235 @@ use pixelbus_core::color::{color_fade, rgbw32, w};
 
 /// `FX_MODE_*` ids of the ported effects
 pub mod fx {
-  pub const STATIC: u8 = 0;
-  pub const BLINK: u8 = 1;
-  pub const BREATH: u8 = 2;
-  pub const COLOR_WIPE: u8 = 3;
-  pub const COLOR_WIPE_RANDOM: u8 = 4;
-  pub const RANDOM_COLOR: u8 = 5;
-  pub const COLOR_SWEEP: u8 = 6;
-  pub const DYNAMIC: u8 = 7;
-  pub const COLORLOOP: u8 = 8; // mode_rainbow
-  pub const RAINBOW: u8 = 9; // mode_rainbow_cycle
-  pub const SCAN: u8 = 10;
-  pub const DUAL_SCAN: u8 = 11;
-  pub const FADE: u8 = 12;
-  pub const THEATER_CHASE: u8 = 13;
-  pub const THEATER_CHASE_RAINBOW: u8 = 14;
-  pub const RUNNING_LIGHTS: u8 = 15;
-  pub const SAW: u8 = 16;
-  pub const TWINKLE: u8 = 17;
-  pub const DISSOLVE: u8 = 18;
-  pub const DISSOLVE_RANDOM: u8 = 19;
-  pub const SPARKLE: u8 = 20;
-  pub const FLASH_SPARKLE: u8 = 21;
-  pub const HYPER_SPARKLE: u8 = 22;
-  pub const STROBE: u8 = 23;
-  pub const STROBE_RAINBOW: u8 = 24;
-  pub const MULTI_STROBE: u8 = 25;
-  pub const BLINK_RAINBOW: u8 = 26;
-  pub const ANDROID: u8 = 27;
-  pub const CHASE_COLOR: u8 = 28;
-  pub const CHASE_RANDOM: u8 = 29;
-  pub const CHASE_RAINBOW: u8 = 30;
-  pub const CHASE_FLASH: u8 = 31;
-  pub const CHASE_FLASH_RANDOM: u8 = 32;
-  pub const CHASE_RAINBOW_WHITE: u8 = 33;
-  pub const COLORFUL: u8 = 34;
-  pub const TRAFFIC_LIGHT: u8 = 35;
-  pub const COLOR_SWEEP_RANDOM: u8 = 36;
-  pub const RUNNING_COLOR: u8 = 37;
-  pub const AURORA: u8 = 38;
-  pub const RUNNING_RANDOM: u8 = 39;
-  pub const LARSON_SCANNER: u8 = 40;
-  pub const COMET: u8 = 41;
-  pub const FIREWORKS: u8 = 42;
-  pub const RAIN: u8 = 43;
-  pub const TETRIX: u8 = 44;
-  pub const FIRE_FLICKER: u8 = 45;
-  pub const GRADIENT: u8 = 46;
-  pub const LOADING: u8 = 47;
-  pub const ROLLINGBALLS: u8 = 48;
-  pub const FAIRY: u8 = 49;
-  pub const TWO_DOTS: u8 = 50;
-  pub const FAIRYTWINKLE: u8 = 51;
-  pub const RUNNING_DUAL: u8 = 52;
-  pub const IMAGE: u8 = 53;
-  pub const TRICOLOR_CHASE: u8 = 54;
-  pub const TRICOLOR_WIPE: u8 = 55;
-  pub const TRICOLOR_FADE: u8 = 56;
-  pub const LIGHTNING: u8 = 57;
-  pub const ICU: u8 = 58;
-  pub const MULTI_COMET: u8 = 59;
-  pub const DUAL_LARSON_SCANNER: u8 = 60;
-  pub const RANDOM_CHASE: u8 = 61;
-  pub const OSCILLATE: u8 = 62;
-  pub const PRIDE_2015: u8 = 63;
-  pub const JUGGLE: u8 = 64;
-  pub const PALETTE: u8 = 65;
-  pub const FIRE_2012: u8 = 66;
-  pub const COLORWAVES: u8 = 67;
-  pub const BPM: u8 = 68;
-  pub const FILLNOISE8: u8 = 69;
-  pub const NOISE16_1: u8 = 70;
-  pub const NOISE16_2: u8 = 71;
-  pub const NOISE16_3: u8 = 72;
-  pub const NOISE16_4: u8 = 73;
-  pub const COLORTWINKLE: u8 = 74;
-  pub const LAKE: u8 = 75;
-  pub const METEOR: u8 = 76;
-  pub const COPY: u8 = 77;
-  pub const RAILWAY: u8 = 78;
-  pub const RIPPLE: u8 = 79;
-  pub const TWINKLEFOX: u8 = 80;
-  pub const TWINKLECAT: u8 = 81;
-  pub const HALLOWEEN_EYES: u8 = 82;
-  pub const STATIC_PATTERN: u8 = 83;
-  pub const TRI_STATIC_PATTERN: u8 = 84;
-  pub const SPOTS: u8 = 85;
-  pub const SPOTS_FADE: u8 = 86;
-  pub const GLITTER: u8 = 87;
-  pub const CANDLE: u8 = 88;
-  pub const STARBURST: u8 = 89;
-  pub const EXPLODING_FIREWORKS: u8 = 90;
-  pub const BOUNCINGBALLS: u8 = 91;
-  pub const SINELON: u8 = 92;
-  pub const SINELON_DUAL: u8 = 93;
-  pub const SINELON_RAINBOW: u8 = 94;
-  pub const POPCORN: u8 = 95;
-  pub const DRIP: u8 = 96;
-  pub const PLASMA: u8 = 97;
-  pub const PERCENT: u8 = 98;
-  pub const RIPPLE_RAINBOW: u8 = 99;
-  pub const HEARTBEAT: u8 = 100;
-  pub const PACIFICA: u8 = 101;
-  pub const CANDLE_MULTI: u8 = 102;
-  pub const SOLID_GLITTER: u8 = 103;
-  pub const SUNRISE: u8 = 104;
-  pub const PHASED: u8 = 105;
-  pub const TWINKLEUP: u8 = 106;
-  pub const NOISEPAL: u8 = 107;
-  pub const SINEWAVE: u8 = 108;
-  pub const PHASEDNOISE: u8 = 109;
-  pub const FLOW: u8 = 110;
-  pub const CHUNCHUN: u8 = 111;
-  pub const DANCING_SHADOWS: u8 = 112;
-  pub const WASHING_MACHINE: u8 = 113;
-  pub const FX_2DPLASMAROTOZOOM: u8 = 114;
-  pub const BLENDS: u8 = 115;
-  pub const TV_SIMULATOR: u8 = 116;
-  pub const DYNAMIC_SMOOTH: u8 = 117;
-  pub const FX_2DSPACESHIPS: u8 = 118;
-  pub const FX_2DCRAZYBEES: u8 = 119;
-  pub const FX_2DGHOSTRIDER: u8 = 120;
-  pub const FX_2DBLOBS: u8 = 121;
-  pub const FX_2DSCROLLTEXT: u8 = 122;
-  pub const FX_2DDRIFTROSE: u8 = 123;
-  pub const FX_2DDISTORTIONWAVES: u8 = 124;
-  pub const FX_2DSOAP: u8 = 125;
-  pub const FX_2DOCTOPUS: u8 = 126;
-  pub const FX_2DWAVINGCELL: u8 = 127;
-  pub const PIXELS: u8 = 128;
-  pub const PIXELWAVE: u8 = 129;
-  pub const JUGGLES: u8 = 130;
-  pub const MATRIPIX: u8 = 131;
-  pub const GRAVIMETER: u8 = 132;
-  pub const PLASMOID: u8 = 133;
-  pub const PUDDLES: u8 = 134;
-  pub const MIDNOISE: u8 = 135;
-  pub const NOISEMETER: u8 = 136;
-  pub const FREQWAVE: u8 = 137;
-  pub const FREQMATRIX: u8 = 138;
-  pub const FX_2DGEQ: u8 = 139;
-  pub const WATERFALL: u8 = 140;
-  pub const FREQPIXELS: u8 = 141;
-  pub const NOISEFIRE: u8 = 143;
-  pub const PUDDLEPEAK: u8 = 144;
-  pub const NOISEMOVE: u8 = 145;
-  pub const FX_2DNOISE: u8 = 146;
-  pub const PERLINMOVE: u8 = 147;
-  pub const RIPPLEPEAK: u8 = 148;
-  pub const FX_2DFIRENOISE: u8 = 149;
-  pub const FX_2DSQUAREDSWIRL: u8 = 150;
-  pub const PACMAN: u8 = 151;
-  pub const FX_2DDNA: u8 = 152;
-  pub const FX_2DMATRIX: u8 = 153;
-  pub const FX_2DMETABALLS: u8 = 154;
-  pub const FREQMAP: u8 = 155;
-  pub const GRAVCENTER: u8 = 156;
-  pub const GRAVCENTRIC: u8 = 157;
-  pub const GRAVFREQ: u8 = 158;
-  pub const DJLIGHT: u8 = 159;
-  pub const FX_2DFUNKYPLANK: u8 = 160;
-  pub const SHIMMER: u8 = 161;
-  pub const FX_2DPULSER: u8 = 162;
-  pub const BLURZ: u8 = 163;
-  pub const FX_2DDRIFT: u8 = 164;
-  pub const FX_2DWAVERLY: u8 = 165;
-  pub const FX_2DSUNRADIATION: u8 = 166;
-  pub const FX_2DCOLOREDBURSTS: u8 = 167;
-  pub const FX_2DJULIA: u8 = 168;
-  pub const FX_2DGAMEOFLIFE: u8 = 172;
-  pub const FX_2DTARTAN: u8 = 173;
-  pub const FX_2DPOLARLIGHTS: u8 = 174;
-  pub const FX_2DSWIRL: u8 = 175;
-  pub const FX_2DLISSAJOUS: u8 = 176;
-  pub const FX_2DFRIZZLES: u8 = 177;
-  pub const FX_2DPLASMABALL: u8 = 178;
-  pub const FLOWSTRIPE: u8 = 179;
-  pub const FX_2DHIPHOTIC: u8 = 180;
-  pub const FX_2DSINDOTS: u8 = 181;
-  pub const FX_2DDNASPIRAL: u8 = 182;
-  pub const FX_2DBLACKHOLE: u8 = 183;
-  pub const WAVESINS: u8 = 184;
-  pub const ROCKTAVES: u8 = 185;
-  pub const FX_2DAKEMI: u8 = 186;
-  pub const PARTICLEVOLCANO: u8 = 187;
-  pub const PARTICLEFIRE: u8 = 188;
-  pub const PARTICLEFIREWORKS: u8 = 189;
-  pub const PARTICLEVORTEX: u8 = 190;
-  pub const PARTICLEPERLIN: u8 = 191;
-  pub const PARTICLEPIT: u8 = 192;
-  pub const PARTICLEBOX: u8 = 193;
-  pub const PARTICLEATTRACTOR: u8 = 194;
-  pub const PARTICLEIMPACT: u8 = 195;
-  pub const PARTICLEWATERFALL: u8 = 196;
-  pub const PARTICLESPRAY: u8 = 197;
-  pub const PARTICLESGEQ: u8 = 198;
-  pub const PARTICLECENTERGEQ: u8 = 199;
-  pub const PARTICLEGHOSTRIDER: u8 = 200;
-  pub const PARTICLEBLOBS: u8 = 201;
-  pub const PSDRIP: u8 = 202;
-  pub const PSPINBALL: u8 = 203;
-  pub const PSDANCINGSHADOWS: u8 = 204;
-  pub const PSFIREWORKS1D: u8 = 205;
-  pub const PSSPARKLER: u8 = 206;
-  pub const PSHOURGLASS: u8 = 207;
-  pub const PS1DSPRAY: u8 = 208;
-  pub const PSBALANCE: u8 = 209;
-  pub const PSCHASE: u8 = 210;
-  pub const PSSTARBURST: u8 = 211;
-  pub const PS1DGEQ: u8 = 212;
-  pub const PSFIRE1D: u8 = 213;
-  pub const PS1DSONICSTREAM: u8 = 214;
-  pub const PS1DSONICBOOM: u8 = 215;
-  pub const PS1DSPRINGY: u8 = 216;
-  pub const PARTICLEGALAXY: u8 = 217;
-  pub const COLORCLOUDS: u8 = 218;
-  pub const SLOW_TRANSITION: u8 = 219;
+  pub const STATIC: u16 = 0;
+  pub const BLINK: u16 = 1;
+  pub const BREATH: u16 = 2;
+  pub const COLOR_WIPE: u16 = 3;
+  pub const COLOR_WIPE_RANDOM: u16 = 4;
+  pub const RANDOM_COLOR: u16 = 5;
+  pub const COLOR_SWEEP: u16 = 6;
+  pub const DYNAMIC: u16 = 7;
+  pub const COLORLOOP: u16 = 8; // mode_rainbow
+  pub const RAINBOW: u16 = 9; // mode_rainbow_cycle
+  pub const SCAN: u16 = 10;
+  pub const DUAL_SCAN: u16 = 11;
+  pub const FADE: u16 = 12;
+  pub const THEATER_CHASE: u16 = 13;
+  pub const THEATER_CHASE_RAINBOW: u16 = 14;
+  pub const RUNNING_LIGHTS: u16 = 15;
+  pub const SAW: u16 = 16;
+  pub const TWINKLE: u16 = 17;
+  pub const DISSOLVE: u16 = 18;
+  pub const DISSOLVE_RANDOM: u16 = 19;
+  pub const SPARKLE: u16 = 20;
+  pub const FLASH_SPARKLE: u16 = 21;
+  pub const HYPER_SPARKLE: u16 = 22;
+  pub const STROBE: u16 = 23;
+  pub const STROBE_RAINBOW: u16 = 24;
+  pub const MULTI_STROBE: u16 = 25;
+  pub const BLINK_RAINBOW: u16 = 26;
+  pub const ANDROID: u16 = 27;
+  pub const CHASE_COLOR: u16 = 28;
+  pub const CHASE_RANDOM: u16 = 29;
+  pub const CHASE_RAINBOW: u16 = 30;
+  pub const CHASE_FLASH: u16 = 31;
+  pub const CHASE_FLASH_RANDOM: u16 = 32;
+  pub const CHASE_RAINBOW_WHITE: u16 = 33;
+  pub const COLORFUL: u16 = 34;
+  pub const TRAFFIC_LIGHT: u16 = 35;
+  pub const COLOR_SWEEP_RANDOM: u16 = 36;
+  pub const RUNNING_COLOR: u16 = 37;
+  pub const AURORA: u16 = 38;
+  pub const RUNNING_RANDOM: u16 = 39;
+  pub const LARSON_SCANNER: u16 = 40;
+  pub const COMET: u16 = 41;
+  pub const FIREWORKS: u16 = 42;
+  pub const RAIN: u16 = 43;
+  pub const TETRIX: u16 = 44;
+  pub const FIRE_FLICKER: u16 = 45;
+  pub const GRADIENT: u16 = 46;
+  pub const LOADING: u16 = 47;
+  pub const ROLLINGBALLS: u16 = 48;
+  pub const FAIRY: u16 = 49;
+  pub const TWO_DOTS: u16 = 50;
+  pub const FAIRYTWINKLE: u16 = 51;
+  pub const RUNNING_DUAL: u16 = 52;
+  pub const IMAGE: u16 = 53;
+  pub const TRICOLOR_CHASE: u16 = 54;
+  pub const TRICOLOR_WIPE: u16 = 55;
+  pub const TRICOLOR_FADE: u16 = 56;
+  pub const LIGHTNING: u16 = 57;
+  pub const ICU: u16 = 58;
+  pub const MULTI_COMET: u16 = 59;
+  pub const DUAL_LARSON_SCANNER: u16 = 60;
+  pub const RANDOM_CHASE: u16 = 61;
+  pub const OSCILLATE: u16 = 62;
+  pub const PRIDE_2015: u16 = 63;
+  pub const JUGGLE: u16 = 64;
+  pub const PALETTE: u16 = 65;
+  pub const FIRE_2012: u16 = 66;
+  pub const COLORWAVES: u16 = 67;
+  pub const BPM: u16 = 68;
+  pub const FILLNOISE8: u16 = 69;
+  pub const NOISE16_1: u16 = 70;
+  pub const NOISE16_2: u16 = 71;
+  pub const NOISE16_3: u16 = 72;
+  pub const NOISE16_4: u16 = 73;
+  pub const COLORTWINKLE: u16 = 74;
+  pub const LAKE: u16 = 75;
+  pub const METEOR: u16 = 76;
+  pub const COPY: u16 = 77;
+  pub const RAILWAY: u16 = 78;
+  pub const RIPPLE: u16 = 79;
+  pub const TWINKLEFOX: u16 = 80;
+  pub const TWINKLECAT: u16 = 81;
+  pub const HALLOWEEN_EYES: u16 = 82;
+  pub const STATIC_PATTERN: u16 = 83;
+  pub const TRI_STATIC_PATTERN: u16 = 84;
+  pub const SPOTS: u16 = 85;
+  pub const SPOTS_FADE: u16 = 86;
+  pub const GLITTER: u16 = 87;
+  pub const CANDLE: u16 = 88;
+  pub const STARBURST: u16 = 89;
+  pub const EXPLODING_FIREWORKS: u16 = 90;
+  pub const BOUNCINGBALLS: u16 = 91;
+  pub const SINELON: u16 = 92;
+  pub const SINELON_DUAL: u16 = 93;
+  pub const SINELON_RAINBOW: u16 = 94;
+  pub const POPCORN: u16 = 95;
+  pub const DRIP: u16 = 96;
+  pub const PLASMA: u16 = 97;
+  pub const PERCENT: u16 = 98;
+  pub const RIPPLE_RAINBOW: u16 = 99;
+  pub const HEARTBEAT: u16 = 100;
+  pub const PACIFICA: u16 = 101;
+  pub const CANDLE_MULTI: u16 = 102;
+  pub const SOLID_GLITTER: u16 = 103;
+  pub const SUNRISE: u16 = 104;
+  pub const PHASED: u16 = 105;
+  pub const TWINKLEUP: u16 = 106;
+  pub const NOISEPAL: u16 = 107;
+  pub const SINEWAVE: u16 = 108;
+  pub const PHASEDNOISE: u16 = 109;
+  pub const FLOW: u16 = 110;
+  pub const CHUNCHUN: u16 = 111;
+  pub const DANCING_SHADOWS: u16 = 112;
+  pub const WASHING_MACHINE: u16 = 113;
+  pub const FX_2DPLASMAROTOZOOM: u16 = 114;
+  pub const BLENDS: u16 = 115;
+  pub const TV_SIMULATOR: u16 = 116;
+  pub const DYNAMIC_SMOOTH: u16 = 117;
+  pub const FX_2DSPACESHIPS: u16 = 118;
+  pub const FX_2DCRAZYBEES: u16 = 119;
+  pub const FX_2DGHOSTRIDER: u16 = 120;
+  pub const FX_2DBLOBS: u16 = 121;
+  pub const FX_2DSCROLLTEXT: u16 = 122;
+  pub const FX_2DDRIFTROSE: u16 = 123;
+  pub const FX_2DDISTORTIONWAVES: u16 = 124;
+  pub const FX_2DSOAP: u16 = 125;
+  pub const FX_2DOCTOPUS: u16 = 126;
+  pub const FX_2DWAVINGCELL: u16 = 127;
+  pub const PIXELS: u16 = 128;
+  pub const PIXELWAVE: u16 = 129;
+  pub const JUGGLES: u16 = 130;
+  pub const MATRIPIX: u16 = 131;
+  pub const GRAVIMETER: u16 = 132;
+  pub const PLASMOID: u16 = 133;
+  pub const PUDDLES: u16 = 134;
+  pub const MIDNOISE: u16 = 135;
+  pub const NOISEMETER: u16 = 136;
+  pub const FREQWAVE: u16 = 137;
+  pub const FREQMATRIX: u16 = 138;
+  pub const FX_2DGEQ: u16 = 139;
+  pub const WATERFALL: u16 = 140;
+  pub const FREQPIXELS: u16 = 141;
+  pub const NOISEFIRE: u16 = 143;
+  pub const PUDDLEPEAK: u16 = 144;
+  pub const NOISEMOVE: u16 = 145;
+  pub const FX_2DNOISE: u16 = 146;
+  pub const PERLINMOVE: u16 = 147;
+  pub const RIPPLEPEAK: u16 = 148;
+  pub const FX_2DFIRENOISE: u16 = 149;
+  pub const FX_2DSQUAREDSWIRL: u16 = 150;
+  pub const PACMAN: u16 = 151;
+  pub const FX_2DDNA: u16 = 152;
+  pub const FX_2DMATRIX: u16 = 153;
+  pub const FX_2DMETABALLS: u16 = 154;
+  pub const FREQMAP: u16 = 155;
+  pub const GRAVCENTER: u16 = 156;
+  pub const GRAVCENTRIC: u16 = 157;
+  pub const GRAVFREQ: u16 = 158;
+  pub const DJLIGHT: u16 = 159;
+  pub const FX_2DFUNKYPLANK: u16 = 160;
+  pub const SHIMMER: u16 = 161;
+  pub const FX_2DPULSER: u16 = 162;
+  pub const BLURZ: u16 = 163;
+  pub const FX_2DDRIFT: u16 = 164;
+  pub const FX_2DWAVERLY: u16 = 165;
+  pub const FX_2DSUNRADIATION: u16 = 166;
+  pub const FX_2DCOLOREDBURSTS: u16 = 167;
+  pub const FX_2DJULIA: u16 = 168;
+  pub const FX_2DGAMEOFLIFE: u16 = 172;
+  pub const FX_2DTARTAN: u16 = 173;
+  pub const FX_2DPOLARLIGHTS: u16 = 174;
+  pub const FX_2DSWIRL: u16 = 175;
+  pub const FX_2DLISSAJOUS: u16 = 176;
+  pub const FX_2DFRIZZLES: u16 = 177;
+  pub const FX_2DPLASMABALL: u16 = 178;
+  pub const FLOWSTRIPE: u16 = 179;
+  pub const FX_2DHIPHOTIC: u16 = 180;
+  pub const FX_2DSINDOTS: u16 = 181;
+  pub const FX_2DDNASPIRAL: u16 = 182;
+  pub const FX_2DBLACKHOLE: u16 = 183;
+  pub const WAVESINS: u16 = 184;
+  pub const ROCKTAVES: u16 = 185;
+  pub const FX_2DAKEMI: u16 = 186;
+  pub const PARTICLEVOLCANO: u16 = 187;
+  pub const PARTICLEFIRE: u16 = 188;
+  pub const PARTICLEFIREWORKS: u16 = 189;
+  pub const PARTICLEVORTEX: u16 = 190;
+  pub const PARTICLEPERLIN: u16 = 191;
+  pub const PARTICLEPIT: u16 = 192;
+  pub const PARTICLEBOX: u16 = 193;
+  pub const PARTICLEATTRACTOR: u16 = 194;
+  pub const PARTICLEIMPACT: u16 = 195;
+  pub const PARTICLEWATERFALL: u16 = 196;
+  pub const PARTICLESPRAY: u16 = 197;
+  pub const PARTICLESGEQ: u16 = 198;
+  pub const PARTICLECENTERGEQ: u16 = 199;
+  pub const PARTICLEGHOSTRIDER: u16 = 200;
+  pub const PARTICLEBLOBS: u16 = 201;
+  pub const PSDRIP: u16 = 202;
+  pub const PSPINBALL: u16 = 203;
+  pub const PSDANCINGSHADOWS: u16 = 204;
+  pub const PSFIREWORKS1D: u16 = 205;
+  pub const PSSPARKLER: u16 = 206;
+  pub const PSHOURGLASS: u16 = 207;
+  pub const PS1DSPRAY: u16 = 208;
+  pub const PSBALANCE: u16 = 209;
+  pub const PSCHASE: u16 = 210;
+  pub const PSSTARBURST: u16 = 211;
+  pub const PS1DGEQ: u16 = 212;
+  pub const PSFIRE1D: u16 = 213;
+  pub const PS1DSONICSTREAM: u16 = 214;
+  pub const PS1DSONICBOOM: u16 = 215;
+  pub const PS1DSPRINGY: u16 = 216;
+  pub const PARTICLEGALAXY: u16 = 217;
+  pub const COLORCLOUDS: u16 = 218;
+  pub const SLOW_TRANSITION: u16 = 219;
   /// new in 16.1 (wled/WLED#3943)
-  pub const FX_2DANALOGCLOCK: u8 = 220;
+  pub const FX_2DANALOGCLOCK: u16 = 220;
   /// moved from usermods/user_fx into FX.cpp (wled/WLED#5898)
-  pub const MORSECODE: u8 = 221;
+  pub const MORSECODE: u16 = 221;
 }
 
+/// (AI: (generated by an AI) ids are 16 bits wide here, as in wled/WLED#6117: with the themes, user_fx and the ports below, and the user's
+/// own effects after them, one byte is not enough)
 /// FX.h `MODE_COUNT`: the ids FX.cpp's effects take; ids without an effect are reserved ("RSVD" in WLED's list: 142,
 /// 169-171)
-const FX_MODE_COUNT: u8 = 222;
+const FX_MODE_COUNT: u16 = 222;
 /// The ids FX.cpp leaves free (`_data_RESERVED`)
-const RESERVED: [u8; 4] = [142, 169, 170, 171];
+const RESERVED: [u16; 4] = [142, 169, 170, 171];
 
 /// The usermods' effects (`strip.addEffect(255, ...)` in their `setup()`), in the order the firmware registers its
 /// usermods: each takes the first free reserved id, then the next id from FX_MODE_COUNT on (`addEffect()`)
@@ -278,6 +280,34 @@ const UM_EFFECTS: &[(&str, fn(&mut Ctx))] = &[
   (user_fx::DATA_DISSOLVEPLUS, user_fx::mode_dissolve_plus),
   #[cfg(feature = "um-user-fx")]
   (user_fx::DATA_JACKOLANTERN, user_fx::mode_2d_jackolantern),
+  // AI: (generated by an AI) FX.cpp's own (wled/WLED#5928), not at WLED's id 222: presets hold the ids above by number
+  (xmas_fx::DATA_XMASTWINKLE, xmas_fx::mode_xmas_twinkle),
+  // AI: (generated by an AI) the node's own
+  (firefly_fx::DATA_FIREFLIES, firefly_fx::mode_fireflies),
+  (space_fx::DATA_SWEEP, space_fx::mode_sweep),
+  (space_fx::DATA_SHELLS, space_fx::mode_shells),
+  (space_fx::DATA_CLOUDS, space_fx::mode_clouds),
+  (space_fx::DATA_SPIRAL, space_fx::mode_spiral),
+  (space_fx::DATA_BEAM, space_fx::mode_beam),
+  (space_fx::DATA_RAIN, space_fx::mode_rain),
+  (space_fx::DATA_WATER, space_fx::mode_water),
+  (space_fx::DATA_BURSTS, space_fx::mode_bursts),
+  // AI: (generated by an AI) proposed to WLED but not in it yet, and MoonModules' (community_fx.rs names each one's author)
+  (community_fx::DATA_VUMETER, community_fx::mode_vu_meter),
+  (community_fx::DATA_PENDULUM, community_fx::mode_pendulum),
+  (community_fx::DATA_ELASTIC, community_fx::mode_elastic),
+  (community_fx::DATA_DIFFRACTION, community_fx::mode_diffraction),
+  (community_fx::DATA_LIQUID, community_fx::mode_liquid),
+  (community_fx::DATA_MULTICOMETAR, community_fx::mode_multi_comet_ar),
+  (community_fx::DATA_PARTYJERK, community_fx::mode_party_jerk),
+  (community_fx::DATA_SNAKES, community_fx::mode_2d_snakes),
+  (community_fx::DATA_FIREFLYGARDEN, community_fx::mode_2d_firefly_garden),
+  (community_fx::DATA_SNOWFALL, community_fx::mode_2d_snow_fall),
+  (community_fx::DATA_POPCORN_AR, community_fx::mode_popcorn_ar),
+  (community_fx::DATA_STARBURST_AR, community_fx::mode_starburst_ar),
+  (community_fx::DATA_FIREWORKS_AR, community_fx::mode_fireworks_ar),
+  (own_fx::DATA_EQUALIZER3D, own_fx::mode_2d_equalizer_3d),
+  (own_fx::DATA_BRUSHES, own_fx::mode_brushes),
   #[cfg(feature = "um-tetris-ai")]
   (tetris_ai::DATA_TETRISAI, tetris_ai::mode_2d_tetris_ai),
   #[cfg(feature = "um-pov-display")]
@@ -291,31 +321,31 @@ const UM_EFFECTS: &[(&str, fn(&mut Ctx))] = &[
 ];
 
 /// The id the k-th usermod effect takes
-const fn um_effect_id(k: usize) -> u8 {
+const fn um_effect_id(k: usize) -> u16 {
   if k < RESERVED.len() {
     RESERVED[k]
   } else {
-    FX_MODE_COUNT + (k - RESERVED.len()) as u8
+    FX_MODE_COUNT + (k - RESERVED.len()) as u16
   }
 }
 
 /// Effect ids 0..MODE_COUNT as in WLED (`getModeCount()`): FX.cpp's, and any the usermods added past them
-pub const MODE_COUNT: u8 = if UM_EFFECTS.len() > RESERVED.len() { FX_MODE_COUNT + (UM_EFFECTS.len() - RESERVED.len()) as u8 } else { FX_MODE_COUNT };
+pub const MODE_COUNT: u16 = if UM_EFFECTS.len() > RESERVED.len() { FX_MODE_COUNT + (UM_EFFECTS.len() - RESERVED.len()) as u16 } else { FX_MODE_COUNT };
 
 /// Whether the effect at this id reads files (Image's GIFs, Scrolling Text's fonts, POV Image): the node renders such frames
 /// where the file system can be reached
-pub fn reads_files(id: u8) -> bool {
+pub fn reads_files(id: u16) -> bool {
   id == fx::IMAGE || id == fx::FX_2DSCROLLTEXT || um_effect(id).is_some_and(|e| e.0.starts_with("POV Image"))
 }
 
 /// A usermod's effect at this id
-fn um_effect(id: u8) -> Option<&'static (&'static str, fn(&mut Ctx))> {
+fn um_effect(id: u16) -> Option<&'static (&'static str, fn(&mut Ctx))> {
   (0..UM_EFFECTS.len()).find(|&k| um_effect_id(k) == id).map(|k| &UM_EFFECTS[k])
 }
 
 /// WLED's `_data_FX_MODE_*` strings (FX.cpp): the name, then after '@' the UI's slider/color/palette labels and
 /// flags, and after the last ';' the effect's defaults
-const EFFECT_DATA: [(u8, &str); 218] = [
+const EFFECT_DATA: [(u16, &str); 218] = [
   (fx::STATIC, "Solid"),
   (fx::BLINK, "Blink@!,Duty cycle;!,!;!;01"),
   (fx::BREATH, "Breathe@!;!,!;!;01"),
@@ -545,8 +575,8 @@ const EFFECT_DATA: [(u8, &str); 218] = [
 // AI: below section was generated by an AI
 /// The built-in and the usermods' effects' ids as bits, worked out when compiling: the frame asks whether its effect
 /// exists without reading through `EFFECT_DATA` (2.6 KB in flash) or the usermod table every frame
-const EFFECT_BITS: [u32; 8] = {
-  let mut b = [0u32; 8];
+const EFFECT_BITS: [u32; MODE_COUNT as usize / 32 + 1] = {
+  let mut b = [0u32; MODE_COUNT as usize / 32 + 1];
   let mut i = 0;
   while i < EFFECT_DATA.len() {
     let id = EFFECT_DATA[i].0 as usize;
@@ -563,21 +593,21 @@ const EFFECT_BITS: [u32; 8] = {
 };
 /// An effect the built-in dispatch draws (`render_drawn_in`): the built-in and the usermods' effects, not the custom ones
 #[inline]
-pub fn is_builtin(id: u8) -> bool { EFFECT_BITS[id as usize / 32] >> (id % 32) & 1 != 0 }
+pub fn is_builtin(id: u16) -> bool { id < MODE_COUNT && EFFECT_BITS[id as usize / 32] >> (id % 32) & 1 != 0 }
 /// `effect_data(id).is_some()`
 #[inline]
-pub fn is_effect(id: u8) -> bool { is_builtin(id) || (id >= MODE_COUNT && crate::custom::get(id).is_some()) }
+pub fn is_effect(id: u16) -> bool { is_builtin(id) || (id >= MODE_COUNT && crate::custom::get(id).is_some()) }
 // AI: end
 /// The effect's `_data_FX_MODE_*` string, None for ids not ported
-pub fn effect_data(id: u8) -> Option<&'static str> {
+pub fn effect_data(id: u16) -> Option<&'static str> {
   EFFECT_DATA.iter().find(|(i, _)| *i == id).map(|(_, d)| *d).or_else(|| um_effect(id).map(|(d, _)| *d)).or_else(|| crate::custom::get(id).map(|c| c.data.as_str()))
 }
 
 /// Names as the UI shows them (the part of WLED's `_data_FX_MODE_*` before '@').
-pub fn effect_name(id: u8) -> Option<&'static str> { effect_data(id).map(|d| d.split('@').next().unwrap_or(d)) }
+pub fn effect_name(id: u16) -> Option<&'static str> { effect_data(id).map(|d| d.split('@').next().unwrap_or(d)) }
 
 /// `extractModeDefaults(mode, key)`: the number after "key=" in the part after the last ';', or -1
-pub fn extract_mode_default(id: u8, key: &str) -> i32 {
+pub fn extract_mode_default(id: u16, key: &str) -> i32 {
   let Some(d) = effect_data(id) else { return -1 };
   let Some(p) = d.rfind(';') else { return -1 };
   let tail = &d[p..];
@@ -601,7 +631,7 @@ fn atoi(s: &str) -> i32 {
 }
 
 /// `_default_palette` as `Segment::setMode()` sets it: the effect's "pal=" default, 6 (Party) if none
-fn default_palette(id: u8) -> u8 {
+fn default_palette(id: u16) -> u8 {
   let p = extract_mode_default(id, "pal");
   if p <= 0 {
     6
@@ -652,7 +682,7 @@ pub struct Runtime {
   /// how many bytes the segment may hold (WLED: MAX_SEGMENT_DATA less what the other segments hold); the caller sets it
   pub data_limit: usize,
   /// the effect the state belongs to; a different one resets it (setMode -> markForReset -> resetIfRequired)
-  mode: Option<u8>,
+  mode: Option<u16>,
   /// FX.cpp's global `prng` (prng.h's 16-bit PRNG, seeded from the hardware random register at start); an effect
   /// change keeps it
   pub prng: u16,
@@ -679,6 +709,10 @@ pub struct Runtime {
   pub name: SegText,
   /// WLED's `localTime` (seconds since 1970, local), set by whoever runs the segment
   pub local_time: u32,
+  /// AI: (generated by an AI) the clock of the speed every effect shares (modifiers.rs)
+  pub pace: crate::modifiers::Pace,
+  /// AI: (generated by an AI) the last pictures, while an echo is on (modifiers.rs)
+  pub echo: crate::modifiers::Echo,
   /// usermods/TetrisAI_v2's game (its vectors, on the heap beside SEGENV.data in WLED)
   #[cfg(feature = "um-tetris-ai")]
   tetris: Option<alloc::boxed::Box<tetris_ai::Tetris>>,
@@ -689,6 +723,16 @@ impl Default for Runtime {
 }
 
 impl Runtime {
+  // AI: below section was generated by an AI
+  /// The effect paints only when a wait of its own is over (a stopped one has to run a moment to show other colors)
+  pub(crate) fn waits(&self, mode: u16) -> bool {
+    #[cfg(feature = "um-tetris-ai")]
+    if self.tetris.is_some() {
+      return true;
+    }
+    matches!(mode, fx::FIRE_FLICKER | fx::MULTI_COMET)
+  }
+  // AI: end
   pub const fn new() -> Self {
     Self {
       call: 0,
@@ -711,6 +755,8 @@ impl Runtime {
       offset: 0,
       name: SegText::EMPTY,
       local_time: 0,
+      pace: crate::modifiers::Pace::NEW, // AI
+      echo: crate::modifiers::Echo::NEW,
       #[cfg(feature = "um-tetris-ai")]
       tetris: None,
     }
@@ -735,7 +781,7 @@ impl Runtime {
 
   /// `resetIfRequired()` before effect `mode` runs: after `mark_for_reset()` or an effect change. True when it reset
   /// (the caller clears the pixel buffer).
-  pub fn reset_if_required(&mut self, mode: u8) -> bool {
+  pub fn reset_if_required(&mut self, mode: u16) -> bool {
     if !self.reset_pending && self.mode == Some(mode) {
       return false;
     }
@@ -1002,6 +1048,41 @@ impl crate::image::ImageSeg for ImageCtx<'_, '_> {
   fn blur(&mut self, amount: u8) { self.0.blur(amount) }
   fn blur_rows(&mut self, amount: u8) { self.0.blur_2d(amount, 0, false) }
 }
+
+// AI: below section was generated by an AI
+impl<'a> Ctx<'a> {
+  /// what an effect draws with (one place for the effects and the formulas)
+  #[allow(clippy::too_many_arguments)]
+  #[inline(always)]
+  fn new(seg: &'a mut Segment, rt: &'a mut Runtime, frame: &Frame<'a>, drawn: &Drawn, rng: &'a mut dyn FnMut() -> u32, px: &'a mut [u32], g: &Geometry, matrix_w: Option<usize>) -> Self {
+    Ctx {
+      seg,
+      rt,
+      px,
+      vlen: g.vlen(),
+      two_d: g.is_2d(),
+      v_w: g.v_width(),
+      v_h: g.v_height(),
+      m12: g.map1d2d,
+      line_in_matrix: matrix_w.is_some() && !g.is_2d() && (g.width() == 1 || g.height() == 1),
+      geom: *g,
+      matrix_w,
+      now: frame.now.wrapping_add(frame.timebase),
+      frametime: frame.frametime as u32,
+      palette: drawn.palette,
+      palette_blend: frame.palette_blend,
+      rng,
+      gamma: frame.gamma,
+      bri: frame.bri,
+      last_frame: frame.last_frame,
+      colors: drawn.colors,
+      image: frame.image,
+      files: frame.files,
+      audio_link: frame.audio,
+    }
+  }
+}
+// AI: end
 
 impl Ctx<'_> {
   fn len(&self) -> u32 { self.vlen as u32 }
@@ -1989,10 +2070,9 @@ fn mode_twinkle(c: &mut Ctx) {
     c.rt.aux0 = c.rt.aux0.wrapping_add(1);
     c.rt.step = it;
   }
-  let mut prng = c.rt.aux1;
+  let mut prng = Prng(c.rt.aux1); // AI: (wled/WLED#6067: WLED's own generator in place of a weaker local one, here and below)
   for _ in 0..c.rt.aux0 {
-    prng = prng.wrapping_mul(2053).wrapping_add(13849);
-    let j = (c.len().wrapping_mul(prng as u32)) >> 16;
+    let j = (c.len().wrapping_mul(prng.random16() as u32)) >> 16;
     let col = c.pal_solid(j, 0);
     c.set(j as i32, col);
   }
@@ -2091,25 +2171,24 @@ fn mode_running_random(c: &mut Ctx) {
     c.rt.aux0 = c.random32() as u16; // seed
   }
   let zone_size = ((255 - c.seg.intensity as u32) >> 4) + 1;
-  let mut prng = c.rt.aux0;
+  let mut prng = Prng(c.rt.aux0);
   let mut z = it % zone_size;
   let mut nzone = z == 0 && (it & 0xFFFF) != c.rt.aux1 as u32;
   for i in (0..c.len() as i32).rev() {
     if nzone || z >= zone_size {
-      let lastrand = (prng >> 8) as i32;
+      let lastrand = (prng.0 >> 8) as i32;
       let mut diff: i16 = 0;
       while (diff as i32).abs() < 42 {
         // adjacent colors far enough apart
-        prng = prng.wrapping_mul(2053).wrapping_add(13849);
-        diff = ((prng >> 8) as i32 - lastrand) as i16;
+        diff = ((prng.random16() >> 8) as i32 - lastrand) as i16;
       }
       if nzone {
-        c.rt.aux0 = prng; // next starting seed
+        c.rt.aux0 = prng.0; // next starting seed
         nzone = false;
       }
       z = 0;
     }
-    let col = c.color_wheel((prng >> 8) as u8);
+    let col = c.color_wheel((prng.0 >> 8) as u8);
     c.set(i, col);
     z += 1;
   }
@@ -2533,7 +2612,13 @@ fn mode_comet(c: &mut Ctx) {
 }
 
 /// `mode_fireworks()` in 1D: aux0 and aux1 are the last two sparks, kept sharp while the rest is blurred
-fn mode_fireworks(c: &mut Ctx) {
+fn mode_fireworks(c: &mut Ctx) { fireworks(c, None) }
+
+// AI: below section was generated by an AI
+/// `mode_fireworks()`; with `sound` (volume, beat, main frequency) as WLED-MM's `mode_fireworks_audio()`: colored by the main frequency, more
+/// at beats and when loud, and in silence it fades away
+fn fireworks(c: &mut Ctx, sound: Option<(f32, bool, f32)>) {
+  // AI: end
   if c.len() <= 1 {
     return mode_static(c);
   }
@@ -2547,7 +2632,9 @@ fn mode_fireworks(c: &mut Ctx) {
   let (x, y) = ((c.rt.aux0 as u32 % width) as u8 as i32, (c.rt.aux0 as u32 / width) as u8 as i32);
   if c.rt.step == 0 {
     let (a0, a1) = (c.rt.aux0 as i32, c.rt.aux1 as i32);
-    let (valid1, valid2) = ((a0 as u32) < area, (a1 as u32) < area);
+    // AI: (in silence no spark is kept)
+    let keep = sound.map_or(true, |(v, _, hz)| v > 1.0 && hz > 60.0);
+    let (valid1, valid2) = (keep && (a0 as u32) < area, keep && (a1 as u32) < area);
     // (the old spark is read and written at the new one's place in 2D, as in WLED)
     let get = |c: &Ctx, i: i32| if c.two_d { c.get_xy(x, y) } else { c.get(i) };
     let sv1 = if valid1 { get(c, a0) } else { 0 };
@@ -2563,11 +2650,22 @@ fn mode_fireworks(c: &mut Ctx) {
       }
     }
   }
+  // AI: below section was generated by an AI
+  let mut chance = 129 - (c.seg.intensity as u32 >> 1);
+  let mut color = 0; // (from the frequency; 0: any)
+  if let Some((v, beat, hz)) = sound {
+    if v <= 1.0 || hz <= 60.0 {
+      return;
+    }
+    color = ((pixelbus_core::math::ln(hz) - 4.6) / 4.46 * 255.0).clamp(0.0, 255.0) as u32; // 100 Hz to 8.6 kHz
+    chance -= if beat { chance / 2 } else if v > 96.0 { chance / 4 } else { 0 };
+  }
+  // AI: end
   for _ in 0..(width as i32 / 20).max(1) {
-    if c.random8_lim(129 - (c.seg.intensity as u32 >> 1)) == 0 {
+    if c.random8_lim(chance) == 0 {
       let index = c.random16_lim(area);
-      let r = c.random8();
-      let col = c.color_from_palette(r as u32, false, false, 0, 255);
+      let r = if color > 0 { color + c.random8_lim(24) as u32 } else { c.random8() as u32 };
+      let col = c.color_from_palette(r & 255, false, false, 0, 255);
       if c.two_d {
         c.set_xy((index as u32 % width) as u8 as i32, (index as u32 / width) as u8 as i32, col);
       } else {
@@ -2953,9 +3051,6 @@ impl Prng {
   fn random16_lim(&mut self, lim: u16) -> u16 { ((self.random16() as u32 * lim as u32) >> 16) as u16 }
 }
 
-/// The color stand-in fairy lights use: (uint16_t)(PRNG16 * 2053) + 1384
-fn fairy_next(prng16: u16) -> u16 { prng16.wrapping_mul(2053).wrapping_add(1384) }
-
 /// Aurora's settings (FX.cpp, ESP32): waves at most, their speed and width factors, fixed point 16.16
 const W_MAX_COUNT: i32 = 20;
 const W_MAX_SPEED: u32 = 6;
@@ -3289,10 +3384,9 @@ const MAX_SHIMMER: u32 = 92;
 /// `mode_fairy()`: SEGENV.data holds FX.cpp's `Flasher` per flasher (stateStart, stateDur, stateOn: 4 bytes)
 fn mode_fairy(c: &mut Ctx) {
   // every pixel a "random" palette color, the same each frame
-  let mut prng16: u16 = 5100u16.wrapping_add(c.rt.seg_index as u16);
+  let mut prng = Prng(5100u16.wrapping_add(c.rt.seg_index as u16));
   for i in 0..c.len() {
-    prng16 = fairy_next(prng16);
-    let col = c.color_from_palette((prng16 >> 8) as u32, false, false, 0, 255);
+    let col = c.color_from_palette(prng.random8() as u32, false, false, 0, 255);
     c.set(i as i32, col);
   }
   if c.seg.intensity == 0 {
@@ -3344,14 +3438,12 @@ fn mode_fairy(c: &mut Ctx) {
     let global_peak_bri = 255 - ((avg * MAX_SHIMMER) >> 8);
     for f in first..first + flashers_in_zone {
       let bri = (flasher_bri[(f - first) as usize] as u32 * global_peak_bri / 255) as u8;
-      prng16 = fairy_next(prng16);
       let pos = f * flasher_distance;
-      let col = color_blend(c.color(1), c.color_from_palette((prng16 >> 8) as u32, false, false, 0, 255), bri);
+      let col = color_blend(c.color(1), c.color_from_palette(prng.random8() as u32, false, false, 0, 255), bri);
       c.set(pos as i32, col);
       let mut i = pos + 1;
       while i < pos + flasher_distance && i < len {
-        prng16 = fairy_next(prng16);
-        let col = c.color_from_palette((prng16 >> 8) as u32, false, false, 0, global_peak_bri as u8);
+        let col = c.color_from_palette(prng.random8() as u32, false, false, 0, global_peak_bri as u8);
         c.set(i as i32, col);
         i += 1;
       }
@@ -3366,7 +3458,7 @@ fn mode_fairytwinkle(c: &mut Ctx) {
     return mode_static(c);
   }
   let now16 = (c.now & 0xFFFF) as u16;
-  let mut prng16: u16 = 5100u16.wrapping_add(c.rt.seg_index as u16);
+  let mut prng = Prng(5100u16.wrapping_add(c.rt.seg_index as u16));
   let rise_fall_time = 400 + (255 - c.seg.speed as u32) * 3;
   let (inv_ix, inv_sx) = (255 - c.seg.intensity as u32, 255 - c.seg.speed as u32);
   let max_dur = rise_fall_time / 100 + (inv_ix >> 2) + 13 + (inv_ix >> 1);
@@ -3396,15 +3488,10 @@ fn mode_fairytwinkle(c: &mut Ctx) {
     let state_time = (state_time as u32).min(rise_fall_time);
     let fadeprog = 255 - (state_time * 255) / rise_fall_time;
     let bri = if on { 255 - c.gamma8(fadeprog as u8) } else { c.gamma8(fadeprog as u8) };
-    let last = prng16;
-    loop {
-      // neighbours far enough apart
-      prng16 = fairy_next(prng16);
-      if prng16.abs_diff(last) >= 0x4000 {
-        break;
-      }
-    }
-    let col = color_blend(c.color(1), c.color_from_palette((prng16 >> 8) as u32, false, false, 0, 255), bri);
+    let last = prng.0;
+    // neighbours far enough apart
+    while prng.random16().abs_diff(last) < 0x4000 {}
+    let col = color_blend(c.color(1), c.color_from_palette((prng.0 >> 8) as u32, false, false, 0, 255), bri);
     c.set(f as i32, col);
     c.set_at_u16(at, start);
     (c.rt.data[at + 2], c.rt.data[at + 3]) = (dur, on as u8);
@@ -3586,6 +3673,16 @@ pub use temperature_fx::{set_temperature_c, temperature_c};
 #[cfg(feature = "um-user-fx")]
 #[path = "user_fx.rs"]
 mod user_fx;
+#[path = "xmas_fx.rs"]
+mod xmas_fx;
+#[path = "firefly_fx.rs"]
+mod firefly_fx;
+#[path = "space_fx.rs"]
+mod space_fx;
+#[path = "community_fx.rs"]
+mod community_fx;
+#[path = "own_fx.rs"]
+mod own_fx;
 #[cfg(feature = "um-beat-fx")]
 #[path = "beat_fx.rs"]
 mod beat_fx;
@@ -3601,6 +3698,7 @@ mod perlin {
   /// `hashToGradient()` (PERLIN_SHIFT 1)
   fn grad(h: u32) -> i32 { (h & 0x03) as i32 - 2 }
 
+  #[inline(always)]
   fn gradient1d(x0: u32, dx: i32) -> i32 {
     let mut h = x0.wrapping_mul(0x27D4_EB2D);
     h ^= h >> 15;
@@ -3610,6 +3708,7 @@ mod perlin {
     grad(h).wrapping_mul(dx) >> 1
   }
 
+  #[inline(always)]
   fn gradient2d(x0: u32, dx: i32, y0: u32, dy: i32) -> i32 {
     let mut h = x0.wrapping_mul(0x27D4_EB2D) ^ y0.wrapping_mul(0xB529_7A4D);
     h ^= h >> 15;
@@ -4373,7 +4472,7 @@ fn twinklefox_one_twinkle(c: &Ctx, ms: u32, salt: u8, cat: bool) -> u32 {
   let fastcycle8 = ticks as u8;
   let mut slowcycle16 = ((ticks >> 8) as u16).wrapping_add(salt as u16);
   slowcycle16 = slowcycle16.wrapping_add(sin8_t(slowcycle16 as u8) as u16);
-  slowcycle16 = slowcycle16.wrapping_mul(2053).wrapping_add(1384);
+  slowcycle16 = Prng(slowcycle16).random16();
   let slowcycle8 = ((slowcycle16 & 0xFF) as u8).wrapping_add((slowcycle16 >> 8) as u8);
   let density = (c.seg.intensity as u32 >> 5) + 1; // 1 (few lit) to 8 (all)
   let mut bright = 0u32;
@@ -4410,7 +4509,7 @@ fn twinklefox_one_twinkle(c: &Ctx, ms: u32, salt: u8, cat: bool) -> u32 {
 
 /// `twinklefox_base(cat)`
 fn twinklefox_base(c: &mut Ctx, cat: bool) {
-  let mut prng16: u16 = 11337; // the same "random" numbers every frame
+  let mut prng = Prng(11337); // the same "random" numbers every frame
   c.rt.aux0 = if c.seg.speed > 100 { 3 + ((255 - c.seg.speed as u16) >> 3) } else { 22 + ((100 - c.seg.speed as u16) >> 1) };
   // the background, dimmed (with the inverse gamma: the effect was written without gamma correction)
   let mut bg = c.color(1);
@@ -4425,13 +4524,12 @@ fn twinklefox_base(c: &mut Ctx, cat: bool) {
   bg = color_fade(bg, c.gamma8_inv(dim), true);
   let bglight = rgb_average(bg);
   for i in 0..c.len() {
-    prng16 = fairy_next(prng16);
-    let myclockoffset16 = prng16 as u32;
-    prng16 = fairy_next(prng16);
+    let myclockoffset16 = prng.random16() as u32;
+    let pixel_seed = prng.random16();
     // 8/8 to 23/8 of the clock speed
-    let myspeedmultiplier_q5_3 = ((((prng16 & 0xFF) >> 4) + (prng16 & 0x0F)) & 0x0F) as u32 + 0x08;
+    let myspeedmultiplier_q5_3 = ((((pixel_seed & 0xFF) >> 4) + (pixel_seed & 0x0F)) & 0x0F) as u32 + 0x08;
     let myclock30 = (c.now.wrapping_mul(myspeedmultiplier_q5_3) >> 3).wrapping_add(myclockoffset16);
-    let myunique8 = (prng16 >> 8) as u8; // this pixel's salt
+    let myunique8 = (pixel_seed >> 8) as u8; // this pixel's salt
     let col = twinklefox_one_twinkle(c, myclock30, myunique8, cat);
     let deltabright = rgb_average(col) as i32 - bglight as i32;
     let out = if deltabright >= 32 || bg == 0 {
@@ -4946,7 +5044,13 @@ fn mode_bouncing_balls(c: &mut Ctx) {
 
 /// `mode_popcorn()`: SEGENV.data holds FX.cpp's `Spark` per kernel (pos, posX, vel, velX, col, colIndex: 20 bytes), up
 /// to 21 per virtual strip (fewer when the strips would take more than the fair share)
-fn mode_popcorn(c: &mut Ctx) {
+fn mode_popcorn(c: &mut Ctx) { popcorn(c, None) }
+
+// AI: below section was generated by an AI
+/// `mode_popcorn()`; with `sound` (volume, raw volume, beat) as WLED-MM's `mode_popcorn_audio()`: it pops at onsets only, and by the real
+/// time at 120 steps a second
+fn popcorn(c: &mut Ctx, sound: Option<(f32, u16, bool)>) {
+  // AI: end
   const MAX_POPCORN: u32 = 21;
   if c.len() <= 1 {
     return mode_static(c);
@@ -4966,15 +5070,20 @@ fn mode_popcorn(c: &mut Ctx) {
   let len = c.len();
   let mut gravity = -0.0001f32 - (c.seg.speed as f32 / 200000.0);
   gravity *= len as f32;
+  // AI: (WLED: a step a frame, for itself exactly as it is)
+  let dt = if sound.is_some() { c.now.wrapping_sub(c.rt.step).clamp(1, 200) as f32 / 8.0 } else { 1.0 };
+  if sound.is_some() {
+    c.rt.step = c.now;
+  }
   let num_popcorn = (c.seg.intensity as u32 * usable / 255).max(1);
   for strip in 0..strips {
     for i in 0..num_popcorn as usize {
       let at = (strip * usable) as usize * 20 + i * 20;
       let (mut pos, mut vel, mut col_index) = (c.at_f32(at), c.at_f32(at + 8), c.rt.data[at + 18]);
       if pos >= 0.0 {
-        pos += vel;
-        vel += gravity;
-      } else if c.random8() < 2 {
+        pos += vel * dt;
+        vel += gravity * dt;
+      } else if sound.map_or(true, |(v, raw, beat)| v > 1.0 && (beat || raw > 128)) && c.random8() < if sound.is_some() { 4 } else { 2 } {
         // pop
         pos = 0.01;
         let peak_height = ((128 + c.random8_lim(128) as u32) * (len - 1)) >> 8;
@@ -5013,7 +5122,12 @@ const STARBURST_MAX_FRAG: usize = 10;
 const STAR: usize = 60;
 
 /// `mode_starburst()`: SEGENV.data holds the stars (color 0-2, birth 4, last 8, vel 12, pos 16, fragments 20)
-fn mode_starburst(c: &mut Ctx) {
+fn mode_starburst(c: &mut Ctx) { starburst(c, None) }
+
+// AI: below section was generated by an AI
+/// `mode_starburst()`; with `sound` (volume, raw volume, beat) as WLED-MM's `mode_starburst_audio()`: no bursts in silence, more when loud
+fn starburst(c: &mut Ctx, sound: Option<(f32, u16, bool)>) {
+  // AI: end
   if c.len() <= 1 {
     return mode_static(c);
   }
@@ -5028,7 +5142,16 @@ fn mode_starburst(c: &mut Ctx) {
   for j in 0..num_stars {
     let at = j * STAR;
     // the speed sets the chance of a new burst
-    if c.random8_lim(144 - (c.seg.speed as u32 >> 1)) == 0 && c.at_u32(at + 4) == 0 {
+    // AI: below section was generated by an AI
+    let mut chance = 144 - (c.seg.speed as u32 >> 1);
+    let mut may = true;
+    if let Some((v, raw, beat)) = sound {
+      let plus = if raw <= 56 { -64 } else if v > 159.0 { 96 } else { 0 };
+      chance = (chance as i32 - plus).clamp(4, 144) as u32;
+      may = v > 1.0 && (beat || raw > 48);
+    }
+    // AI: end
+    if may && c.random8_lim(chance) == 0 && c.at_u32(at + 4) == 0 {
       let start_pos = c.random16_lim(len - 1);
       let multiplier = c.random8() as f32 / 255.0 * 1.0;
       let r = c.random8();
@@ -7242,7 +7365,7 @@ fn mode_2d_frizzles(c: &mut Ctx) {
 /// `cos8_t()`
 pub fn cos8_t(theta: u8) -> u8 { sin8_t(theta.wrapping_add(64)) }
 /// `perlin8(x, y, z)`
-fn perlin8_3(x: u16, y: u16, z: u16) -> u8 {
+pub(crate) fn perlin8_3(x: u16, y: u16, z: u16) -> u8 {
   (((perlin::raw3d((x as u32) << 8, (y as u32) << 8, (z as u32) << 8, true).wrapping_mul(2015) >> 10) + 33168) >> 8) as u8
 }
 /// fastled_slim's `HeatColor()`
@@ -8799,7 +8922,7 @@ fn mode_2d_akemi(c: &mut Ctx) {
 }
 
 /// The 2D-only effects (flags "2" without "1" in their data string): Solid on the node's strip
-pub fn is_2d_only(id: u8) -> bool {
+pub fn is_2d_only(id: u16) -> bool {
   let Some(d) = effect_data(id) else {
     return false;
   };
@@ -11034,7 +11157,16 @@ impl Drawn {
   // (in IRAM on the ESP32: run every frame, so it never waits for the flash cache)
   #[cfg_attr(feature = "iram", link_section = ".rwtext")]
   pub fn of(seg: &Segment, random_palette: &Palette16, pals: crate::Palettes<'_>) -> Self {
-    Self { colors: seg.colors, palette: load_palette(seg.palette, &seg.colors, default_palette(seg.mode), random_palette, pals) }
+    // AI: (the segment's own colors, more than three: lib.rs `own_palette`)
+    let mut palette = if seg.more_colors[0] != 0 && matches!(seg.palette, 4 | 5) {
+      crate::own_palette(seg, seg.palette == 5)
+    } else {
+      load_palette(seg.palette, &seg.colors, default_palette(seg.mode), random_palette, pals)
+    };
+    if seg.palette_rev {
+      palette.reverse(); // AI: (generated by an AI) "rP": the palette backwards
+    }
+    Self { colors: seg.colors, palette }
   }
 }
 
@@ -11043,6 +11175,53 @@ pub fn render_drawn(seg: &mut Segment, rt: &mut Runtime, frame: &Frame, drawn: &
   let g = Geometry::full(pixels.len() as u16);
   render_drawn_in(seg, rt, frame, drawn, rng, pixels, &g, None)
 }
+
+// AI: below section was generated by an AI
+/// A formula (formula.rs) into a segment's whole pixel buffer, laid out as `render_drawn_in()` lays an effect's: the place in
+/// the palette and the brightness worked out for each LED. `t` runs at the speed of `seg`: 256 a second at 128, still at 0
+#[allow(clippy::too_many_arguments)]
+pub fn render_formula_in(
+  f: &crate::formula::Formula,
+  seg: &mut Segment,
+  rt: &mut Runtime,
+  frame: &Frame,
+  drawn: &Drawn,
+  rng: &mut dyn FnMut() -> u32,
+  pixels: &mut [u32],
+  g: &Geometry,
+  matrix_w: Option<usize>,
+) {
+  let mut c = Ctx::new(seg, rt, frame, drawn, rng, pixels, g, matrix_w);
+  let (w, h) = if c.two_d { (c.v_w, c.v_h) } else { (c.vlen, 1) };
+  let t = ((c.now as u64 * c.seg.speed as u64) >> 9) as i32;
+  let s = &*c.seg;
+  let mut v = [0; crate::formula::VARS];
+  (v[1], v[4], v[6], v[7]) = ((w * h) as i32, t, s.speed as i32, s.intensity as i32);
+  (v[8], v[9], v[10]) = (s.custom1 as i32, s.custom2 as i32, s.custom3 as i32);
+  let places = f.place().then(crate::space::places);
+  let (volume, bands) = f.sound();
+  if volume || bands {
+    let a = c.audio();
+    let mean = |r: core::ops::Range<usize>| a.fft[r.clone()].iter().map(|&b| b as i32).sum::<i32>() / r.len() as i32;
+    (v[11], v[12], v[13], v[14]) = ((a.volume_smth as i32).clamp(0, 255), mean(0..4), mean(4..10), mean(10..16));
+  }
+  for y in 0..h {
+    v[3] = (y * 256 / h.max(1)) as i32;
+    for x in 0..w {
+      let i = y * w + x;
+      (v[0], v[2], v[5]) = (i as i32, (x * 256 / w) as i32, crate::formula::led_random(i));
+      if let Some(list) = places {
+        let p = crate::space::place(list, &c.geom, (x, y), (w, h), c.two_d, c.matrix_w);
+        v[15..18].copy_from_slice(&p);
+        (v[18], v[19]) = (crate::space::distance(p, [128; 3]), crate::space::angle(p));
+      }
+      let light = f.light.as_ref().map_or(255, |l| l.eval(&v).clamp(0, 255) as u8);
+      let col = if light == 0 { 0 } else { color_from_palette16(&c.palette, f.color.eval(&v) as u8 as u32, light, Blend::Linear) };
+      if c.two_d { c.set_xy(x as i32, y as i32, col) } else { c.set(x as i32, col) }
+    }
+  }
+}
+// AI: end
 
 /// `render_drawn()` into a segment's whole pixel buffer laid out as `g` says (on a strip the effect draws the first
 /// `vlen()` pixels, on a 2D segment `v_width()` x `v_height()`); `matrix_w`: the matrix's width, if the strip is one
@@ -11058,7 +11237,6 @@ pub fn render_drawn_in(
   g: &Geometry,
   matrix_w: Option<usize>,
 ) -> bool {
-  let vlen = g.vlen();
   if !is_builtin(seg.mode) {
     return false;
   }
@@ -11068,31 +11246,7 @@ pub fn render_drawn_in(
     pixels.fill(0);
   }
   let mode = seg.mode;
-  let mut c = Ctx {
-    seg,
-    rt,
-    px: pixels,
-    vlen,
-    two_d: g.is_2d(),
-    v_w: g.v_width(),
-    v_h: g.v_height(),
-    m12: g.map1d2d,
-    line_in_matrix: matrix_w.is_some() && !g.is_2d() && (g.width() == 1 || g.height() == 1),
-    geom: *g,
-    matrix_w,
-    now: frame.now.wrapping_add(frame.timebase),
-    frametime: frame.frametime as u32,
-    palette: drawn.palette,
-    palette_blend: frame.palette_blend,
-    rng,
-    gamma: frame.gamma,
-    bri: frame.bri,
-    last_frame: frame.last_frame,
-    colors: drawn.colors,
-    image: frame.image,
-    files: frame.files,
-    audio_link: frame.audio,
-  };
+  let mut c = Ctx::new(seg, rt, frame, drawn, rng, pixels, g, matrix_w); // AI
   let (c0, c1) = (c.color(0), c.color(1));
   match mode {
     fx::STATIC => mode_static(&mut c),
@@ -11474,8 +11628,18 @@ mod tests {
 
   // AI: below section was generated by an AI
   #[test]
+  fn reversed_palette_is_read_backwards() {
+    let mut seg = Segment { palette: 11, ..Segment::DEFAULT };
+    let fwd = Drawn::of(&seg, &[0; 16], crate::Palettes::NONE).palette;
+    seg.palette_rev = true;
+    let back = Drawn::of(&seg, &[0; 16], crate::Palettes::NONE).palette;
+    assert_ne!(fwd, back);
+    assert!(fwd.iter().rev().eq(back.iter()));
+  }
+
+  #[test]
   fn is_effect_matches_effect_data() {
-    for id in 0..=255u8 {
+    for id in 0..=600u16 {
       assert_eq!(is_effect(id), effect_data(id).is_some(), "id {id}");
     }
   }
@@ -11490,7 +11654,7 @@ mod tests {
   #[test]
   fn usermod_effect_ids() {
     // RESERVED: exactly the ids below FX_MODE_COUNT FX.cpp has no effect for
-    let free: Vec<u8> = (0..FX_MODE_COUNT).filter(|&i| !EFFECT_DATA.iter().any(|(j, _)| *j == i)).collect();
+    let free: Vec<u16> = (0..FX_MODE_COUNT).filter(|&i| !EFFECT_DATA.iter().any(|(j, _)| *j == i)).collect();
     assert_eq!(free, RESERVED);
     // the usermods' effects take them in order, then ids from FX_MODE_COUNT
     assert_eq!((um_effect_id(0), um_effect_id(3), um_effect_id(4), um_effect_id(5)), (142, 171, 222, 223));
@@ -11504,13 +11668,13 @@ mod tests {
     #[cfg(feature = "themes")]
     {
       let names = ["Outside", "Moon", "Breathing", "Focus", "Gauge", "Spectrum Hue", "Sleep Trainer"];
-      for (k, id) in [142u8, 169, 170, 171, 222, 223, 224].into_iter().enumerate() {
+      for (k, id) in [142u16, 169, 170, 171, 222, 223, 224].into_iter().enumerate() {
         assert_eq!(effect_name(id), Some(names[k]));
       }
     }
     // AI: end
     #[cfg(all(not(feature = "um-ps-comet"), not(feature = "um-user-fx"), not(feature = "um-beat-fx"), not(feature = "themes")))]
-    assert_eq!(effect_name(142), None);
+    assert_eq!((effect_name(142), effect_name(169)), (Some("Xmas Twinkle"), Some("Firefly Species"))); // AI
     // user_fx's eight after the themes and PS Comet (or from 142 without them)
     #[cfg(feature = "um-user-fx")]
     {
@@ -11533,7 +11697,7 @@ mod tests {
       x ^= x << 5;
       x
     };
-    for (id, _) in EFFECT_DATA {
+    for id in (0..MODE_COUNT).filter(|&i| is_builtin(i)) {
       for t in 0..50 {
         let mut seg = Segment { mode: id, palette: (t % 3) as u8 * 11, ..Default::default() };
         let f = Frame {
@@ -11589,7 +11753,7 @@ mod tests {
       audio: None,
     };
     // (FX.cpp's: not the usermods')
-    let ids: std::vec::Vec<u8> = (0..MODE_COUNT).filter(|&i| is_2d_only(i) && um_effect(i).is_none()).collect();
+    let ids: std::vec::Vec<u16> = (0..MODE_COUNT).filter(|&i| is_2d_only(i) && um_effect(i).is_none()).collect();
     assert_eq!(ids.len(), 54); // (+ Analog Clock 2D)
     for id in ids {
       let mut rt = Runtime::new();

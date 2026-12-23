@@ -75,7 +75,7 @@ pub(super) fn mode_beat_step(c: &mut Ctx) {
 mod tests {
   use super::*;
 
-  fn id_of(name: &str) -> u8 { (0..MODE_COUNT).find(|&i| effect_name(i) == Some(name)).unwrap_or_else(|| panic!("{name} is registered")) }
+  fn id_of(name: &str) -> u16 { (0..MODE_COUNT).find(|&i| effect_name(i) == Some(name)).unwrap_or_else(|| panic!("{name} is registered")) }
 
   /// one frame at `now` ms with the beat flag as given
   fn frame(seg: &mut Segment, rt: &mut Runtime, px: &mut [u32], now: u32, peak: bool) {
