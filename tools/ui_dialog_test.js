@@ -28,7 +28,7 @@ const KNOWN = async (host) => {
   await p.evaluate(() => { seg().mod = {}; render(); }); const w0 = await stripW();
   await p.evaluate(() => { seg().mod = { blink: 51, breathe: 66, sparkle: 56, trail: 48, hue: 43 }; render(); }); const w1 = await stripW();
   check("the strip keeps its width with five effects on top", w0 === w1 && w0 > 250, w0 + " / " + w1 + " px");
-  check("the effects are listed under it", /Blink 20%.*Color shift 17%/.test(await p.textContent("#nbsub")), await p.textContent("#nbsub"));
+  check("the effects are listed under it", /Blink 20%.*Cycle colors 17%/.test(await p.textContent("#nbsub")), await p.textContent("#nbsub"));
   await p.locator("#nowbar").screenshot({ path: OUT + "/nb_many.png" });
   await p.evaluate(() => { location.reload(); }); await p.waitForSelector("#modlist input", { state: "attached" }); await sleep(5000);
   // the palette dialog
@@ -39,7 +39,7 @@ const KNOWN = async (host) => {
   const inBody = await p.$eval("#palopts", (e) => !!e.closest(".dialogbody"));
   check("the list scrolls in the dialog, not in the card", inBody && (await p.evaluate(() => getComputedStyle(document.documentElement).overflow)) === "hidden", "");
   await p.mouse.wheel(0, 2000); await sleep(400);
-  check("scrolling moves the list, the page behind stays put", (await p.evaluate(() => scrollY)) === y0 && (await p.$eval(".dialogbody", (e) => e.scrollTop)) > 0, "");
+  check("scrolling moves the list, the page behind stays put", (await p.evaluate(() => scrollY)) === y0 && (await p.$eval("#paldialog .dialogbody", (e) => e.scrollTop)) > 0, "");
   await p.screenshot({ path: OUT + "/pal_dialog.png" });
   await p.click("#palclose"); await sleep(300);
   check("Done closes it", await p.isHidden("#paldialog"), "");
@@ -50,6 +50,6 @@ const KNOWN = async (host) => {
   check("no script errors", errs.length === 0, errs.join(" | "));
   await putBack();
   await b.close();
-  console.log(fails ? fails + " FAILED" : "ALL PASSED");
+  console.log(fails ? fails + " FAILED" : "ALL PASSED"); process.exitCode = fails ? 1 : 0; // AI
 })();
 // AI: end

@@ -20,7 +20,7 @@ const idOf = (ps, n) => Object.keys(ps).find((k) => ps[k] && ps[k].n === n);
   try {
     await p.goto(H + "/" + PAGE + "#home"); await p.waitForSelector("#modlist input", { state: "attached", timeout: 20000 }); await sleep(8000);
     await p.click("#nbopen"); await sleep(400); // (the look card is in the adjust sheet on a phone)
-    await p.click("#managepresets"); await sleep(500);
+    await p.click("#lookextra summary"); await p.click("#managepresets"); await sleep(500);
     const rows0 = await p.locator("#prelist .prow").count();
     check("Manage presets opens the dialog with every preset", (await p.isVisible("#presetdialog")) && rows0 === Object.keys(p0).filter((k) => k !== "0" && p0[k] && p0[k].n).length, rows0 + " rows");
     await p.screenshot({ path: OUT + "/presets_dialog.png" });
@@ -69,6 +69,6 @@ const idOf = (ps, n) => Object.keys(ps).find((k) => ps[k] && ps[k].n === n);
     await fetch(H + "/json/state", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ on: s0.on, bri: s0.bri, seg: [{ id: 0, fx: z.fx, sx: z.sx, ix: z.ix, pal: z.pal, col: z.col, mod: Object.assign({ blink: 0, breathe: 0, sparkle: 0, trail: 0, hue: 0, strobe: 0 }, z.mod || {}) }] }) });
     await b.close();
   }
-  console.log(fails ? fails + " FAILED" : "ALL PASSED");
+  console.log(fails ? fails + " FAILED" : "ALL PASSED"); process.exitCode = fails ? 1 : 0; // AI
 })();
 // AI: end

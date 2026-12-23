@@ -24,7 +24,7 @@ index 8eaee40592..de40f4b584 100644
 +++ b/wled00/udp.cpp
 @@ -635,7 +635,7 @@ void handleNotifications()
          }
-       } else if (udpIn[0] == 5 && packetSize > 8) { //dnrgbw
+       } else if (udpIn[0] == 5 && packetSize > 7) { //dnrgbw
          unsigned id = ((udpIn[3] << 0) & 0xFF) + ((udpIn[2] << 8) & 0xFF00);
 -        for (size_t i = 4; i < packetSize -2 && id < totalLen; i += 4, id++) {
 +        for (size_t i = 4; i < packetSize -3 && id < totalLen; i += 4, id++) { // RGBW: i+3 must be inside the packet

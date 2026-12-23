@@ -14,6 +14,7 @@ the image boots (as WLED's does), before this check can save anything (2026-11-2
 usage: python tools/word_clock_matrix_test.py [host]
 """
 import json, sys, time, urllib.request
+from testlib import Light
 
 HOST = sys.argv[1] if len(sys.argv) > 1 else __import__("os").environ.get("PIXELBUS_HOST", "4.3.2.1")
 ID = 500
@@ -26,8 +27,7 @@ def check(name, cond, detail=""):
     print(("PASS " if cond else "FAIL ") + name + (": " + str(detail)[:400] if detail != "" else ""))
 
 
-def get(path):
-    return json.load(urllib.request.urlopen(f"http://{HOST}{path}", timeout=8))
+get = Light(HOST).get
 
 
 def post(path, obj):

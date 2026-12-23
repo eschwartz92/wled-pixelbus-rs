@@ -4,28 +4,26 @@ restarts the node), this PC's Wi-Fi scan (netsh, read only) and HTTP:
 - connected at start: no access point;
 - behaviour "always" (cfg ap.behav 2): the access point is up and seen in the scan, the node stays on its network;
   the captive portal sends a request for another host to http://4.3.2.1, not one for the node's address;
-- a saved network that is not there (behaviour 0): the node's fallback to the network it was built for connects
+- only with --builtin-wifi, for a node built with its own network (PIXELBUS_WIFI_SSID): without one this step leaves
+  the light off the network until its Wi-Fi is set over USB (it did on 2026-12-22);
+  a saved network that is not there (behaviour 0): the node's fallback to the network it was built for connects
   within 12 s, so the access point stays closed (it opens when no network answers for 12 s: not staged here);
 - the original Wi-Fi settings written back.
 The settings go through POST /json/cfg with "rb" (a restart, as the Wi-Fi page's save did). Only the network's name is
 changed and put back: without "psk" the saved password is kept.
 Joining the access point (DHCP, DNS) needs another device; this PC stays on its network.
 
-usage: python tools/ap_test.py [COM port] [host]
+usage: python tools/ap_test.py [COM port] [host] [--builtin-wifi]
 """
 import json, re, subprocess, sys, threading, time, urllib.error, urllib.request
 import serial
+from testlib import check, failures
 
+BUILTIN = "--builtin-wifi" in sys.argv
+sys.argv = [a for a in sys.argv if a != "--builtin-wifi"]
 PORT = sys.argv[1] if len(sys.argv) > 1 else "COM3"
 HOST = sys.argv[2] if len(sys.argv) > 2 else __import__("os").environ.get("PIXELBUS_HOST", "4.3.2.1")
-ok = True
 log = []
-
-
-def check(name, cond, detail=""):
-    global ok
-    ok &= bool(cond)
-    print(("PASS " if cond else "FAIL ") + name + (": " + str(detail)[:300] if detail != "" else ""))
 
 
 def reader(s):
@@ -114,6 +112,9 @@ try:
     check("captive portal: another host is sent to http://4.3.2.1", raw("/generate_204", "connectivitycheck.gstatic.com") == (302, "http://4.3.2.1"), raw("/generate_204", "connectivitycheck.gstatic.com"))
     check("captive portal: not the node's address", raw("/generate_204", HOST)[0] == 404, raw("/generate_204", HOST))
     cfg_post({"ap": {"behav": 0}})
+    if not BUILTIN:
+        print("SKIP a saved network that is not there: needs a node with a network of its own (--builtin-wifi)")
+        raise SystemExit(1 if failures() else 0)
     t = cfg_post({"nw": {"ins": [{"ssid": "pixelbus-nowhere"}]}})
     time.sleep(10)
     # (the node falls back to the network it was built for on every fourth attempt: here it connects before WLED's
@@ -125,10 +126,10 @@ try:
     closed_after = lines(t, "closed")
     check("a saved network that is not there: the access point opens only if a failed attempt ends 12 s after the first, closes once connected", fails and conns and bool(opened) == due and (not opened or closed_after), ([round(f[0] - before[0][0], 1) for f in before], conns[0][0] if conns else None, opened[:1], closed_after[:1]))
 finally:
-    cfg_post({"nw": {"ins": [{"ssid": ssid0}]}, "ap": {"behav": 0}})
+    cfg_post({"nw": {"ins": [{"ssid": ssid0}]}, "ap": {"behav": 0}} if BUILTIN else {"ap": {"behav": 0}})
     c = json.loads(fetch("/json/cfg")[2])
     print("Wi-Fi settings back:", c["nw"]["ins"][0]["ssid"] == ssid0 and c["ap"]["behav"] == 0)
     s.close()
-print("ALL PASS" if ok else "SOME FAILED")
-sys.exit(0 if ok else 1)
+print("SOME FAILED" if failures() else "ALL PASS")
+sys.exit(1 if failures() else 0)
 # AI: end

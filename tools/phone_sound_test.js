@@ -18,6 +18,18 @@ const server = http.createServer((req, res) => {
   res.writeHead(200, { "Content-Type": "text/html" }); res.end(fs.readFileSync(f));
 });
 const rgb = (c) => [c >> 16 & 255, c >> 8 & 255, c & 255];
+// AI: a bass drum on every beat, a snare on every second and a hi-hat between, 16-bit mono WAV
+function drums(bpm, seconds) {
+  const R = 48000, n = Math.round(R * seconds), w = Buffer.alloc(44 + n * 2), beat = 60 / bpm; let seed = 1; const noise = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 2147483648 - 1);
+  w.write("RIFF", 0); w.writeUInt32LE(36 + n * 2, 4); w.write("WAVEfmt ", 8); w.writeUInt32LE(16, 16); w.writeUInt16LE(1, 20); w.writeUInt16LE(1, 22); w.writeUInt32LE(R, 24); w.writeUInt32LE(R * 2, 28); w.writeUInt16LE(2, 32); w.writeUInt16LE(16, 34); w.write("data", 36); w.writeUInt32LE(n * 2, 40);
+  for (let i = 0; i < n; i++) {
+    const t = i / R, b = t / beat, k = (b % 1) * beat, h = ((b + 0.5) % 1) * beat;
+    let v = 0.7 * Math.sin(2 * Math.PI * (55 * k + 6 * (1 - Math.exp(-k * 30)))) * Math.exp(-k * 14) + 0.12 * noise() * Math.exp(-h * 60) + 0.05 * Math.sin(2 * Math.PI * 330 * t);
+    if (Math.floor(b) % 2) v += 0.25 * noise() * Math.exp(-k * 25);
+    w.writeInt16LE(Math.max(-1, Math.min(1, v)) * 30000, 44 + i * 2);
+  }
+  return w;
+}
 const live = async () => (await api("/json/live")).leds.map((x) => parseInt(x, 16));
 (async () => {
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
@@ -31,14 +43,16 @@ const live = async () => (await api("/json/live")).leds.map((x) => parseInt(x, 1
     await page.fill("#addr", HOST); await page.click("#go"); await sleep(4000);
     const stat = await page.textContent("#stat");
     check("the page gets the (fake) microphone and sends to the light", /Sending to/.test(stat), stat);
-    const hz = +(/\((\d+) Hz/.exec(stat) || [0, 0])[1];
-    let lit = 0, frames = new Set(), sample = null;
-    for (let k = 0; k < 30; k++) { const f = await live(); const n = f.filter((c) => c).length; if (n > lit) { lit = n; sample = f; } frames.add(f.join()); await sleep(100); }
+    // AI: (the fake microphone beeps, with silence between, whose pitch is some low noise: every frame's brightest pixel
+    // is kept with the highest pitch seen, as a single frame may be from the silence)
+    let hz = 0, lit = 0, frames = new Set(), sample = null; const tops = [];
+    for (let k = 0; k < 30; k++) { const f = await live(); const n = f.filter((c) => c).length; if (n > lit) { lit = n; sample = f; } frames.add(f.join());
+      tops.push(f.reduce((a, b) => (rgb(b).reduce((x, y) => x + y) > rgb(a).reduce((x, y) => x + y) ? b : a))); hz = Math.max(hz, +(/\((\d+) Hz/.exec(await page.textContent("#stat")) || [0, 0])[1]); await sleep(100); }
     check("Spectrum Hue lights up from the page's sound", lit >= 4, `${lit} lit, ${frames.size} different frames`);
     if (sample) {
       // the brightest pixel's hue against the pitch the page reports (Spectrum Hue: 60 Hz red to 5 kHz violet)
-      const c = sample.reduce((a, b) => (rgb(b).reduce((x, y) => x + y) > rgb(a).reduce((x, y) => x + y) ? b : a)), [r, g, b] = rgb(c);
-      check("its color follows the pitch (" + hz + " Hz)", hz > 0 && (hz < 300 ? r >= g && r >= b : hz < 2000 ? g >= r * 0.5 || b > r : b >= r * 0.3), `rgb ${r},${g},${b}`);
+      const fits = ([r, g, b]) => (hz < 300 ? r >= g && r >= b : hz < 2000 ? g > r && g >= b : b >= r * 0.3), c = tops.find((x) => x && fits(rgb(x))) || sample[0], [r, g, b] = rgb(c);
+      check("its color follows the pitch (" + hz + " Hz)", hz > 0 && fits([r, g, b]), `rgb ${r},${g},${b}`);
     }
     const buttons = await page.locator("#fxrow button").allTextContents();
     check("the page offers the light's sound effects (its effect list over the local network)", buttons.includes("Spectrum Hue"), buttons.join(","));
@@ -46,6 +60,18 @@ const live = async () => (await api("/json/live")).leds.map((x) => parseInt(x, 1
       await page.locator('#fxrow button:has-text("Gravimeter")').click(); await sleep(1200);
       check("an effect button switches the light's effect", eff[(await api("/json/state")).seg[0].fx] === "Gravimeter", eff[(await api("/json/state")).seg[0].fx]);
     }
+    // AI: (the tempo: a drum track made here, 124 beats a minute, as the microphone's sound; the effect changes with it)
+    const wav = path.join(require("os").tmpdir(), "pixelbus-drums-" + process.pid + ".wav"); fs.writeFileSync(wav, drums(124, 80 * 60 / 124));
+    const b2 = await chromium.launch({ channel: "msedge", args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", "--autoplay-policy=no-user-gesture-required", "--use-file-for-fake-audio-capture=" + wav] });
+    try {
+      const p2 = await b2.newPage(); p2.on("pageerror", (e) => errors.push(e.message)); await page.click("#stop"); await sleep(500);
+      await p2.goto(page.url()); await p2.fill("#addr", HOST); await p2.click("#go"); await p2.waitForFunction(() => /beats a minute/.test(document.querySelector("#bpm").textContent), null, { timeout: 15000 }).catch(() => 0); await sleep(3000);
+      const text = await p2.textContent("#bpm"), bpm = parseInt(text, 10); check("the tempo of a drum track (124)", Math.abs(bpm - 124) <= 2, text);
+      const at = async () => (await api("/json/state")).seg[0].fx, first = await at(); await p2.selectOption("#phrase", "16"); const seen = new Set([first]); for (let k = 0; k < 20; k++) { await sleep(900); seen.add(await at()); }
+      check("another effect every 16 beats (7.7 s): two or three changes in 18 s", seen.size >= 3 && seen.size <= 4, [...seen].map((x) => eff[x]).join(", "));
+      await p2.click("#stop"); await sleep(500);
+    } finally { await b2.close(); fs.unlinkSync(wav); }
+    await page.click("#go"); await sleep(1500);
     await page.click("#stop"); await sleep(2500);
     check("Stop: the page lets go", (await page.textContent("#stat")).startsWith("Stopped"), await page.textContent("#stat"));
     check("the page raised no script errors", errors.length === 0, errors.join(" | "));

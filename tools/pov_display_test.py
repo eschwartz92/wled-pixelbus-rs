@@ -6,19 +6,15 @@ The file, the segment and the light are put back.
 
 usage: python tools/pov_display_test.py [host]
 """
-import json, struct, sys, time, urllib.request
+import struct, sys, time, urllib.request
+from testlib import Light
 
 H = "http://" + (sys.argv[1] if len(sys.argv) > 1 else __import__("os").environ.get("PIXELBUS_HOST", "4.3.2.1"))
 W, N = 30, 8
 bad = 0
 
 
-def get(p):
-    return json.load(urllib.request.urlopen(H + p, timeout=8))
-
-
-def post(body):
-    urllib.request.urlopen(urllib.request.Request(H + "/json/state", json.dumps(body).encode(), {"Content-Type": "application/json"}), timeout=8).read()
+get, post = Light(H).get, Light(H).post
 
 
 def check(ok, what):
@@ -64,7 +60,7 @@ try:
             break
     check(len(seen) >= 3, f"rows seen {sorted(seen)} (all frames were rows of the image)")
 finally:
-    urllib.request.urlopen(H + "/edit?func=delete&path=/povtest.bmp", timeout=8).read()
+    urllib.request.urlopen(urllib.request.Request(H + "/edit?func=delete&path=/povtest.bmp", headers={"Referer": H + "/"}), timeout=8).read()
     post({k: state0[k] for k in ("on", "bri", "transition", "seg") if k in state0})
 print(f"{bad} failed; light put back")
 sys.exit(1 if bad else 0)

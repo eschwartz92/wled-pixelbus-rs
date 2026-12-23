@@ -2,11 +2,13 @@
 """Board check of the custom effects (pixelbus-fx custom.rs, pixelbus-api custom_fx.rs, node custom_fx.rs; docs/specs/3-effect-format.md):
 files /fx0.json .. /fx15.json are uploaded, listed with the built-in effects (after them, with their sliders and default palette), run by id and
 by name, written back by name ("fxn") and saved in a preset, refused with a reason when malformed, and removed (a segment running one falls
-back to Solid). The ten examples of docs/specs/examples/ are all loaded. Files, presets.json and the light are put back.
+back to Solid). The fifteen examples of docs/specs/examples/ (five of them formulas) are all
+loaded. The light's own effects are set aside in memory for the time; its files, presets.json and look are put back.
 
 usage: python tools/custom_fx_test.py [host]
 """
-import glob, json, os, sys, time, urllib.request
+import glob, json, os, sys, tempfile, time, urllib.error, urllib.request
+from testlib import Light
 
 HOST = sys.argv[1] if len(sys.argv) > 1 else __import__("os").environ.get("PIXELBUS_HOST", "4.3.2.1")
 H = "http://" + HOST
@@ -20,9 +22,7 @@ def check(name, cond, detail=""):
     print(("PASS " if cond else "FAIL ") + name + (": " + str(detail)[:240] if detail != "" else ""))
 
 
-def js(path, body=None):
-    r = urllib.request.Request(H + path, None if body is None else json.dumps(body).encode(), {"Content-Type": "application/json"})
-    return json.loads(urllib.request.urlopen(r, timeout=10).read().decode("utf-8-sig"))
+js = Light(HOST).js
 
 
 def upload(name, data):
@@ -34,18 +34,21 @@ def upload(name, data):
 
 def delete(name):
     try:
-        urllib.request.urlopen(f"{H}/edit?func=delete&path={name}", timeout=10).read()
+        urllib.request.urlopen(urllib.request.Request(f"{H}/edit?func=delete&path={name}", headers={"Referer": H + "/", "Origin": H}), timeout=10).read()
     except Exception:
         pass
     time.sleep(1.0)
 
 
-def exists(name):
+def read(name):
+    """the file, or None when the light has none of that name (any other fault is raised: an effect of the owner's is never
+    taken for a missing one)"""
     try:
-        urllib.request.urlopen(f"{H}/edit?func=download&path={name}", timeout=10).read()
-        return True
-    except Exception:
-        return False
+        return urllib.request.urlopen(f"{H}/edit?func=download&path={name}", timeout=20).read()
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            return None
+        raise
 
 
 def live():
@@ -55,16 +58,25 @@ def live():
 examples = {os.path.basename(f)[:-5]: open(f, "rb").read() for f in sorted(glob.glob(os.path.join(ROOT, "docs", "specs", "examples", "*.json")))}
 state0 = js("/json/state")
 presets0 = urllib.request.urlopen(H + "/presets.json").read()
-pre = [exists(f"/fx{n}.json") for n in range(16)]
+pre = [read(f"/fx{n}.json") for n in range(16)]
+if any(pre):
+    keep = tempfile.mkdtemp(prefix="fx_kept_")
+    for n, d in enumerate(pre):
+        if d is not None:
+            open(os.path.join(keep, f"fx{n}.json"), "wb").write(d)
+    print(f"the light's own {sum(d is not None for d in pre)} effects are set aside (also in {keep})")
 made = []
 try:
-    check("no custom effect files on the node to start with", not any(pre), pre)
+    for n, d in enumerate(pre):
+        if d is not None:
+            delete(f"/fx{n}.json")
+    check("no custom effect files on the node to start with", not any(read(f"/fx{n}.json") for n in range(16)))
     eff0 = js("/json/eff")
-    # all ten examples
+    # all fifteen examples
     for n, (name, data) in enumerate(examples.items()):
         upload(f"/fx{n}.json", data); made.append(n)
     eff = js("/json/eff")
-    check("the ten examples are listed after the built-in effects", len(eff) == len(eff0) + 10 and eff[len(eff0)] in ("Plain color", "Slow breathing", "Rainbow blink", "Campfire", "Theater", "Rainbow", "Wipe in two colors", "Sparkling gradient", "Noise with glitter", "Scanner with trail"), eff[len(eff0):])
+    check("the fifteen examples are listed after the built-in effects", len(eff) == len(eff0) + 15 and set(eff[len(eff0):]) == {"Plain color", "Slow breathing", "Rainbow blink", "Campfire", "Theater", "Rainbow", "Wipe in two colors", "Sparkling gradient", "Noise with glitter", "Scanner with trail", "Two waves", "Plasma clouds", "Comets", "Slow fireflies", "Level with bass"}, eff[len(eff0):])
     check("fxcount in the info follows", js("/json/info")["fxcount"] == len(eff), js("/json/info")["fxcount"])
     cf = eff.index("Campfire")
     data = js("/json/fxdata")
@@ -76,6 +88,12 @@ try:
     frames = {tuple(live()) for _ in range(40)}
     lit = [c for c in live() if c != "000000"]
     check("Campfire lights the strip and moves", len(lit) >= 10 and len(frames) > 8, (len(lit), len(frames)))
+    # each formula example runs and moves (the one for sound stands still on a light that hears nothing)
+    for name in ("Two waves", "Plasma clouds", "Comets", "Slow fireflies", "Level with bass"):
+        js("/json/state", {"seg": [{"id": 0, "fx": name}]}); time.sleep(1.5)
+        frames = {tuple(live()) for _ in range(20)}
+        s = js("/json/state")["seg"][0]
+        check(f"{name} (a formula) runs and moves", s.get("fxn") == name and (len(frames) > 4 or "bass" in name), (s.get("fxn"), len(frames), js("/json/info")["leds"]["fps"]))
     # by name, from another effect
     js("/json/state", {"seg": [{"id": 0, "fx": 0}]}); time.sleep(0.5)
     js("/json/state", {"seg": [{"id": 0, "fx": "Campfire"}]}); time.sleep(0.8)
@@ -83,6 +101,10 @@ try:
     js("/json/state", {"seg": [{"id": 0, "fx": 0}]}); time.sleep(0.5)
     js("/json/state", {"seg": [{"id": 0, "fxn": "Rainbow blink"}]}); time.sleep(0.8)
     check('"fxn" selects a custom effect too', js("/json/state")["seg"][0].get("fxn") == "Rainbow blink", js("/json/state")["seg"][0].get("fxn"))
+    # the example "Rainbow" has a built-in effect's name: "fx" by name is the built-in one, "fxn" the light's own
+    js("/json/state", {"seg": [{"id": 0, "fx": "Rainbow"}]}); time.sleep(0.5); a = js("/json/state")["seg"][0]
+    js("/json/state", {"seg": [{"id": 0, "fxn": "Rainbow"}]}); time.sleep(0.5); b = js("/json/state")["seg"][0]
+    check('the same name twice: "fx" is the built-in one, "fxn" the own', "fxn" not in a and a["fx"] < len(eff0) and b.get("fxn") == "Rainbow", (a["fx"], b["fx"]))
     # a preset keeps the name
     js("/json/state", {"seg": [{"id": 0, "fx": cf}]}); time.sleep(0.5)
     js("/json/state", {"psave": 4, "n": "Custom test", "ib": True, "sb": True}); time.sleep(2)
@@ -103,13 +125,16 @@ try:
     check("a segment that ran one falls back to a built-in effect", st["fx"] < len(eff0) and "fxn" not in st, (st["fx"], st.get("fxn")))
 finally:
     for n in range(16):
-        if exists(f"/fx{n}.json") and not pre[n]:
+        now = read(f"/fx{n}.json")
+        if pre[n] is not None and now != pre[n]:
+            upload(f"/fx{n}.json", pre[n])
+        elif pre[n] is None and now is not None:
             delete(f"/fx{n}.json")
-    js("/json/state", {"pdel": 4}) if False else None
     if urllib.request.urlopen(H + "/presets.json").read() != presets0:
         upload("/presets.json", presets0)
     js("/json/state", {k: state0[k] for k in ("on", "bri", "seg") if k in state0})
     check("presets.json as before", urllib.request.urlopen(H + "/presets.json").read() == presets0)
+    check("the light's own effects as before", [read(f"/fx{n}.json") for n in range(16)] == pre)
 print("ALL PASSED" if ok else "SOME FAILED")
 sys.exit(0 if ok else 1)
 # AI: end

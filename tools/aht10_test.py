@@ -8,10 +8,10 @@ acknowledge from address 0x38). cfg.json is put back at the end (the node restar
 usage: python tools/aht10_test.py [host]
 """
 import json, sys, time, urllib.request
+from testlib import expect as check, failures
 
 H = "http://" + (sys.argv[1] if len(sys.argv) > 1 else __import__("os").environ.get("PIXELBUS_HOST", "4.3.2.1"))
 KEYS = ["Enabled", "I2CAddress", "SensorType", "CheckInterval", "Decimals", "MqttPublish", "MqttPublishAlways", "MqttHomeAssistantDiscovery"]
-bad = 0
 
 
 def get(p):
@@ -37,12 +37,6 @@ def upload_cfg(data):
     except Exception as e:
         print("(upload answer:", e, ")")
     time.sleep(20)
-
-
-def check(ok, what):
-    global bad
-    bad += not ok
-    print(("ok   " if ok else "FAIL ") + what)
 
 
 def readings():
@@ -81,6 +75,6 @@ finally:
     get("/json/info")  # (back up after the restart)
     back = raw("/cfg.json")
     check(back == orig, "cfg.json put back")
-print(f"{bad} failed")
-sys.exit(1 if bad else 0)
+print(f"{failures()} failed")
+sys.exit(1 if failures() else 0)
 # AI: end

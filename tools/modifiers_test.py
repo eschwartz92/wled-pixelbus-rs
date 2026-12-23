@@ -7,7 +7,8 @@ when nothing is on, and the effect groups list every effect once. The light is p
 
 usage: python tools/modifiers_test.py [host]
 """
-import gzip, json, sys, time, urllib.request
+import sys, time
+from testlib import Light
 
 HOST = sys.argv[1] if len(sys.argv) > 1 else __import__("os").environ.get("PIXELBUS_HOST", "4.3.2.1")
 ok = True
@@ -19,10 +20,7 @@ def check(name, cond, detail=""):
     print(("PASS " if cond else "FAIL ") + name + (": " + str(detail)[:260] if detail != "" else ""))
 
 
-def js(path, body=None):
-    r = urllib.request.Request(f"http://{HOST}{path}", None if body is None else json.dumps(body).encode(), {"Content-Type": "application/json"})
-    d = urllib.request.urlopen(r, timeout=8).read()
-    return json.loads(gzip.decompress(d) if d[:2] == b"\x1f\x8b" else d)  # AI: (the scenes and groups are sent packed)
+js = Light(HOST).js
 
 
 def live():
@@ -55,7 +53,7 @@ try:
     check("plain solid red", all(ch(c)[1] == 0 and ch(c)[2] == 0 and ch(c)[0] > 40 for c in plain), plain[:2])
 
     seg(mod={"blink": 255})
-    check('"mod" reads back', js("/json/state")["seg"][0].get("mod") == {"blink": 255, "breathe": 0, "sparkle": 0, "trail": 0, "hue": 0}, js("/json/state")["seg"][0].get("mod"))
+    check('"mod" reads back', {k: v for k, v in (js("/json/state")["seg"][0].get("mod") or {}).items() if v} == {"blink": 255}, js("/json/state")["seg"][0].get("mod"))
     s = [ch(f[0])[0] for f in samples(1.5)]
     check("blink: dark and lit", min(s) == 0 and max(s) > 40, (min(s), max(s)))
 
@@ -74,10 +72,76 @@ try:
 
     # trail: Scan draws one moving dot; with the trail on, more pixels are lit at once than without
     seg(fx=10, sx=200, ix=0, mod={"hue": 0, "trail": 0})
+    time.sleep(0.6)  # (until the look before is gone)
     lit0 = max(sum(1 for c in f if c) for f in samples(2.0))
     seg(mod={"trail": 235})
     lit1 = max(sum(1 for c in f if ch(c)[0] > 6) for f in samples(2.0))
     check("trail: a ghost behind the moving dot", lit1 >= lit0 + 3, (lit0, lit1))
+
+    # the controls every effect shares (since 2026-12-23)
+    seg(**base, mod={"trail": 0, "tint": 85})
+    c = ch(live()[0])
+    check("tint 85: a third around the wheel, red is green", c[1] > 40 and c[0] < 12, c)
+    seg(mod={"tint": 0, "pale": 200})
+    c = ch(live()[0])
+    check("pale: white mixed in", c[0] > 40 and c[1] > 15 and c[2] > 15, c)
+    edges = lambda f: sum(1 for a, b in zip(f, f[1:]) if (ch(a)[0] > 30) != (ch(b)[0] > 30))
+    seg(**dict(base, fx=83, sx=0, ix=0), mod={"pale": 0})  # (Solid Pattern: every other LED)
+    e0 = edges(live())
+    seg(mod={"size": 170})
+    e1 = edges(live())
+    check("size: the pattern is larger", e0 >= 10 and 0 < e1 < e0 * 0.8, (e0, e1))
+    seg(mod={"size": 0, "soft": 255})
+    f = [ch(c)[0] for c in live()]
+    check("soft: no hard edges left", min(f[2:-2]) > 5, f)
+
+    def turned(pace):  # how far Rainbow's first LED gets in 1.2 s, in degrees
+        seg(fx=9, sx=100, ix=128, pal=0, mod={"soft": 0, "pace": pace})
+        import colorsys
+        out, last, t0 = 0.0, None, time.time()
+        while time.time() - t0 < 1.2:
+            h = colorsys.rgb_to_hsv(*(x / 255 for x in ch(live()[0])))[0] * 360
+            if last is not None:
+                out += min(abs(h - last), 360 - abs(h - last))
+            last = h
+        return out
+
+    slow, own, quick = turned(80), turned(0), turned(176)
+    check("pace: slower and quicker than its own speed", slow * 1.8 < own < quick / 1.5, (round(slow), round(own), round(quick)))
+    seg(**dict(base, fx=9, sx=0, ix=128, pal=5), colx=[[0, 255, 0], [0, 0, 255]], mod={"pace": 0})  # (Rainbow, in bands)
+    js("/json/state", {"seg": [{"id": 0, "col": [[255, 0, 0], [255, 255, 255], [255, 160, 0]]}]})
+    time.sleep(0.5)
+    z, f = js("/json/state")["seg"][0], {tuple(int(x > 40) for x in ch(c)) for c in live()}
+    check('five colors of your own: "colx" reads back', z.get("colx") == [[0, 255, 0], [0, 0, 255]], z.get("colx"))
+    check("and they are on the strip", {(1, 0, 0), (1, 1, 1), (0, 1, 0), (0, 0, 1)} <= f, sorted(f))
+    seg(colx=[])
+    check('"colx" gone from the state', "colx" not in js("/json/state")["seg"][0])
+
+    def fps():
+        time.sleep(2.5)
+        return js("/json/info")["leds"]["fps"]
+
+    seg(fx=101, pal=0, mod={"size": 0})
+    a = fps()
+    seg(mod={"size": 200, "soft": 200, "trail": 120, "tint": 60, "pale": 60, "hue": 60, "pace": 100})
+    b = fps()
+    check("seven of them at once keep the frame rate", b >= a * 0.9, (a, b))
+    seg(mod={k: 0 for k in ("size", "soft", "trail", "tint", "pale", "hue", "pace")})
+
+    # echo: what the zone shows comes later (200 of 256 of a second)
+    def later(echo):
+        seg(fx=0, pal=0, mod={"echo": echo})
+        js("/json/state", {"tt": 0, "seg": [{"id": 0, "col": [[255, 0, 0]]}]})
+        time.sleep(1.5)
+        t0 = time.time()
+        js("/json/state", {"tt": 0, "seg": [{"id": 0, "col": [[0, 0, 255]]}]})
+        while time.time() - t0 < 3 and ch(live()[0])[2] < 40:
+            pass
+        return time.time() - t0
+
+    a, b = later(0), later(200)
+    check("echo: a change shows about 0.8 s later", 0.45 < b - a < 1.2, (round(a, 2), round(b, 2)))
+    seg(mod={"echo": 0})
 
     seg(**base, mod={"trail": 0})
     time.sleep(0.5)
@@ -88,8 +152,9 @@ try:
     names = [n for g in groups for n in g["fx"]]
     eff = js("/json/eff")
     check("fx groups: no effect twice, every name is an effect", len(names) == len(set(names)) and all(n in eff for n in names), (len(names), [n for n in names if n not in eff][:5]))
-    check("fx groups: the seven groups", [g["n"] for g in groups] == ["Basic", "Motion", "Nature", "Sparkle", "Sound", "2D", "Particles"], [g["n"] for g in groups])
+    check("fx groups: the groups", [g["n"] for g in groups] == ["Themes", "Basic", "Motion", "3D", "Nature", "Sparkle", "Sound", "2D", "Particles"], [g["n"] for g in groups])
 finally:
+    js("/json/state", {"seg": [{"id": 0, "colx": [], "mod": {k: 0 for k in ("size", "soft", "tint", "pale", "pace", "strobe", "travel", "echo")}}]})
     js("/json/state", {k: state0[k] for k in ("on", "bri", "transition", "seg") if k in state0})
     js("/json/state", {"seg": [{"id": 0, "mod": {"blink": 0, "breathe": 0, "sparkle": 0, "trail": 0, "hue": 0}}]})
 print("ALL PASSED" if ok else "SOME FAILED")

@@ -7,7 +7,8 @@ back (runtime only: nothing is saved).
 
 usage: python tools/sn_photoresistor_test.py [host]
 """
-import json, sys, time, urllib.request
+import sys, time
+from testlib import Light
 
 HOST = sys.argv[1] if len(sys.argv) > 1 else __import__("os").environ.get("PIXELBUS_HOST", "4.3.2.1")
 ok = True
@@ -20,9 +21,7 @@ def check(name, cond, detail=""):
     print(("PASS " if cond else "FAIL ") + name + (": " + str(detail)[:200] if detail != "" else ""))
 
 
-def js(path, body=None):
-    r = urllib.request.Request(f"http://{HOST}{path}", None if body is None else json.dumps(body).encode(), {"Content-Type": "application/json"})
-    return json.load(urllib.request.urlopen(r, timeout=5))
+js = Light(HOST).js
 
 
 def lum():

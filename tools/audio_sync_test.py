@@ -11,22 +11,14 @@ The usermod's settings, the state and the effect are put back at the end.
 
 usage: python tools/audio_sync_test.py [host]
 """
-import json, socket, struct, sys, threading, time, urllib.request
+import socket, struct, sys, threading, time, urllib.request
+from testlib import Light, check, failures
 
 HOST = sys.argv[1] if len(sys.argv) > 1 else __import__("os").environ.get("PIXELBUS_HOST", "4.3.2.1")
 GROUP, PORT = "239.0.0.1", 11988
-ok = True
 
 
-def check(name, cond, detail=""):
-    global ok
-    ok &= bool(cond)
-    print(("PASS " if cond else "FAIL ") + name + (": " + str(detail)[:300] if detail != "" else ""))
-
-
-def js(path, body=None):
-    r = urllib.request.Request(f"http://{HOST}{path}", None if body is None else json.dumps(body).encode(), {"Content-Type": "application/json"})
-    return json.load(urllib.request.urlopen(r, timeout=10))
+js = Light(HOST).js
 
 
 def fetch(path):
@@ -139,6 +131,6 @@ finally:
     js("/json/state", {k: state0[k] for k in ("on", "bri", "transition", "seg")})
     time.sleep(0.5)
     check("the usermod's settings as before", js("/json/cfg")["um"]["AudioReactive"] == cfg0, js("/json/cfg")["um"]["AudioReactive"])
-print("ALL PASS" if ok else "SOME FAILED")
-sys.exit(0 if ok else 1)
+print("SOME FAILED" if failures() else "ALL PASS")
+sys.exit(1 if failures() else 0)
 # AI: end

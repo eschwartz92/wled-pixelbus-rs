@@ -9,16 +9,10 @@ The light is put back.
 usage: python tools/deep_sleep_test.py [host]
 """
 import json, sys, time, urllib.request
+from testlib import check, failures
 
 HOST = sys.argv[1] if len(sys.argv) > 1 else __import__("os").environ.get("PIXELBUS_HOST", "4.3.2.1")
-ok = True
 DEFAULTS = {"enabled": False, "gpio": 0, "wakeWhen": 0, "pull": True, "enableTouchWakeup": False, "touchPin": 1, "presetWake": True, "wakeAfter": 0, "delaySleep": 1}
-
-
-def check(name, cond, detail=""):
-    global ok
-    ok &= bool(cond)
-    print(("PASS " if cond else "FAIL ") + name + (": " + str(detail)[:300] if detail != "" else ""))
 
 
 def js(path, body=None, timeout=5):
@@ -79,6 +73,6 @@ finally:
     time.sleep(1)
     fps = js("/json/info")["leds"]["fps"]
     check("LEDs running", fps > 30, fps)
-print("ALL PASSED" if ok else "SOME FAILED")
-sys.exit(0 if ok else 1)
+print("SOME FAILED" if failures() else "ALL PASSED")
+sys.exit(1 if failures() else 0)
 # AI: end

@@ -5,14 +5,13 @@ WW are 0, R is not). Read from /json/info `leds.bus[0].hex`. Runtime only: the l
 
 usage: python tools/g1151_test.py [host]
 """
-import json, sys, time, urllib.request
+import sys, time
+from testlib import Light
 
 H = "http://" + (sys.argv[1] if len(sys.argv) > 1 else __import__("os").environ.get("PIXELBUS_HOST", "4.3.2.1"))
 
 
-def js(path, body=None):
-    r = urllib.request.Request(H + path, None if body is None else json.dumps(body).encode(), {"Content-Type": "application/json"})
-    return json.loads(urllib.request.urlopen(r, timeout=5).read().decode("utf-8-sig"))
+js = Light(H).js
 
 
 def chips():

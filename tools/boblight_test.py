@@ -8,25 +8,14 @@ defaults never apply): save the usermod settings once, or the test finds "lights
 
 usage: python tools/boblight_test.py [host]
 """
-import json, socket, sys, time, urllib.request
+import socket, sys, time
+from testlib import Light, expect as check, failures
 
 host = sys.argv[1] if len(sys.argv) > 1 else __import__("os").environ.get("PIXELBUS_HOST", "4.3.2.1")
 H = "http://" + host
-bad = 0
 
 
-def get(p):
-    return json.load(urllib.request.urlopen(H + p, timeout=8))
-
-
-def post(body):
-    urllib.request.urlopen(urllib.request.Request(H + "/json/state", json.dumps(body).encode(), {"Content-Type": "application/json"}), timeout=8).read()
-
-
-def check(ok, what):
-    global bad
-    bad += not ok
-    print(("ok   " if ok else "FAIL ") + what)
+get, post = Light(H).get, Light(H).post
 
 
 def read_until(s, end, timeout=3):
@@ -85,6 +74,6 @@ finally:
     post({"BobLight": {"enabled": False}})
     time.sleep(3.5)
     post({k: state0[k] for k in ("on", "bri", "transition", "seg") if k in state0})
-print(f"{bad} failed; light put back")
-sys.exit(1 if bad else 0)
+print(f"{failures()} failed; light put back")
+sys.exit(1 if failures() else 0)
 # AI: end

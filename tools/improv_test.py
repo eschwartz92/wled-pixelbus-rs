@@ -13,18 +13,12 @@ usage: python tools/improv_test.py [COM port] [host]
 """
 import json, os, sys, threading, time, urllib.request
 import serial
+from testlib import check, failures
 
 PORT = sys.argv[1] if len(sys.argv) > 1 else "COM3"
 HOST = sys.argv[2] if len(sys.argv) > 2 else __import__("os").environ.get("PIXELBUS_HOST", "4.3.2.1")
-ok = True
 rx = bytearray()
 lock = threading.Lock()
-
-
-def check(name, cond, detail=""):
-    global ok
-    ok &= bool(cond)
-    print(("PASS " if cond else "FAIL ") + name + (": " + str(detail)[:300] if detail != "" else ""))
 
 
 def reader(s):
@@ -147,6 +141,6 @@ finally:
     c = json.loads(fetch("/json/cfg"))
     print("Wi-Fi settings back:", c["nw"]["ins"][0]["ssid"] == ssid0)
     s.close()
-print("ALL PASS" if ok else "SOME FAILED")
-sys.exit(0 if ok else 1)
+print("SOME FAILED" if failures() else "ALL PASS")
+sys.exit(1 if failures() else 0)
 # AI: end

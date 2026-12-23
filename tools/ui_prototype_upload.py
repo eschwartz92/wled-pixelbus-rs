@@ -37,7 +37,7 @@ if with_wasm:
     urllib.request.urlopen(urllib.request.Request(f"http://{host}/upload", wbody, {"Content-Type": f"multipart/form-data; boundary={b}"}), timeout=60).read()
     time.sleep(1)
     try:
-        urllib.request.urlopen(f"http://{host}/edit?func=delete&path=/fxprev.wasm", timeout=10).read()
+        urllib.request.urlopen(urllib.request.Request(f"http://{host}/edit?func=delete&path=/fxprev.wasm", headers={"Referer": f"http://{host}/"}), timeout=10).read()
     except Exception:
         pass  # (none there)
     back = urllib.request.urlopen(f"http://{host}/edit?func=download&path=/fxprev.wasm.gz", timeout=30).read()

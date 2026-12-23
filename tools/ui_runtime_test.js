@@ -15,7 +15,7 @@ function page(parts) {
     if (elements.has(id)) return elements.get(id);
     const classes = new Set(), draws = [], listeners = {};
     const ctx = { clearRect: (...a) => draws.push(["clear", ...a]), fillRect: (...a) => draws.push([ctx.fillStyle, ...a]), drawImage: () => draws.push(["image"]) };
-    const el = { id, hidden: true, value: "", style: {}, width: 0, height: 0, clientWidth: 412, clientHeight: 18,
+    const el = { id, hidden: true, value: "", style: {}, width: 0, height: 0, clientWidth: 412, clientHeight: 18, children: [], dataset: {}, appendChild() {}, append() {}, setAttribute() {}, querySelector: () => null,
       classList: { contains: (c) => classes.has(c), add: (c) => classes.add(c), remove: (c) => classes.delete(c) },
       addEventListener: (name, cb) => { listeners[name] = cb; }, getContext: () => ctx, draws, listeners };
     elements.set(id, el); return el;
@@ -30,12 +30,12 @@ function page(parts) {
     frame(data) { this.onmessage({ data }); }
   }
   const box = vm.createContext({ ArrayBuffer, Uint8Array, AbortController, Date: { now: () => now }, WebSocket: Socket,
-    document: { hidden: false, getElementById: element, querySelectorAll: () => [], querySelector: (q) => element("q:" + q),
-      documentElement: { style: { setProperty() {} } }, addEventListener: (name, cb) => { events[name] = cb; } },
+    document: { hidden: false, createElement: () => element("new " + elements.size), getElementById: element, querySelectorAll: () => [], querySelector: (q) => element("q:" + q),
+      documentElement: { style: { setProperty() {} }, dataset: {} }, addEventListener: (name, cb) => { events[name] = cb; } },
     ResizeObserver: class { observe() {} }, matchMedia: () => ({ matches: false, addEventListener() {} }),
     window: { addEventListener() {} }, localStorage: { store: {}, getItem(k) { return this.store[k] ?? null; }, setItem(k, v) { this.store[k] = String(v); }, removeItem(k) { delete this.store[k]; } },
-    location: { protocol: "http:", host: "offline.invalid" },
-    devicePixelRatio: 2.625, setTimeout: (cb, ms) => { timers.set(++next, { cb, ms }); return next; }, clearTimeout: (id) => timers.delete(id),
+    location: { pathname: "/", protocol: "http:", host: "offline.invalid" },
+    devicePixelRatio: 2.625, setTimeout: (cb, ms) => { timers.set(++next, { cb, ms }); return next; }, clearTimeout: (id) => timers.delete(id), setInterval: () => 0, clearInterval() {},
     fetch: () => { throw new Error("No network is allowed in this test"); }, calls });
   vm.runInContext(source.replace(/^boot\(\)\.catch\(.*$/m, "").replace("const PARTS = null;", parts ? `const PARTS = ${parts};` : "$&"), box);
   vm.runInContext('S = {on:true,bri:255,transition:0,nl:{on:false}}; INFO = {leds:{count:30}};', box);

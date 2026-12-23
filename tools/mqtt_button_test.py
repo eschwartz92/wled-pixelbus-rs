@@ -11,16 +11,10 @@ The MQTT and button settings and the state are put back at the end.
 usage: python tools/mqtt_button_test.py [host]
 """
 import json, socket, struct, sys, threading, time, urllib.error, urllib.request
+from testlib import check, failures
 
 HOST = sys.argv[1] if len(sys.argv) > 1 else __import__("os").environ.get("PIXELBUS_HOST", "4.3.2.1")
 PIN = 26
-ok = True
-
-
-def check(name, cond, detail=""):
-    global ok
-    ok &= bool(cond)
-    print(("PASS " if cond else "FAIL ") + name + (": " + str(detail)[:300] if detail != "" else ""))
 
 
 def req(path, body=None, timeout=20):
@@ -146,6 +140,6 @@ finally:
     js("/json/state", {k: state0[k] for k in ("on", "bri", "transition", "seg")})
     c1 = js("/json/cfg")
     check("button and MQTT settings as before", c1["hw"].get("btn") == btn0 and c1["if"]["mqtt"].get("en") == mq0.get("en") and c1["if"]["mqtt"].get("broker") == mq0.get("broker"), (c1["hw"].get("btn"), btn0))
-print("ALL PASS" if ok else "SOME FAILED")
-sys.exit(0 if ok else 1)
+print("SOME FAILED" if failures() else "ALL PASS")
+sys.exit(1 if failures() else 0)
 # AI: end

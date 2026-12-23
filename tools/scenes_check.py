@@ -6,6 +6,7 @@ names are unique, and the compact file stays under 6 KB gzipped. Prints a table 
 usage: python tools/scenes_check.py [--write-min]
 """
 import collections, gzip, json, os, re, sys
+from pack_gz import pack
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 effects = {}
@@ -58,7 +59,7 @@ if "--write-min" in sys.argv:
     # the compact file the firmware serves as /json/scenes (feature `scenes`)
     # (without the tags: the UI does not use them; the full file keeps them)
     compact = {"v": data.get("v", 1), "scenes": [{k: v for k, v in sc.items() if k != "tags"} for sc in data["scenes"]]}
-    open(os.path.join(ROOT, "data/scenes.min.json.gz"), "wb").write(gzip.compress(json.dumps(compact, separators=(",", ":"), ensure_ascii=False).encode(), 9, mtime=0))
+    open(os.path.join(ROOT, "data/scenes.min.json.gz"), "wb").write(pack(json.dumps(compact, separators=(",", ":"), ensure_ascii=False).encode()))
     print("wrote data/scenes.min.json.gz")
 print(len(data["scenes"]), "scenes", dict(tabs), f"| {gz} bytes gzipped")
 if gz > 6 * 1024:

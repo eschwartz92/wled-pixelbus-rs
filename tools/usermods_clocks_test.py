@@ -14,21 +14,13 @@ The usermods' settings and the state are put back at the end.
 
 usage: python tools/usermods_clocks_test.py [host]
 """
-import json, re, socket, sys, time, urllib.request
+import re, socket, sys, time
+from testlib import Light, check, failures
 
 HOST = sys.argv[1] if len(sys.argv) > 1 else __import__("os").environ.get("PIXELBUS_HOST", "4.3.2.1")
-ok = True
 
 
-def check(name, cond, detail=""):
-    global ok
-    ok &= bool(cond)
-    print(("PASS " if cond else "FAIL ") + name + (": " + str(detail)[:300] if detail != "" else ""))
-
-
-def js(path, body=None):
-    r = urllib.request.Request(f"http://{HOST}{path}", None if body is None else json.dumps(body).encode(), {"Content-Type": "application/json"})
-    return json.load(urllib.request.urlopen(r, timeout=10))
+js = Light(HOST).js
 
 
 def live():
@@ -121,6 +113,6 @@ finally:
     js("/json/state", {"seg": [{"id": 0, "n": state0["seg"][0].get("n", "")}]})
     time.sleep(0.5)
     check("the usermods' settings as before", js("/json/cfg")["um"] == um0, js("/json/cfg")["um"])
-print("ALL PASS" if ok else "SOME FAILED")
-sys.exit(0 if ok else 1)
+print("SOME FAILED" if failures() else "ALL PASS")
+sys.exit(1 if failures() else 0)
 # AI: end

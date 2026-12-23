@@ -3,6 +3,7 @@
 // Read-only: the library's sections hold every effect once (no Effects tab), each section its scenes then its effects,
 // and one search finds scenes and effects of every section
 const { chromium } = require("playwright");
+const { kind } = require("./ui_lib.js"); // AI
 const H = "http://" + (process.argv[2] || process.env.PIXELBUS_HOST || "4.3.2.1"), PAGE = process.argv[3] || "", OUT = process.argv[4] || ".";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const LAYER_FX = ["Blink", "Breathe", "Colorloop", "Blink Rainbow", "Sparkle", "Solid Glitter", "Glitter", "Strobe"];
@@ -19,10 +20,10 @@ const check = (n, c, d = "") => { if (!c) fails++; console.log((c ? "PASS " : "F
   const seen = {}, counts = {}, byScene = new Set(), repeated = [];
   for (const t of tabs) {
     if (["Today", "Presets", "Create"].includes(t)) continue;
-    await p.click(`#looktabs .tab:text-is("${t}")`); await sleep(300);
+    await kind(p, t); await sleep(300);
     const fx = await p.$$eval("#scenes .scene[data-effect] b", (e) => e.map((x) => x.textContent));
     // (the effect a scene runs is its card's second line; such an effect gets no card of its own in that section)
-    const scFx = await p.$$eval("#scenes .scene:not([data-effect]) .t span", (e) => e.map((x) => x.textContent));
+    const scFx = await p.$$eval("#scenes .scene:not([data-effect])", (e) => e.map((x) => x.title));
     scFx.forEach((n) => byScene.add(n));
     repeated.push(...fx.filter((n) => scFx.includes(n)).map((n) => t + ": " + n));
     counts[t] = scFx.length + " scenes, " + fx.length + " effects";
@@ -35,14 +36,14 @@ const check = (n, c, d = "") => { if (!c) fails++; console.log((c ? "PASS " : "F
   check("every effect is in a section, as a card or as a scene's effect", missing.length === 0, missing.join(", "));
   check("and in one only", twice.length === 0, twice.map(([n, t]) => n + ": " + t.join("+")).join(", "));
   check("no layer effect is listed", !LAYER_FX.some((n) => seen[n]), "");
-  await p.click('#looktabs .tab:text-is("Motion")'); await sleep(2500);
+  await kind(p, "Motion"); await sleep(2500);
   const anim = await p.evaluate(() => { const c = [...document.querySelectorAll('#scenes .scene[data-effect] canvas')]; const on = c.filter((x) => { const r = x.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; }); return { cards: document.querySelectorAll('#scenes .scene[data-effect]').length, canvases: c.length, onScreen: on.length, lit: on.filter((x) => { const d = x.getContext("2d").getImageData(0, 0, x.width, x.height).data; for (let i = 0; i < d.length; i += 16) if (d[i] + d[i + 1] + d[i + 2] > 30) return true; return false; }).length }; });
   // (only the cards on screen run since 2026-11-22: the lit share is of those)
   check("the effect cards show live previews like the scenes", anim.cards > 30 && anim.canvases === anim.cards && anim.onScreen > 0 && anim.lit >= anim.onScreen * 0.7, JSON.stringify(anim));
   await p.screenshot({ path: OUT + "/sections_motion.png" });
   await p.fill("#libq", "fire"); await sleep(400);
   const sc = await p.$$eval("#scenes .scene:not([data-effect]) b", (e) => e.map((x) => x.textContent)), fx = await p.$$eval("#scenes .scene[data-effect] b", (e) => e.map((x) => x.textContent));
-  check("one search finds scenes and effects of every section", sc.some((n) => /Campfire|Fireworks/.test(n)) && fx.concat(await p.$$eval("#scenes .scene:not([data-effect]) .t span", (e) => e.map((x) => x.textContent))).includes("Fire 2012") && fx.some((n) => /^PS /.test(n)), sc.length + " scenes, " + fx.length + " effects");
+  check("one search finds scenes and effects of every section", sc.some((n) => /Campfire|Fireworks/.test(n)) && fx.concat(await p.$$eval("#scenes .scene:not([data-effect])", (e) => e.map((x) => x.title))).includes("Fire 2012") && fx.some((n) => /^PS /.test(n)), sc.length + " scenes, " + fx.length + " effects");
   await p.fill("#libq", "zzzz"); await sleep(300);
   check("no match says so", /Nothing matches/.test(await p.textContent("#scenes")), "");
   await p.fill("#libq", ""); await sleep(300);
@@ -51,13 +52,13 @@ const check = (n, c, d = "") => { if (!c) fails++; console.log((c ? "PASS " : "F
   check("one card is marked in each section", (await (async () => {
     for (const t of tabs) {
       if (["Today", "Presets", "Create"].includes(t)) continue;
-      await p.click(`#looktabs .tab:text-is("${t}")`); await sleep(200);
+      await kind(p, t); await sleep(200);
       if ((await p.locator('#scenes .scene[aria-current="true"]').count()) > 1) return false;
     }
     return true;
   })()), "");
   check("no script errors", errs.length === 0, errs.join(" | "));
   await b.close();
-  console.log(fails ? fails + " FAILED" : "ALL PASSED");
+  console.log(fails ? fails + " FAILED" : "ALL PASSED"); process.exitCode = fails ? 1 : 0; // AI
 })();
 // AI: end

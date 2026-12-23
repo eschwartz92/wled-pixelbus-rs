@@ -5,20 +5,13 @@ in info and the node stays up. Reads only; nothing is changed on the board.
 
 usage: python tools/ads1115_test.py [host]
 """
-import json, sys, time, urllib.request
+import sys, time
+from testlib import Light, expect as check, failures
 
 H = "http://" + (sys.argv[1] if len(sys.argv) > 1 else __import__("os").environ.get("PIXELBUS_HOST", "4.3.2.1"))
-bad = 0
 
 
-def get(p):
-    return json.loads(urllib.request.urlopen(H + p, timeout=8).read().decode("utf-8-sig"))
-
-
-def check(ok, what):
-    global bad
-    bad += not ok
-    print(("ok   " if ok else "FAIL ") + what)
+get = Light(H).get
 
 
 info = get("/json/info")
@@ -27,6 +20,6 @@ top = get("/cfg.json")["um"].get("ADC ADS1115")
 check(top is not None and top["Loop Interval"] == 1000 and sum(isinstance(v, dict) for v in top.values()) == 8, f"settings saved with eight channels: {None if top is None else list(top)[:2]}")
 check(not any(k.startswith("Differential") or k.startswith("Single-ended") for k in info.get("u", {})), "no readings in info with no chip")
 check(info["uptime"] >= 10, f"the node is up (uptime {info['uptime']} s)")
-print(f"{bad} failed")
-sys.exit(1 if bad else 0)
+print(f"{failures()} failed")
+sys.exit(1 if failures() else 0)
 # AI: end

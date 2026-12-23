@@ -5,6 +5,7 @@
 // instead of its ID slider, Draw starts from what the lights show, and the now-playing line and live strip in the header.
 // The light's look and name are put back. usage: node tools/ui_effects_inputs_test.js [host] [out]
 const { chromium } = require("playwright");
+const { kind } = require("./ui_lib.js"); // AI
 const H = "http://" + (process.argv[2] || process.env.PIXELBUS_HOST || "4.3.2.1"), OUT = process.argv[3] || ".";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const post = (o) => fetch(H + "/json/state", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(o) });
@@ -17,24 +18,25 @@ const check = (n, c, d = "") => { if (!c) fails++; console.log((c ? "PASS " : "F
   const p = await b.newPage({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 2.625 });
   const errs = []; p.on("pageerror", (e) => errs.push(e.message));
   try {
+    const SIM = /simulator/i.test((await (await fetch(H + "/json/info")).json()).arch + " " + (await (await fetch(H + "/json/info")).json()).name); // AI
     const w = await fetch(H + "/fxprev.wasm"), tag = w.headers.get("etag"); await w.arrayBuffer();
     const again = await fetch(H + "/fxprev.wasm", { headers: { "If-None-Match": tag || "" } });
-    check("the preview engine is tagged and revalidates (304)", !!tag && again.status === 304, `${tag} -> ${again.status}`);
+    if (SIM) console.log("SKIP the preview engine's tag: the simulator gives none"); else check("the preview engine is tagged and revalidates (304)", !!tag && again.status === 304, `${tag} -> ${again.status}`);
     await p.goto(H + "/#home"); await p.waitForSelector("#modlist input", { state: "attached", timeout: 20000 });
     const early = await p.evaluate(() => [...document.querySelectorAll("#scenes .scene div.sw")].map((e) => getComputedStyle(e).backgroundImage + "|" + getComputedStyle(e).backgroundColor));
-    check("while the previews load the cards are plain black, not palette colors", early.length === 0 || early.every((x) => /^none\|rgb\(0, 0, 0\)$/.test(x)), early.slice(0, 2).join(" ; "));
+    check("while the previews load the cards show the look's colors, none is see-through", early.length === 0 || early.every((x) => !/^none\|rgba\(0, 0, 0, 0\)$/.test(x)), early.slice(0, 2).join(" ; "));
     await p.waitForFunction(() => document.querySelectorAll("#scenes canvas").length > 0, null, { timeout: 20000 });
     const head = await p.evaluate(() => ({ inHeader: !!document.querySelector("header #nbopen") && !!document.querySelector("header #nowbar"), fixed: getComputedStyle(document.getElementById("nowbar")).position, w: document.documentElement.scrollWidth }));
     check("the look and the live strip are in the header, nothing fixed at the bottom", head.inHeader && head.fixed === "static" && head.w <= 412, JSON.stringify(head));
     // matrix effects on a matrix
-    await p.click('#looktabs .tab:text-is("Matrix")'); await sleep(2500);
+    await kind(p, "Matrix"); await sleep(2500);
     const mx = await p.evaluate(() => { const c = [...document.querySelectorAll("#scenes canvas")]; return { n: c.length, grids: c.filter((x) => x.height === 8 && x.width === 24).length, lit: c.filter((x) => { const d = x.getContext("2d").getImageData(0, 0, x.width, x.height).data; const seen = new Set(); for (let i = 0; i < d.length; i += 4) seen.add(d[i] + "," + d[i + 1] + "," + d[i + 2]); return seen.size > 2; }).length }; });
     check("matrix effects preview on a 24 x 8 matrix, with more than one color", mx.n > 20 && mx.grids === mx.n && mx.lit >= mx.n * 0.6, JSON.stringify(mx));
     await p.screenshot({ path: OUT + "/inputs_matrix.png" });
     // the light's own effects preview as themselves
-    await p.click('#looktabs .tab:text-is("More")'); await sleep(2500);
+    await kind(p, "More"); await sleep(2500);
     const mine = await p.evaluate(() => [...document.querySelectorAll("#scenes .scene[data-effect]")].filter((b) => /My effect|Noise with glitter|Slow breathing/.test(b.textContent)).map((b) => { const c = b.querySelector("canvas"); if (!c) return 0; const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let lit = 0; for (let i = 0; i < d.length; i += 4) lit += d[i] + d[i + 1] + d[i + 2] > 30; return lit; }));
-    check("the light's custom effects preview as themselves (lit)", mine.length > 0 && mine.some((x) => x > 5), JSON.stringify(mine));
+    if (SIM) console.log("SKIP custom effects: the simulator has none"); else check("the light's custom effects preview as themselves (lit)", mine.length > 0 && mine.some((x) => x > 5), JSON.stringify(mine));
     const notes = await p.evaluate(() => [...document.querySelectorAll("#scenes .sw.note")].map((e) => e.textContent));
     check("Image and Copy Segment say what they need instead of a black preview", notes.includes("Choose a GIF") && notes.includes("Copies a zone"), notes.join(", "));
     // Scrolling Text: its text
@@ -57,7 +59,7 @@ const check = (n, c, d = "") => { if (!c) fails++; console.log((c ? "PASS " : "F
     await p.click("#nbopen"); await sleep(400);
     // Draw: starts from the lights' picture
     await post({ seg: [{ id: 0, fx: 0, col: [[0, 0, 255], [0, 0, 0], [0, 0, 0]], n: "" }] }); await sleep(1200);
-    await p.click('#looktabs .tab:text-is("Draw")'); await sleep(1500);
+    await kind(p, "Draw"); await sleep(1500);
     const cells = await p.$$eval("#paintbar i", (e) => e.map((x) => getComputedStyle(x).backgroundColor));
     check("Draw starts from what the lights show (blue)", cells.length === 30 && cells.filter((c) => /rgb\(0, 0, \d{2,3}\)/.test(c) && c !== "rgb(0, 0, 0)").length >= 25, cells.slice(0, 3).join(" "));
     // the keyboard draws too: Home, Space, then Shift with the right arrow twice
@@ -75,6 +77,6 @@ const check = (n, c, d = "") => { if (!c) fails++; console.log((c ? "PASS " : "F
     console.log("look put back:", n.fx === z.fx && n.pal === z.pal && (n.n || "") === (z.n || ""));
     await b.close();
   }
-  console.log(fails ? fails + " FAILED" : "ALL PASSED");
+  console.log(fails ? fails + " FAILED" : "ALL PASSED"); process.exitCode = fails ? 1 : 0; // AI
 })();
 // AI: end

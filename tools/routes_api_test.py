@@ -13,15 +13,9 @@ Writes the light state back at the end.
 usage: python tools/routes_api_test.py [host]
 """
 import gzip, json, socket, sys, time, urllib.error, urllib.request
+from testlib import check, failures
 
 HOST = sys.argv[1] if len(sys.argv) > 1 else __import__("os").environ.get("PIXELBUS_HOST", "4.3.2.1")
-ok = True
-
-
-def check(name, cond, detail=""):
-    global ok
-    ok &= bool(cond)
-    print(("PASS " if cond else "FAIL ") + name + (": " + str(detail)[:300] if detail != "" else ""))
 
 
 def get(path, data=None, headers={}):
@@ -96,7 +90,7 @@ try:
     code, h, body = get("/no/such/page")
     check("anything else: WLED's 404 page", code == 404 and "<html" in body.lower() and h.get("Content-Type") == "text/html", (code, h.get("Content-Type")))
     code, h, body = get("/")
-    check("the main page: banner fix in size(), ETag with the fixes", code == 200 and 'gId("devBanner")?.offsetHeight' in body and "-pixelbus" in (h.get("ETag") or ""), h.get("ETag"))
+    check("the main page: named by its content (ETag)", code == 200 and (h.get("ETag") or "").startswith('"u'), h.get("ETag"))
 
     # realtime override (whether a frame is shown: the node's DDP reply, in builds with PIXELBUS_DDP_REPLY=1)
     replies = ddp_replies(5) >= 4
@@ -134,6 +128,6 @@ finally:
 check("JSON rb restarts the node", restarts(lambda: js("/json/state", {"rb": True})))
 check("HTTP API RB restarts the node", restarts(lambda: get("/win&RB")))
 check("/reset restarts the node", restarts(lambda: get("/reset")))
-print("ALL PASS" if ok else "SOME FAILED")
-sys.exit(0 if ok else 1)
+print("SOME FAILED" if failures() else "ALL PASS")
+sys.exit(1 if failures() else 0)
 # AI: end

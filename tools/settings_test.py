@@ -7,15 +7,9 @@ its pages not found; the UI, Sync and Time settings, one or a few changed at a t
 usage: python tools/settings_test.py [host]
 """
 import gzip, json, sys, urllib.error, urllib.request
+from testlib import check, failures
 
 HOST = sys.argv[1] if len(sys.argv) > 1 else __import__("os").environ.get("PIXELBUS_HOST", "4.3.2.1")
-ok = True
-
-
-def check(name, cond, detail=""):
-    global ok
-    ok &= bool(cond)
-    print(("PASS " if cond else "FAIL ") + name + (": " + str(detail)[:300] if detail != "" else ""))
 
 
 def fetch(path, data=None):
@@ -62,6 +56,6 @@ finally:
     urllib.request.urlopen(req, timeout=8).read()
     c1 = cfg()
     print("restored" if {k: c1[k] for k in ("id", "light", "def", "if")} == {k: cfg0[k] for k in ("id", "light", "def", "if")} else "RESTORE DIFFERS")
-print("ALL PASS" if ok else "SOME FAILED")
-sys.exit(0 if ok else 1)
+print("SOME FAILED" if failures() else "ALL PASS")
+sys.exit(1 if failures() else 0)
 # AI: end

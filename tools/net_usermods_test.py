@@ -9,18 +9,13 @@ cfg.json is uploaded (the node restarts) and put back; the light is put back. (P
 usage: python tools/net_usermods_test.py [host]
 """
 import http.server, json, socket, sys, threading, time, urllib.request
+from testlib import Light, expect as check, failures
 
 HOST = sys.argv[1] if len(sys.argv) > 1 else __import__("os").environ.get("PIXELBUS_HOST", "4.3.2.1")
 H = "http://" + HOST
-bad = 0
 
 
-def get(p):
-    return json.loads(urllib.request.urlopen(H + p, timeout=8).read().decode("utf-8-sig"))
-
-
-def post(body):
-    urllib.request.urlopen(urllib.request.Request(H + "/json/state", json.dumps(body).encode(), {"Content-Type": "application/json"}), timeout=8).read()
+get, post = Light(HOST).get, Light(HOST).post
 
 
 def upload_cfg(data):
@@ -37,12 +32,6 @@ def upload_cfg(data):
             return
         except Exception:
             time.sleep(2)
-
-
-def check(ok, what):
-    global bad
-    bad += not ok
-    print(("ok   " if ok else "FAIL ") + what)
 
 
 def my_ip():
@@ -129,6 +118,6 @@ finally:
         srv.shutdown()
     post({k: state0[k] for k in ("on", "bri", "transition", "seg") if k in state0})
     upload_cfg(orig)
-print(f"{bad} failed; light and cfg.json put back")
-sys.exit(1 if bad else 0)
+print(f"{failures()} failed; light and cfg.json put back")
+sys.exit(1 if failures() else 0)
 # AI: end

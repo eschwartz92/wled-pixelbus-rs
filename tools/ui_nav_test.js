@@ -21,7 +21,7 @@ const check = (n, c, d = "") => { if (!c) fails++; console.log((c ? "PASS " : "F
     });
     const name = `${w}x${h} at ${dpr}`;
     let scrolled = 0;
-    for (const pg of ["home", "looks"]) {
+    for (const pg of ["home", "settings:sync"]) { // AI: (Home fits a wide screen; this group is longer than most)
       await p.goto(H + (LOCAL ? "/ui.htm" : "/") + "#" + pg); await p.waitForTimeout(3000);
       // (the looks load in pages: wait until the page is longer than the screen; Home may fit on a phone)
       await p.waitForFunction(() => document.documentElement.scrollHeight > innerHeight + 100, null, { timeout: 8000 }).catch(() => {});
@@ -29,12 +29,12 @@ const check = (n, c, d = "") => { if (!c) fails++; console.log((c ? "PASS " : "F
       const r = await p.evaluate(() => {
         const home = document.querySelector('nav button[data-p="home"]'), hb = home.getBoundingClientRect(), hd = document.querySelector("header").getBoundingClientRect();
         const hit = document.elementFromPoint(hb.left + hb.width / 2, hb.top + hb.height / 2);
-        return { scrolled: Math.round(scrollY), homeTop: Math.round(hb.top), homeBottom: Math.round(hb.bottom), headerBottom: Math.round(hd.bottom), onTop: home.contains(hit), vh: innerHeight };
+        return { scrolled: Math.round(scrollY), homeTop: Math.round(hb.top), homeBottom: Math.round(hb.bottom), navRight: Math.round(document.getElementById("nav").getBoundingClientRect().right), headerLeft: Math.round(hd.left), onTop: home.contains(hit), vh: innerHeight };
       });
       scrolled = Math.max(scrolled, r.scrolled);
       check(`${name} #${pg}: Home on screen after scrolling`, r.homeTop >= 0 && r.homeBottom <= r.vh, JSON.stringify(r));
       check(`${name} #${pg}: nothing covers Home`, r.onTop, JSON.stringify(r));
-      if (side) check(`${name} #${pg}: the side navigation starts under the header`, r.homeTop >= r.headerBottom, JSON.stringify(r));
+      if (side) check(`${name} #${pg}: the side navigation stands beside the header`, r.navRight <= r.headerLeft, JSON.stringify(r));
     }
     check(`${name}: a page scrolled (the checks above are not vacuous)`, scrolled > 0, scrolled);
     await p.click('nav button[data-p="schedule"]'); await p.waitForTimeout(400);

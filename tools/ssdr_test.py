@@ -7,29 +7,18 @@ other LEDs are off. The light and the usermod's settings are put back (the saved
 usage: python tools/ssdr_test.py [host]
 """
 import json, sys, time, urllib.request
+from testlib import Light, expect as check, failures
 
 H = "http://" + (sys.argv[1] if len(sys.argv) > 1 else __import__("os").environ.get("PIXELBUS_HOST", "4.3.2.1"))
-bad = 0
 
 
-def get(p):
-    return json.load(urllib.request.urlopen(H + p, timeout=8))
-
-
-def post(body):
-    urllib.request.urlopen(urllib.request.Request(H + "/json/state", json.dumps(body).encode(), {"Content-Type": "application/json"}), timeout=8).read()
+get, post = Light(H).get, Light(H).post
 
 
 def um_cfg(obj):
     """the usermod's settings through POST /json/cfg ("um"): what the object leaves out is kept"""
     urllib.request.urlopen(urllib.request.Request(H + "/json/cfg", json.dumps({"um": {"UsermodSSDR": obj}}).encode(), {"Content-Type": "application/json"}), timeout=15).read()
     time.sleep(1.5)
-
-
-def check(ok, what):
-    global bad
-    bad += not ok
-    print(("ok   " if ok else "FAIL ") + what)
 
 
 def digits(base):
@@ -59,6 +48,6 @@ finally:
     post({"u": {"UsermodSSDR": {"enabled": False, "inverted": False, "Display-Mask": "H:m"}}})
     um_cfg({"LED-Numbers-Year": ""})
     post({k: state0[k] for k in ("on", "bri", "transition", "seg") if k in state0})
-print(f"{bad} failed; light put back")
-sys.exit(1 if bad else 0)
+print(f"{failures()} failed; light put back")
+sys.exit(1 if failures() else 0)
 # AI: end

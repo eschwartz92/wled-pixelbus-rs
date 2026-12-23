@@ -10,24 +10,15 @@ The node's own log lines on the port are skipped. The state is put back at the e
 
 usage: python tools/serial_test.py [host] [port]
 """
-import json, sys, time, urllib.request
+import json, sys, time
 import serial
+from testlib import Light, check, failures
 
 HOST = sys.argv[1] if len(sys.argv) > 1 else __import__("os").environ.get("PIXELBUS_HOST", "4.3.2.1")
 PORT = sys.argv[2] if len(sys.argv) > 2 else "COM3"
-ok = True
 
 
-def check(name, cond, detail=""):
-    global ok
-    ok &= bool(cond)
-    print(("PASS " if cond else "FAIL ") + name + (": " + str(detail)[:300] if detail != "" else ""))
-
-
-def js(path, body=None):
-    data = None if body is None else json.dumps(body).encode()
-    r = urllib.request.Request(f"http://{HOST}{path}", data, {"Content-Type": "application/json"} if data else {})
-    return json.loads(urllib.request.urlopen(r, timeout=10).read())
+js = Light(HOST).js
 
 
 def live():
@@ -115,6 +106,6 @@ try:
 finally:
     s.close()
     js("/json/state", {k: state0[k] for k in ("on", "bri", "transition", "seg")})
-print("ALL PASS" if ok else "SOME FAILED")
-sys.exit(0 if ok else 1)
+print("SOME FAILED" if failures() else "ALL PASS")
+sys.exit(1 if failures() else 0)
 # AI: end

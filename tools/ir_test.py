@@ -10,21 +10,16 @@ Ethernet is configured (26 is an RMII pin there), or IR_TEST_PIN.
 usage: python tools/ir_test.py [host]
 """
 import json, sys, time, urllib.error, urllib.request
+from testlib import Light, check, failures
 
 HOST = sys.argv[1] if len(sys.argv) > 1 else __import__("os").environ.get("PIXELBUS_HOST", "4.3.2.1")
 PIN = 26
-ok = True
-
-
-def check(name, cond, detail=""):
-    global ok
-    ok &= bool(cond)
-    print(("PASS " if cond else "FAIL ") + name + (": " + str(detail)[:300] if detail != "" else ""))
 
 
 def req(path, body=None, timeout=10):
     data = None if body is None else json.dumps(body).encode()
     r = urllib.request.Request(f"http://{HOST}{path}", data, {"Content-Type": "application/json"} if data else {})
+    r.add_header("Referer", f"http://{HOST}/")  # AI: (a delete by GET must say it comes from home)
     try:
         with urllib.request.urlopen(r, timeout=timeout) as resp:
             return resp.status, resp.read()
@@ -46,11 +41,7 @@ def wait_up():
             time.sleep(1)
 
 
-def upload(name, data):
-    b = "----pixelbusIr"
-    body = f'--{b}\r\nContent-Disposition: form-data; name="data"; filename="{name}"\r\n\r\n'.encode() + data + f"\r\n--{b}--\r\n".encode()
-    r = urllib.request.Request(f"http://{HOST}/upload", body, {"Content-Type": f"multipart/form-data; boundary={b}"})
-    return urllib.request.urlopen(r, timeout=20).status
+upload = Light(HOST).upload
 
 
 def send(us):
@@ -179,6 +170,6 @@ finally:
     js("/json/state", {k: state0[k] for k in ("on", "bri", "transition", "seg")})
     left = {f["name"] for f in js("/edit?func=list")}
     check("files, IR settings and state as before", left == files0 and js("/json/cfg")["hw"].get("ir", {}).get("type", 0) == ir0.get("type", 0), left ^ files0)
-print("ALL PASS" if ok else "SOME FAILED")
-sys.exit(0 if ok else 1)
+print("SOME FAILED" if failures() else "ALL PASS")
+sys.exit(1 if failures() else 0)
 # AI: end

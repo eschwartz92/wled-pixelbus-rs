@@ -10,7 +10,8 @@ The look is put back at the end (on, bri, transition and the segments with all s
 
 usage: python tools/boot_look_test.py [host]
 """
-import json, sys, time, urllib.request
+import sys, time, urllib.request
+from testlib import Light
 
 HOST = sys.argv[1] if len(sys.argv) > 1 else __import__("os").environ.get("PIXELBUS_HOST", "4.3.2.1")
 H = f"http://{HOST}"
@@ -28,10 +29,7 @@ def get(path):
     return urllib.request.urlopen(H + path, timeout=5).read()
 
 
-def js(path, body=None):
-    data = None if body is None else json.dumps(body).encode()
-    r = urllib.request.Request(H + path, data, {"Content-Type": "application/json"} if data else {})
-    return json.loads(urllib.request.urlopen(r, timeout=10).read())
+js = Light(HOST).js
 
 
 def uptime():

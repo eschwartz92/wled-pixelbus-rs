@@ -10,22 +10,14 @@ game over there, the node must keep running. The light is put back at the end.
 usage: python tools/tetris_ai_test.py [host]
 """
 import json, sys, time, urllib.request
+from testlib import Light, check, failures
 
 HOST = sys.argv[1] if len(sys.argv) > 1 else __import__("os").environ.get("PIXELBUS_HOST", "4.3.2.1")
-ok = True
 DATA = "!,Look ahead,Intelligence,Rotate color,Mistake free,Show next,Border,Mistakes;Game Over,!,Border;!;2;sx=127,ix=64,c1=255,c2=0,c3=31,o1=1,o2=1,o3=0,pal=11"
 FG, BG, GRAY = 0xFFA000, 0x000028, 0x808080
 
 
-def check(name, cond, detail=""):
-    global ok
-    ok &= bool(cond)
-    print(("PASS " if cond else "FAIL ") + name + (": " + str(detail)[:300] if detail != "" else ""))
-
-
-def js(path, body=None):
-    r = urllib.request.Request(f"http://{HOST}{path}", None if body is None else json.dumps(body).encode(), {"Content-Type": "application/json"})
-    return json.load(urllib.request.urlopen(r, timeout=10))
+js = Light(HOST).js
 
 
 def live():
@@ -121,6 +113,6 @@ finally:
     time.sleep(1)
     fps = js("/json/info")["leds"]["fps"]
     check("LEDs running", fps > 30, fps)
-print("ALL PASSED" if ok else "SOME FAILED")
-sys.exit(0 if ok else 1)
+print("SOME FAILED" if failures() else "ALL PASSED")
+sys.exit(1 if failures() else 0)
 # AI: end

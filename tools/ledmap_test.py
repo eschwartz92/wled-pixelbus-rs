@@ -11,20 +11,15 @@ The state and the files are as before at the end (the node restarts a few times)
 usage: python tools/ledmap_test.py [host]
 """
 import json, sys, time, urllib.error, urllib.request
+from testlib import check, failures
 
 HOST = sys.argv[1] if len(sys.argv) > 1 else __import__("os").environ.get("PIXELBUS_HOST", "4.3.2.1")
-ok = True
-
-
-def check(name, cond, detail=""):
-    global ok
-    ok &= bool(cond)
-    print(("PASS " if cond else "FAIL ") + name + (": " + str(detail)[:300] if detail != "" else ""))
 
 
 def req(path, body=None):
     data = None if body is None else (body if isinstance(body, bytes) else json.dumps(body).encode())
     r = urllib.request.Request(f"http://{HOST}{path}", data, {"Content-Type": "application/json"} if body is not None and not isinstance(body, bytes) else {})
+    r.add_header("Referer", f"http://{HOST}/")  # AI: (a delete by GET must say it comes from home)
     try:
         with urllib.request.urlopen(r, timeout=10) as resp:
             return resp.status, resp.read()
@@ -110,6 +105,6 @@ finally:
     left = {f["name"] for f in js("/edit?func=list")}
     check("files as before, the panel's map at start", left == files0 and lit(6) == [11] and js("/json/info")["maps"] == [{"id": 0}], left ^ files0)
     js("/json/state", {k: state0[k] for k in ("on", "bri", "transition", "seg")})
-print("ALL PASS" if ok else "SOME FAILED")
-sys.exit(0 if ok else 1)
+print("SOME FAILED" if failures() else "ALL PASS")
+sys.exit(1 if failures() else 0)
 # AI: end

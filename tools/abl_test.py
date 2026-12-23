@@ -10,22 +10,13 @@ the LED settings (POST /json/cfg) and the light state back at the end.
 
 usage: python tools/abl_test.py [host]
 """
-import json, socket, sys, time, urllib.request
+import socket, sys, time
+from testlib import Light, check, failures
 
 HOST = sys.argv[1] if len(sys.argv) > 1 else __import__("os").environ.get("PIXELBUS_HOST", "4.3.2.1")
-ok = True
 
 
-def check(name, cond, detail=""):
-    global ok
-    ok &= bool(cond)
-    print(("PASS " if cond else "FAIL ") + name + (": " + str(detail)[:300] if detail != "" else ""))
-
-
-def js(path, body=None):
-    data = None if body is None else json.dumps(body).encode()
-    req = urllib.request.Request(f"http://{HOST}{path}", data, {"Content-Type": "application/json"})
-    return json.loads(urllib.request.urlopen(req, timeout=8).read())
+js = Light(HOST).js
 
 
 def info():
@@ -100,6 +91,6 @@ finally:
     print("LED settings back:", (c1["maxpwr"], c1["ins"][0]["ledma"], c1["ins"][0]["maxpwr"]) == abl0, abl0)
     seg = state0["seg"][0]
     js("/json/state", {"on": state0["on"], "bri": state0["bri"], "seg": [{k: seg[k] for k in ("fx", "sx", "ix", "pal", "col") if k in seg}]})
-print("ALL PASS" if ok else "SOME FAILED")
-sys.exit(0 if ok else 1)
+print("SOME FAILED" if failures() else "ALL PASS")
+sys.exit(1 if failures() else 0)
 # AI: end

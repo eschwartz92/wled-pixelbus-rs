@@ -6,15 +6,13 @@ where it was; a brightness change in the middle of a fade carries on. Runtime on
 
 usage: python tools/transition_test.py [host]
 """
-import json, sys, time, urllib.request
+import sys, time
+from testlib import Light, expect as check, failures
 
 H = "http://" + (sys.argv[1] if len(sys.argv) > 1 else __import__("os").environ.get("PIXELBUS_HOST", "4.3.2.1"))
-bad = 0
 
 
-def js(path, body=None):
-    r = urllib.request.Request(H + path, None if body is None else json.dumps(body).encode(), {"Content-Type": "application/json"})
-    return json.loads(urllib.request.urlopen(r, timeout=5).read().decode("utf-8-sig"))
+js = Light(H).js
 
 
 def lit():
@@ -27,12 +25,6 @@ def watch(ms):
     while (time.time() - t0) * 1000 < ms:
         out.append(lit())
     return out
-
-
-def check(ok, what):
-    global bad
-    bad += not ok
-    print(("ok   " if ok else "FAIL ") + what)
 
 
 state0 = js("/json/state")
@@ -68,6 +60,6 @@ finally:
     js("/json/state", {"transition": 0, "bs": state0.get("bs", 0)})
     js("/json/state", {k: state0[k] for k in ("on", "bri", "seg") if k in state0})
     js("/json/state", {"transition": state0.get("transition", 7)})
-print(f"{bad} failed; light, style and transition time put back")
-sys.exit(1 if bad else 0)
+print(f"{failures()} failed; light, style and transition time put back")
+sys.exit(1 if failures() else 0)
 # AI: end

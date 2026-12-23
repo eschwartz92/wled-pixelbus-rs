@@ -6,19 +6,13 @@ answer (the usermod stays at the countdown, which as in WLED wraps to about 4.29
 usage: python tools/dht_test.py [host]   (takes about 100 s: it waits for the first read)
 """
 import json, sys, time, urllib.request
+from testlib import expect as check, failures
 
 H = "http://" + (sys.argv[1] if len(sys.argv) > 1 else __import__("os").environ.get("PIXELBUS_HOST", "4.3.2.1"))
-bad = 0
 
 
 def info():
     return json.load(urllib.request.urlopen(H + "/json/info", timeout=8))
-
-
-def check(ok, what):
-    global bad
-    bad += not ok
-    print(("ok   " if ok else "FAIL ") + what)
 
 
 i = info()
@@ -31,6 +25,6 @@ while info()["uptime"] < 100:
 i = info()
 t = i["u"].get("Temperature")
 check(t is not None and t[1] == " sec until read", f"after the first read at 90 s with no sensor: {t} (uptime {i['uptime']} s)")
-print(f"{bad} failed")
-sys.exit(1 if bad else 0)
+print(f"{failures()} failed")
+sys.exit(1 if failures() else 0)
 # AI: end

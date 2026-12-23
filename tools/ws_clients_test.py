@@ -12,6 +12,7 @@ The brightness is put back at the end.
 usage: python tools/ws_clients_test.py [host]
 """
 import base64, json, os, socket, struct, sys, threading, time, urllib.error, urllib.request
+from testlib import Light
 
 HOST = sys.argv[1] if len(sys.argv) > 1 else __import__("os").environ.get("PIXELBUS_HOST", "4.3.2.1")
 ok = True
@@ -71,9 +72,7 @@ def check(name, cond, detail=""):
     print(("PASS " if cond else "FAIL ") + name + (": " + str(detail)[:300] if detail != "" else ""))
 
 
-def js(path, body=None):
-    r = urllib.request.Request(f"http://{HOST}{path}", None if body is None else json.dumps(body).encode(), {"Content-Type": "application/json"})
-    return json.load(urllib.request.urlopen(r, timeout=10))
+js = Light(HOST).js
 
 
 def text(ws, timeout=3):

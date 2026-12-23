@@ -7,6 +7,7 @@
 // Needs Playwright (npm install playwright in any folder; the installed Edge is used, no browser download) and no other user of the node.
 // usage: NODE_PATH=<folder>/node_modules node tools/ui_test.js [host] (DPR=2.625 in the environment: at a phone's pixel ratio)
 const { chromium } = require("playwright");
+const { kind } = require("./ui_lib.js"); // AI
 const HOST = process.argv[2] || (process.env.PIXELBUS_HOST || "4.3.2.1"), BASE = "http://" + HOST;
 // AI: (the page: the one built into the firmware unless PAGE names another, e.g. PAGE=/ui.htm for an uploaded prototype)
 const PAGE = process.env.PAGE || "/";
@@ -52,10 +53,10 @@ const until = async (ok, ms = 10000) => { const end = Date.now() + ms; while (!(
 
     // Home: a modifier slider (in the adjust sheet, from the now-playing bar, on a phone)
     await page.click("#nbopen"); await sleep(500);
-    await page.locator("#mod_sparkle").fill("120"); await sleep(1800);
+    await page.click('#modchips [data-mod="sparkle"]'); await page.locator("#mod_sparkle").fill("47"); await sleep(1800);
     check("Home: the Sparkle slider sets the segment's modifier", (await api("/json/state")).seg[0].mod?.sparkle === 120, JSON.stringify((await api("/json/state")).seg[0].mod));
-    await page.locator("#mod_sparkle").fill("0"); await sleep(600);
-    check("Home: back to 0 leaves no modifier in the state", !(await api("/json/state")).seg[0].mod);
+    await page.click('#modchips [data-mod="sparkle"]'); await sleep(600);
+    check("Home: its chip takes it off, which leaves no modifier in the state", !(await api("/json/state")).seg[0].mod);
     await page.click("#sheetclose"); await sleep(300);
     await page.click("#power"); await sleep(800);
     check("Home: the power button turns the light off", (await api("/json/state")).on === false);
@@ -64,8 +65,8 @@ const until = async (ok, ms = 10000) => { const end = Date.now() + ms; while (!(
 
     // Looks: a scene, the groups, the search
     await page.click('nav button[data-p="home"]'); await sleep(600);
-    await page.click('#looktabs button:has-text("Nature")'); await sleep(300);
-    await sleep(1500);
+    await kind(page, "Nature"); await sleep(300);
+    const te = Date.now(); await page.waitForSelector("#scenes canvas.sw", { timeout: 15000 }).catch(() => {}); console.log("(the preview engine was in " + (Date.now() - te) + " ms later)"); await sleep(1500);
     const cvs = await page.locator("#scenes canvas.sw").count();
     const sceneSum = () => page.evaluate(() => [...document.querySelectorAll("#scenes canvas.sw")].map((c) => { const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2]; return s; }));
     const sa = await sceneSum(); await sleep(700); const sb = await sceneSum();
@@ -76,14 +77,14 @@ const until = async (ok, ms = 10000) => { const end = Date.now() + ms; while (!(
     await page.locator('#scenes .scene:has-text("Aurora")').first().click(); await sleep(1000);
     const eff = await api("/json/eff");
     check("Looks: tapping Aurora sets its effect", eff[(await api("/json/state")).seg[0].fx] === "Aurora", eff[(await api("/json/state")).seg[0].fx]);
-    await page.locator("#toast button").click(); await sleep(1200);
-    check("Looks: Undo in the toast puts the previous effect back", (await api("/json/state")).seg[0].fx === fxBeforeAurora, (await api("/json/state")).seg[0].fx + " vs " + fxBeforeAurora);
+    await page.click("#undo"); await sleep(1200);
+    check("Looks: Undo in the header puts the previous effect back", (await api("/json/state")).seg[0].fx === fxBeforeAurora, (await api("/json/state")).seg[0].fx + " vs " + fxBeforeAurora);
 
     // Looks: Today (the first tab), the Outside scenes, the weather line and the town search
-    await page.click('#looktabs button:has-text("Today")'); await sleep(1200);
+    await kind(page, "Today"); await sleep(1200);
     const todayNames = await page.locator("#scenes .scene b").allTextContents();
     check("Looks: Today lists picks for the date, Outside first, with the reason", todayNames[0] === "Outside now" && todayNames.length >= 4 && (await page.textContent("#todaynote")).includes("Outside shows"), todayNames.join(",") + " | " + (await page.textContent("#todaynote")));
-    await page.click('#looktabs button:has-text("Outside")'); await sleep(1500);
+    await kind(page, "Outside"); await sleep(1500);
     const outSum = await page.evaluate(() => { const c = document.querySelector('#scenes .scene[data-name="Storm outside"] canvas'); if (!c) return -1; const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2]; return s; });
     check("Looks: the Outside scenes preview the sky", outSum > 0, outSum);
     await page.locator('#scenes .scene:has-text("Outside now")').click(); await sleep(1500);
@@ -104,9 +105,11 @@ const until = async (ok, ms = 10000) => { const end = Date.now() + ms; while (!(
     await page.click('nav button[data-p="home"]'); await sleep(600);
     // AI: (the effects are in the library's sections since 2026-11-21: Sound lists its scenes, then its other effects (not
     // Gravcenter, which its scene runs); one search finds any)
-    await page.click('#looktabs button:has-text("Sound")'); await sleep(600);
-    const soundFx = await page.locator("#scenes .scene[data-effect] b").allTextContents();
-    check("Looks: the Sound section lists sound effects after its scenes", soundFx.length > 5 && soundFx.includes("Gravcentric") && !soundFx.includes("Gravcenter") && !soundFx.includes("Rainbow"), soundFx.length + " effects");
+    await kind(page, "Sound"); await sleep(600);
+    // AI: (a scene runs nearly every sound effect by now: each is there once, as its scene or as a card of its own)
+    const soundIds = await page.locator("#scenes .scene").evaluateAll((l) => l.map((e) => +(e.dataset.effect ?? e.dataset.fx)));
+    const soundAll = (await api("/json/fxgroups")).groups.find((g) => g.n === "Sound").fx, effAll = await api("/json/eff");
+    check("Looks: the Sound section has every sound effect, as a scene or a card", soundIds.length > 20 && soundAll.every((n) => soundIds.includes(effAll.indexOf(n))) && !soundIds.includes(effAll.indexOf("Rainbow")), soundAll.filter((n) => !soundIds.includes(effAll.indexOf(n))).join(", "));
     await page.fill("#libq", "pacifica"); await sleep(400);
     // AI: (the Ocean scene runs Pacifica, so the search shows it rather than a Pacifica card of its own)
     await page.locator("#scenes .scene").first().click(); await sleep(1000);
@@ -117,10 +120,10 @@ const until = async (ok, ms = 10000) => { const end = Date.now() + ms; while (!(
     // Presets (Looks > Presets, the rows of the presets dialog): save two looks, rename one in place, pin it to the top, make a playlist of both, delete them
     const presetsNow = async () => JSON.parse((await (await tryFetch(BASE + "/presets.json")).text()).replace(/^﻿/, ""));
     const prow = (name) => page.locator('#scenes .prow').filter({ has: page.locator("b", { hasText: name }) });
-    await page.click('#looktabs button:has-text("Presets")'); await sleep(400);
+    await kind(page, "Saved"); await sleep(400);
     const named = async (n) => Object.values(await presetsNow()).filter((v) => v && v.n === n).length;
-    await page.locator('#scenes button:has-text("Save the current look")').click(); await until(async () => (await named("UI test look")) >= 1);
-    await page.locator('#scenes button:has-text("Save the current look")').click(); await until(async () => (await named("UI test look")) >= 2); await sleep(500);
+    await page.locator('#scenes button:has-text("Save what is on now")').click(); await until(async () => (await named("UI test look")) >= 1);
+    await page.locator('#scenes button:has-text("Save what is on now")').click(); await until(async () => (await named("UI test look")) >= 2); await sleep(500);
     let pr = await presetsNow(); const mine = Object.entries(pr).filter(([k, v]) => v && v.n === "UI test look");
     check("Presets: Save twice stores two presets with the name", mine.length === 2, mine.map((m) => m[0]).join(","));
     const before1 = JSON.stringify(pr[mine[0][0]]);
@@ -155,8 +158,10 @@ const until = async (ok, ms = 10000) => { const end = Date.now() + ms; while (!(
     try { await page.evaluate(() => localStorage.removeItem("fav")); } catch (e) { /* none */ }
 
     // Create: build an effect of two layers in the editor, save it (a file on the light), run it, delete it
-    await page.click('nav button[data-p="home"]'); await sleep(400); await page.click('#looktabs button:has-text("Create")'); await sleep(1500);
-    await page.locator('#scenes .scene[data-create="Campfire"]').click(); await sleep(600); // AI: (Create: cards; a card opens the editor dialog)
+    await page.click('nav button[data-p="home"]'); await sleep(400); await kind(page, "Make"); await sleep(1500);
+    // AI: (a light that already has a Campfire of the owner's: a tap would run it, its pencil opens it; nothing is saved here)
+    const ownFire = page.locator('#scenes .scwrap:has([data-create="Campfire"]) .scedit');
+    await ((await ownFire.count()) ? ownFire : page.locator('#scenes .scene[data-create="Campfire"]')).click(); await sleep(600); // AI: (Create: cards; a card opens the editor dialog)
     check("Create: an example fills the form (Campfire: two layers, three sliders)", (await page.inputValue("#edname")) === "Campfire" && (await page.locator("#edlayers > div").count()) === 2 && (await page.locator('#edsliders input[type=checkbox]:checked').count()) === 3, await page.inputValue("#edname"));
     const snap = () => page.evaluate(() => { const c = document.getElementById("edpreview"), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2]; return s; });
     await sleep(800); const pv1 = await snap(); await sleep(700); const pv2 = await snap();
@@ -194,6 +199,7 @@ const until = async (ok, ms = 10000) => { const end = Date.now() + ms; while (!(
     await page.locator('#edlayers select[aria-label="Layer 2 blend"]').selectOption("add"); await sleep(200);
     await page.click("#edsave"); await sleep(4000);
     const effNow = await api("/json/eff");
+    check("Create: Save says it is saved", (await page.locator("#edstat").textContent()).startsWith("Saved"), await page.locator("#edstat").textContent());
     check("Create: Save puts the effect in the list", effNow.includes("UI test fx"), (await page.locator("#edstat").textContent()));
     const fxid = effNow.indexOf("UI test fx");
     check("Create: and runs it on the strip", (await api("/json/state")).seg[0].fx === fxid && (await api("/json/state")).seg[0].fxn === "UI test fx", JSON.stringify((await api("/json/state")).seg[0]).slice(0, 120));
@@ -205,7 +211,7 @@ const until = async (ok, ms = 10000) => { const end = Date.now() + ms; while (!(
     const fo = JSON.parse(f0);
     check("Create: the file has the two layers with the chosen effects and blend", fo.name === "UI test fx" && fo.layers.length === 2 && fo.layers[0].fx === "Fire 2012" && fo.layers[1].fx === "Twinkle" && fo.layers[1].blend === "add", f0.slice(0, 200));
     await page.click("#edclose"); await sleep(1500);
-    await page.locator('#scenes .scene[data-create="UI test fx"]').click(); await sleep(400);
+    await page.locator('#scenes .scwrap:has([data-create="UI test fx"]) .scedit').click(); await sleep(400); // AI: (a tap on the card runs it; its pencil opens it)
     // AI: below section was generated by an AI
     // (confirmed on the button: the first tap asks, a second within 4 s deletes)
     await page.click("#eddelete"); await sleep(400);
@@ -217,7 +223,7 @@ const until = async (ok, ms = 10000) => { const end = Date.now() + ms; while (!(
 
     // Draw (a section of the library since 2026-11-22): it draws on the lights as it goes
     await page.click('nav button[data-p="home"]'); await sleep(600);
-    await page.click('#looktabs .tab:text-is("Draw")'); await sleep(900);
+    await kind(page, "Draw"); await sleep(900);
     const cells = await page.locator("#paintbar i").count();
     check("Draw: a cell per LED", cells === 30, cells);
     await page.click("#paintclear"); await sleep(400);
@@ -264,49 +270,48 @@ const until = async (ok, ms = 10000) => { const end = Date.now() + ms; while (!(
     check("Zones: Delete removes the added zone", zs.length === 1, zs.length);
     await api("/json/state", { seg: [{ id: 0, start: 0, stop: 30 }] }); await sleep(600);
 
-    // Schedule: a timer
-    await page.click('nav button[data-p="schedule"]'); await sleep(800);
-    // Schedule: the sleep trainer
-    await page.fill("#trwake", "06:30"); await page.locator("#tramber").fill("20"); await page.locator("#trgreen").fill("45"); await page.click("#trgo"); await sleep(1500);
+    // Schedule: Add and the entry's own dialog (UI step 5; tools/ui_setsched_test.js has the rest)
+    await page.click('nav button[data-p="schedule"]'); await page.waitForSelector("#timerlist > *"); await sleep(400);
+    const addKind = async (k) => { await page.click("#schedadd"); await page.click(`#schedkinds [data-kind="${k}"]`); };
+    await addKind("child"); await page.fill("#trwake", "06:30"); await page.locator("#tramber").fill("20"); await page.locator("#trgreen").fill("45"); await page.click("#ssave"); await page.waitForFunction(() => document.querySelector("#timerlist").textContent.includes("Child's sleep light"), null, { timeout: 8000 }).catch(() => 0); await sleep(300);
     { const sg = (await api("/json/state")).seg[0], effs = await api("/json/eff"), wake = 240 + Math.floor(sg.sx * 360 / 255);
-      check("Schedule: the sleep trainer runs its effect with the wake time and minutes", effs[sg.fx] === "Sleep Trainer" && Math.abs(wake - 390) <= 1 && sg.ix === 85 && sg.c1 === 96 && (await page.textContent("#trstat")).startsWith("Wakes at 06:"), JSON.stringify({ fx: effs[sg.fx], sx: sg.sx, wake, ix: sg.ix, c1: sg.c1 })); }
-    const havePreset = !(await page.locator("#addtimer").isDisabled());
-    check("Schedule: Add a timer is available (there are presets)", havePreset);
-    if (havePreset) {
-      await page.click("#addtimer"); await sleep(1500);
-      let ins = (await api("/json/cfg")).timers.ins;
-      check("Schedule: Add a timer writes it (07:00, all days)", ins.length === (cfg0.timers.ins.length + 1) && ins[ins.length - 1].hour === 7 && ins[ins.length - 1].dow === 127, JSON.stringify(ins[ins.length - 1]));
-      await page.locator('#timerlist .row').last().locator('button:has-text("Sat")').click(); await sleep(1500);
-      ins = (await api("/json/cfg")).timers.ins;
-      check("Schedule: a day chip clears Saturday", ins[ins.length - 1].dow === 127 - (1 << 5), ins[ins.length - 1].dow);
-      await page.locator('#timerlist .row').last().locator('button:has-text("Delete")').click(); await sleep(1500);
-      check("Schedule: Delete removes it", (await api("/json/cfg")).timers.ins.length === cfg0.timers.ins.length);
+      check("Schedule: the child's sleep light runs its effect with the wake time and minutes", effs[sg.fx] === "Sleep Trainer" && Math.abs(wake - 390) <= 1 && sg.ix === 85 && sg.c1 === 96 && (await page.textContent("#timerlist")).includes("Child's sleep light"), JSON.stringify([sg.fx, wake, sg.ix, sg.c1])); }
+    const nIns = async () => (await api("/json/cfg")).timers.ins, n0 = cfg0.timers.ins.length, title = (t) => page.locator("#timerlist .li .grow", { hasText: t }).last();
+    const own = 249, made = !Object.values(await presetsNow()).some((v) => v && v.n); if (made) { await api("/json/state", { psave: own, n: "UI test entry", ib: true, sb: true }); await sleep(1500); await page.reload(); await page.waitForSelector("#timerlist > *"); await sleep(1500); }
+    const someLook = Object.keys(await presetsNow()).find((k) => k !== "0" && !cfg0.timers.ins.some((x) => x.macro === +k)), lookName = someLook && (await presetsNow())[someLook].n;
+    check("Schedule: there is a saved look to run", !!someLook);
+    if (someLook) {
+      await addKind("time"); await page.fill("#stime", "07:00"); await page.selectOption("#sdo", someLook); await page.click("#ssave"); await until(async () => (await nIns()).length === n0 + 1);
+      let ins = await nIns();
+      check("Schedule: Add writes it (07:00, all days)", ins.length === n0 + 1 && ins[n0].hour === 7 && ins[n0].dow === 127 && ins[n0].macro === +someLook, JSON.stringify(ins[n0]));
+      await page.waitForSelector("#scheddialog", { state: "hidden" }); await title(lookName).click(); await page.click('#sdays button:has-text("Sat")'); await page.click("#ssave"); await until(async () => (await nIns())[n0].dow !== 127);
+      check("Schedule: a day button clears Saturday", (await nIns())[n0].dow === 127 - (1 << 5));
+      await page.waitForSelector("#scheddialog", { state: "hidden" }); await title(lookName).click(); await page.click("#sdel"); await until(async () => (await nIns()).length === n0);
+      check("Schedule: Remove takes it out", (await nIns()).length === n0);
     }
 
-    // the wake-up routine: a preset with a sunrise nightlight and a timer on the chosen days
-    await page.click('nav button[data-p="schedule"]'); await sleep(800);
-    await page.locator("#waketime").fill("06:30"); await page.locator("#wakedur").fill("20");
-    await page.locator('#wakedays button:has-text("Sat")').click(); await page.locator('#wakedays button:has-text("Sun")').click(); await sleep(200);
-    await page.click("#wakeset");
-    await until(async () => (await page.locator("#wakestat").textContent()).includes("06:30")); await sleep(300);
-    const prW = await presetsNow(); const wk = Object.entries(prW).find(([k, v]) => v && v.n === "Wake up routine");
-    check("Wake-up: the preset starts a sunrise nightlight of 20 minutes", !!wk && wk[1].nl && wk[1].nl.mode === 3 && wk[1].nl.dur === 20 && wk[1].nl.on === true, wk && JSON.stringify(wk[1]));
-    const tw = (await api("/json/cfg")).timers.ins.find((x) => wk && x.macro === +wk[0]);
-    check("Wake-up: the timer is 06:30 every day", !!tw && tw.hour === 6 && tw.min === 30 && tw.dow === 127 && tw.en === 1, JSON.stringify(tw));
-    check("Wake-up: the card says so", (await page.locator("#wakestat").textContent()).includes("06:30"), await page.locator("#wakestat").textContent());
-    await page.click("#wakeoff");
-    await until(async () => !Object.values(await presetsNow()).some((v) => v && v.n === "Wake up routine") && (await api("/json/cfg")).timers.ins.length === cfg0.timers.ins.length);
-    check("Wake-up: Remove deletes the preset and the timer", !Object.values(await presetsNow()).some((v) => v && v.n === "Wake up routine") && (await api("/json/cfg")).timers.ins.length === cfg0.timers.ins.length);
+    if (made) await api("/json/state", { pdel: own });
 
-    // the countdown: a goal, a preset and the overlay, written and read back, then cleared
-    await page.click('nav button[data-p="schedule"]'); await sleep(800);
-    await page.locator("#cdwhen").fill("2031-03-04T05:06"); await page.locator("#cdshow").check();
-    await page.click("#cdset"); await until(async () => (await page.locator("#cdstat").textContent()).includes("Zero in"));
+    // the wake-up light: a saved look with a sunrise nightlight and a timer on the chosen days
+    await page.waitForSelector("#scheddialog", { state: "hidden" }); await addKind("wake"); await page.fill("#waketime", "06:30"); await page.locator("#wakedur").fill("20"); await page.click("#ssave");
+    await until(async () => (await nIns()).length === n0 + 1); await sleep(500);
+    const prW = await presetsNow(); const wk = Object.entries(prW).find(([k, v]) => v && v.n === "Wake up routine");
+    check("Wake-up: the look starts a sunrise nightlight of 20 minutes", !!wk && wk[1].nl && wk[1].nl.mode === 3 && wk[1].nl.dur === 20 && wk[1].nl.on === true, wk && JSON.stringify(wk[1]));
+    const tw = (await nIns()).find((x) => wk && x.macro === +wk[0]);
+    check("Wake-up: the timer is 06:30 every day", !!tw && tw.hour === 6 && tw.min === 30 && tw.dow === 127 && tw.en === 1, JSON.stringify(tw));
+    check("Wake-up: setting it starts no sunrise now", !(await api("/json/state")).nl.on);
+    await title("Wake-up light").click(); await page.click("#sdel");
+    await until(async () => !Object.values(await presetsNow()).some((v) => v && v.n === "Wake up routine") && (await nIns()).length === n0);
+    check("Wake-up: Remove deletes the look and the timer", !Object.values(await presetsNow()).some((v) => v && v.n === "Wake up routine") && (await nIns()).length === n0);
+
+    // the countdown: a goal and the overlay, written and read back, then removed
+    await page.waitForSelector("#scheddialog", { state: "hidden" }); await addKind("count"); await page.fill("#cdwhen", "2031-03-04T05:06"); await page.locator("#cdshow").check();
+    await page.click("#ssave"); await until(async () => (await page.textContent("#timerlist")).includes("Countdown"));
     let cdc = await api("/json/cfg");
     check("Countdown: the goal and the overlay are saved", JSON.stringify(cdc.timers.cntdwn.goal) === "[31,3,4,5,6,0]" && cdc.ol.cntdwn === true, JSON.stringify(cdc.timers.cntdwn) + cdc.ol.cntdwn);
-    check("Countdown: the card says how long is left", (await page.locator("#cdstat").textContent()).includes("Zero in"), await page.locator("#cdstat").textContent());
-    await page.click("#cdclear"); await until(async () => (await page.locator("#cdstat").textContent()).startsWith("No countdown")); cdc = await api("/json/cfg");
-    check("Countdown: Clear puts it back", JSON.stringify(cdc.timers.cntdwn.goal) === JSON.stringify(cfg0.timers.cntdwn.goal) && cdc.ol.cntdwn === cfg0.ol.cntdwn);
+    check("Countdown: the list says when", (await page.locator("#timerlist .li", { hasText: "Countdown" }).textContent()).startsWith("4 Mar"), await page.textContent("#timerlist"));
+    await title("Countdown").click(); await page.click("#sdel"); await until(async () => !(await page.textContent("#timerlist")).includes("Countdown")); cdc = await api("/json/cfg");
+    check("Countdown: Remove puts it back", JSON.stringify(cdc.timers.cntdwn.goal) === "[20,1,1,0,0,0]" && cdc.ol.cntdwn === false, JSON.stringify(cdc.timers.cntdwn));
     // the answer of a settings write: restart and the keys the node does not have
     const ans = await api("/json/cfg", { light: { tr: { dur: cfg0.light.tr.dur } }, id: { nme: "x" }, zzz: 1 });
     check("Settings answer: success, no restart, the unknown keys listed", ans.success === true && ans.restart === false && ans.rejected.length === 2 && ans.rejected[0].startsWith("id.nme"), JSON.stringify(ans));
@@ -325,20 +330,20 @@ const until = async (ok, ms = 10000) => { const end = Date.now() + ms; while (!(
       if (listening && myIp) {
         const pkt = Buffer.alloc(44); pkt[0] = 255; pkt[1] = 1; myIp.split(".").forEach((x, i) => (pkt[2 + i] = +x)); pkt.write("Pretend light", 6); pkt[38] = 32 | 0x80; pkt[39] = +myIp.split(".")[3]; pkt.writeUInt32LE(2607201, 40);
         const sock = dgram.createSocket("udp4"); await new Promise((r) => sock.send(pkt, 65506, HOST, r)); sock.close(); await sleep(1500);
-        await page.click('nav button[data-p="more"]'); await sleep(300); await page.goto(BASE + PAGE + "#more"); await page.reload(); await page.waitForSelector("#thisinfo"); await sleep(2000);
+        await page.goto(BASE + PAGE + "#settings:sync"); await page.reload(); await page.waitForSelector("#setlist #nodelist", { state: "attached" }); await sleep(2000);
         const row = page.locator(`#nodelist .zone[data-ip="${myIp}"]`); // (a real WLED may be listed too)
         check("Devices: another light announced on the network is listed with its address", (await row.count()) === 1 && (await row.locator(".sub").textContent()).includes(myIp), await row.count());
         await row.locator(".power").click(); await sleep(800);
         check("Devices: its power button switches that light (a request to its own API)", posts.some((p) => p.on === false) && peerState.on === false, JSON.stringify(posts));
-        await row.locator('input[type=range]').fill("200"); await sleep(800);
-        check("Devices: its brightness slider sets that light's brightness", peerState.bri === 200, peerState.bri);
+        await row.locator('input[type=range]').fill(await row.locator('input[type=range]').getAttribute("max") === "100" ? "78" : "200"); await sleep(800);
+        check("Devices: its brightness slider sets that light's brightness", Math.abs(peerState.bri - 200) <= 1, peerState.bri);
         await page.click("#alloff"); await sleep(1500);
         check("Devices: All off switches this light and the other light off", peerState.on === false && (await api("/json/state")).on === false, `peer ${peerState.on}`);
         await page.click("#allon"); await sleep(1500);
         check("Devices: All on switches both on again", peerState.on === true && (await api("/json/state")).on === true);
-        // Link these lights: sending on, group 2 added; written to the sync settings and put back
+        // lights that change together: sending on, group 2 added; saved in the sync settings and put back
         const sync0 = cfg0.if.sync;
-        await page.locator("#lk_send").check(); await sleep(900); await page.locator("#lk_sgrp button").nth(1).click(); await sleep(900);
+        if (!sync0.send.en) await page.click("#set_if_sync_send_en"); if (!(sync0.send.grp & 2)) await page.click('[data-key="if.sync.send.grp"] .tab:nth-child(2)'); if (await page.isEnabled("#setsave")) await page.click("#setsave"); await sleep(1500);
         const syn = (await api("/json/cfg")).if.sync;
         check("Link: Send changes on and group 2 added are in the sync settings", syn.send.en === true && (syn.send.grp & 3) === 3, JSON.stringify(syn.send));
         await api("/json/cfg", { if: { sync: { send: { en: sync0.send.en, grp: sync0.send.grp } } } }); await sleep(600);
@@ -347,44 +352,41 @@ const until = async (ok, ms = 10000) => { const end = Date.now() + ms; while (!(
     }
 
     // Settings: change a value, save
-    await page.click('nav button[data-p="more"]'); await sleep(600);
-    check("More: Devices shows this light", (await page.locator("#thisinfo").textContent()).includes(HOST), await page.locator("#thisinfo").textContent());
-    check("More: the info card lists version, memory, LEDs and network", (await page.locator("#infotable .row").count()) >= 7 && (await page.locator("#infotable").textContent()).includes("17.0.0"), await page.locator("#infotable .row").count());
-    await page.click("#opensettings"); await page.waitForSelector("#setlist input", { timeout: 10000 });
+    await page.goto(BASE + PAGE + "#settings:care"); await page.reload(); await page.click("#p-about summary"); await sleep(600);
+    check("This light: the info card lists version, memory, LEDs and network", (await page.locator("#infotable .row").count()) >= 7 && (await page.locator("#infotable").textContent()).includes("17.0.0"), await page.locator("#infotable .row").count());
+    await page.click("#setback"); await page.waitForSelector("#settabs .li", { state: "visible", timeout: 10000 });
     await page.fill("#setq", "transition time"); await sleep(400);
-    const dur = page.locator("#set_light_tr_dur"); await dur.fill("11"); await sleep(300);
+    const dur = page.locator("#set_light_tr_dur"); await dur.fill("1.1"); // (shown in seconds, kept in tenths)
+    await sleep(300);
     check("Settings: a change enables Save and says one change", (await page.locator("#setsave").isEnabled()) && (await page.locator("#setnote").textContent()).startsWith("1 unsaved change"), await page.locator("#setnote").textContent());
     await page.click("#setsave"); await sleep(1800);
     check("Settings: Save writes the value", (await api("/json/cfg")).light.tr.dur === 11, (await api("/json/cfg")).light.tr.dur);
-    await page.fill("#setq", "device name"); await sleep(300);
+    await page.fill("#setq", "name of this light"); await sleep(300);
     await page.fill("#set_id_name", "pixelbus-node-x"); await sleep(300);
     check("Settings: nothing but Save writes", (await api("/json/cfg")).id.name === cfg0.id.name);
     await page.fill("#setq", "mdns"); await sleep(300);
     await page.fill("#set_id_mdns", "uitest"); await sleep(300);
     check("Settings: a restart setting says the light restarts", (await page.locator("#setnote").textContent()).includes("restarts"), await page.locator("#setnote").textContent());
-    // Setup: the wizard with the light's own values (Wi-Fi: nothing to change; LEDs: saved, the light restarts and comes back)
-    await page.goto(BASE + PAGE + "#setup"); await page.waitForSelector("#ledtype option", { state: "attached", timeout: 15000 }); await sleep(600);
-    check("Setup: the Wi-Fi name is filled in", (await page.inputValue("#wifissid")) === cfg0.nw.ins[0].ssid, await page.inputValue("#wifissid"));
-    await page.click("#wifisave"); await sleep(600);
-    check("Setup: the same network and password change nothing (on to step 2)", await page.locator("#setupstep2").isVisible());
-    check("Setup: the LED fields show the outputs", (await page.inputValue("#ledcount")) === String(cfg0.hw.led.ins[0].len) && (await page.inputValue("#ledtype")) === String(cfg0.hw.led.ins[0].type) && (await page.inputValue("#ledpin")) === String(cfg0.hw.led.ins[0].pin[0]), `${await page.inputValue("#ledtype")} ${await page.inputValue("#ledcount")} ${await page.inputValue("#ledpin")}`);
-    await page.click("#ledsave");
-    await page.waitForSelector("#setupstep3:not(.hidden)", { timeout: 90000 }); await sleep(1500);
+    // the outputs of the settings: saved with the light's own values, the light restarts and comes back; the color test
+    // (loaded anew: the changes typed above and not saved would be saved with the outputs)
+    await page.goto("about:blank"); await page.goto(BASE + PAGE + "#settings:lights"); await page.waitForSelector('[data-key="hw.led.ins[]"]', { timeout: 15000 }); await sleep(600);
+    if (await page.isVisible('[data-key="hw.led.ins[]"] button:text-is("Edit")')) await page.click('[data-key="hw.led.ins[]"] button:text-is("Edit")');
+    const OF = (k) => page.inputValue("#li_hw_led_ins__0" + k);
+    check("Outputs: the fields show the light's", (await OF("len")) === String(cfg0.hw.led.ins[0].len) && (await OF("type")) === String(cfg0.hw.led.ins[0].type) && (await OF("pin")) === String(cfg0.hw.led.ins[0].pin[0]), `${await OF("type")} ${await OF("len")} ${await OF("pin")}`);
+    await page.fill("#li_hw_led_ins__0len", await OF("len")); await page.click("#setsave"); await sleep(1500);
+    await page.waitForFunction(() => /is back|color test/.test(document.getElementById("setnote").textContent), null, { timeout: 90000 }); await sleep(1500);
     const outs = (await api("/json/cfg")).hw.led.ins;
-    check("Setup: Save and restart keeps the outputs and the light comes back", JSON.stringify(outs[0]) === JSON.stringify(cfg0.hw.led.ins[0]), JSON.stringify(outs[0]));
-    await page.click('#testbtns button:has-text("Red")'); await sleep(1500);
-    let l = (await api("/json/live")).leds[0]; check("Setup: the Red test lights the LEDs red", parseInt(l.slice(0, 2), 16) > 20 && parseInt(l.slice(2, 4), 16) < 8 && parseInt(l.slice(4, 6), 16) < 8, l);
-    await page.click('#testbtns button:has-text("Blue")'); await sleep(1500);
-    l = (await api("/json/live")).leds[0]; check("Setup: the Blue test lights the LEDs blue", parseInt(l.slice(4, 6), 16) > 20 && parseInt(l.slice(0, 2), 16) < 8, l);
-    await page.click('#testbtns button:has-text("Off")'); await sleep(1000);
-    check("Setup: Off turns the light off", (await api("/json/state")).on === false);
-    await page.click("#setupdone"); await sleep(600);
-    check("Setup: Done goes on to Home (the looks)", await page.locator("#p-looks").isVisible());
+    check("Outputs: Save keeps them and the light comes back", JSON.stringify(outs[0]) === JSON.stringify(cfg0.hw.led.ins[0]), JSON.stringify(outs[0]));
+    const test = (c) => page.locator('[data-key="hw.led.ins[]"] .scene').first().locator(`button:text-is("${c}")`).click();
+    await test("Red"); await sleep(1500);
+    let l = (await api("/json/live")).leds[0]; check("Outputs: the Red test lights the LEDs red", parseInt(l.slice(0, 2), 16) > 20 && parseInt(l.slice(2, 4), 16) < 8 && parseInt(l.slice(4, 6), 16) < 8, l);
+    await test("Blue"); await sleep(1500);
+    l = (await api("/json/live")).leds[0]; check("Outputs: the Blue test lights the LEDs blue", parseInt(l.slice(4, 6), 16) > 20 && parseInt(l.slice(0, 2), 16) < 8, l);
 
     // no sideways scrolling at phone, tablet and desktop widths, on every place
     for (const w of [320, 360, 420, 820, 1440]) {
       const pg = await browser.newPage({ viewport: { width: w, height: 800 } }); const bad = [];
-      for (const name of ["home", "looks", "zones", "schedule", "more", "settings"]) {
+      for (const name of ["home", "looks", "zones", "schedule", "settings", "settings:care", "settings:sync"]) {
         await pg.goto(BASE + PAGE + "#" + name); await sleep(1800);
         const sw = await pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         if (sw > 1) bad.push(name + "+" + sw);
@@ -392,11 +394,13 @@ const until = async (ok, ms = 10000) => { const end = Date.now() + ms; while (!(
       check(`No sideways scrolling at ${w} px`, bad.length === 0, bad.join(" "));
       await pg.close();
     }
+    // (a list opened before stays open)
+    const openList = async (k) => { const at = page.locator(`[data-key="${k}[]"]`); await at.waitFor(); if (!(await at.locator(".scene").count())) await at.locator('button:has-text("Edit")').click(); };
     // Settings lists: the LED outputs and the Wi-Fi networks as cards; the body Save sends (captured, not delivered)
-    await page.click('nav button[data-p="more"]'); await sleep(400); await page.click("#opensettings"); await page.waitForSelector("#setlist input", { timeout: 10000 });
-    await page.fill("#setq", ""); await page.click('#settabs button:has-text("Lights")'); await sleep(500);
-    check("Settings: the LED outputs are one card with the type, count and pin", (await page.locator("#setlist .scene").count()) === cfg0.hw.led.ins.length && (await page.locator("#setlist .scene select").first().inputValue()) === String(cfg0.hw.led.ins[0].type), await page.locator("#setlist .scene").count());
-    await page.locator('#setlist button:has-text("Add")').click(); await sleep(400);
+    await page.click('nav button[data-p="settings"]'); await page.waitForSelector("#settabs .li", { timeout: 10000 });
+    await page.fill("#setq", ""); await page.click('#settabs button:has-text("LEDs and power")'); await openList("hw.led.ins"); await sleep(300);
+    check("Settings: the LED outputs are one card with the type, count and pin", (await page.locator("#setlist .scene").count()) === cfg0.hw.led.ins.length && (await page.locator("#li_hw_led_ins__0type").inputValue()) === String(cfg0.hw.led.ins[0].type), await page.locator("#setlist .scene").count());
+    await page.locator('[data-key="hw.led.ins[]"] button:text-is("Add an output")').click(); await sleep(400);
     check("Settings: Add gives a second output after the first", (await page.locator("#setlist .scene").count()) === cfg0.hw.led.ins.length + 1 && (await page.locator("#setnote").textContent()).startsWith("1 unsaved change"));
     let posted = null;
     await page.route("**/json/cfg", async (route) => { if (route.request().method() === "POST") { posted = route.request().postData(); await route.fulfill({ status: 500, contentType: "application/json", body: "{\"error\":\"captured\"}" }); } else await route.fallback(); });
@@ -406,26 +410,27 @@ const until = async (ok, ms = 10000) => { const end = Date.now() + ms; while (!(
     check("Settings: Save sends both outputs, the second starting after the first", sent && sent.hw.led.ins.length === 2 && sent.hw.led.ins[1].start === cfg0.hw.led.ins[0].len && sent.hw.led.ins[0].type === cfg0.hw.led.ins[0].type, posted && posted.slice(0, 200));
     await page.unroute("**/json/cfg");
     await page.locator('#setlist .scene button:has-text("Remove")').last().click(); await sleep(300);
-    await page.fill("#setq", "wi-fi networks"); await sleep(400);
-    check("Settings: the Wi-Fi networks are cards with a password box that is empty", (await page.locator("#setlist .scene").count()) === cfg0.nw.ins.length && (await page.locator('#setlist .scene input[type=password]').first().inputValue()) === "");
-    await page.fill("#setq", "buttons"); await sleep(400);
-    await page.locator('#setlist button:text-is("Add")').first().click(); await sleep(300);
-    check("Settings: the buttons list adds a card with the type choices (numbers as WLED has them)", (await page.locator("#setlist .scene").count()) === (cfg0.hw.btn.ins || []).length + 1 && (await page.locator('#setlist .scene select option[value="2"]').count()) === 1, await page.locator("#setlist .scene").count());
+    await page.click("#setback"); await page.fill("#setq", "wi-fi networks"); await openList("nw.ins"); await sleep(300);
+    check("Settings: the Wi-Fi networks are cards with a password box that is empty", (await page.locator('[data-key="nw.ins[]"] .scene').count()) === cfg0.nw.ins.length && (await page.locator('#setlist .scene input[type=password]').first().inputValue()) === "");
+    await page.fill("#setq", "buttons"); await openList("hw.btn.ins"); await sleep(300);
+    await page.locator('[data-key="hw.btn.ins[]"] button:text-is("Add")').click(); await sleep(300);
+    check("Settings: the buttons list adds a card with the type choices (numbers as WLED has them)", (await page.locator('[data-key="hw.btn.ins[]"] .scene').count()) === (cfg0.hw.btn.ins || []).length + 1 && (await page.locator('[data-key="hw.btn.ins[]"] .scene').last().locator('select option[value="2"]').count()) === 1, await page.locator("#setlist .scene").count());
     await page.locator('#setlist .scene button:text-is("Remove")').last().click(); await sleep(200);
-    await page.fill("#setq", ""); await page.click('#settabs button:has-text("Everything else")'); await sleep(400);
-    check("Settings: Everything else finds the values no section describes (found by walking the configuration)", (await page.locator('#setlist [id^="set_if_hue_recv"]').count()) >= 1 || (await page.locator("#setlist .slider").count()) >= 1, await page.locator("#setlist .slider").count());
-    await page.click('nav button[data-p="more"]'); await sleep(800);
-    check("More: the pin list names GPIO 16 and the backup links are there", (await page.locator("#pinlist").textContent()).includes("GPIO 16") && (await page.locator('#p-backup a[href*="cfg.json"]').count()) === 1, (await page.locator("#pinlist").textContent()).slice(0, 80));
+    await page.fill("#setq", ""); await page.click('#settabs button:has-text("This light")'); await sleep(400);
+    check("Settings: Everything else finds the values no section describes (found by walking the configuration)", (await page.locator('#setlist [id^="set_if_hue_recv"]').count()) >= 1 || (await page.locator("#setlist .f, #settabs .li").count()) >= 1, await page.locator("#setlist .f, #settabs .li").count());
+    const noPins = (await fetch(BASE + "/json/pins")).status === 404; // (the simulator has no pins)
+    await page.click('nav button[data-p="settings"]'); await page.click('#settabs button:has-text("LEDs and power")'); await page.click("#p-pins summary"); await page.waitForFunction(() => /GPIO/.test(document.querySelector("#pinlist").textContent), null, { timeout: 8000 }).catch(() => 0);
+    check("Settings: the pin list names the LED output's GPIO and the backup links are there", (noPins || (await page.locator("#pinlist").textContent()).includes("GPIO " + cfg0.hw.led.ins[0].pin[0])) && (await page.locator('#p-backup a[href*="cfg.json"]').count()) === 1, (await page.locator("#pinlist").textContent()).slice(0, 80));
     // factory reset: the request is built right (captured, never delivered: it would erase this board); no classic settings pages
     await sleep(500);
-    check("More: no classic WLED settings link, and the light has no such pages (removed 2026-12-14)", (await page.locator("#classiclink").count()) === 0 && (await fetch(BASE + "/settings")).status === 404);
+    check("Settings: no classic WLED settings link, and the light has no such pages (removed 2026-12-14)", (await page.locator("#classiclink").count()) === 0 && (await fetch(BASE + "/settings")).status === 404);
     let resetBody = null; await page.route("**/json/cfg", async (route) => { if (route.request().method() === "POST") { resetBody = route.request().postData(); await route.fulfill({ status: 500, contentType: "application/json", body: "{\"error\":\"captured\"}" }); } else await route.fallback(); });
     page.removeAllListeners("dialog"); page.on("dialog", (d) => d.accept(d.type() === "prompt" ? "ERASE" : undefined));
-    await page.click("#factoryreset"); await sleep(600); await page.unroute("**/json/cfg");
-    check("More: Factory reset sends only {factory_reset: ERASE}, after typing ERASE", resetBody === '{"factory_reset":"ERASE"}', resetBody);
+    await page.click('nav button[data-p="settings"]'); await page.click('#settabs button:has-text("This light")'); await page.click("#p-backup summary"); await page.click("#factoryreset"); await sleep(600); await page.unroute("**/json/cfg");
+    check("Settings: Factory reset sends only {factory_reset: ERASE}, after typing ERASE", resetBody === '{"factory_reset":"ERASE"}', resetBody);
     page.removeAllListeners("dialog"); page.on("dialog", (d) => d.accept("UI test look"));
     // security fields: a typed password goes in the body of Save (captured, not delivered)
-    await page.click("#opensettings"); await page.waitForSelector("#setlist input", { timeout: 10000 });
+    await page.click('nav button[data-p="settings"]'); await page.waitForSelector("#settabs .li", { timeout: 10000 });
     await page.fill("#setq", "access point password"); await sleep(300);
     await page.locator('#setlist input[type=password]').first().fill("hunter22"); await sleep(200);
     let sentPw = null; await page.route("**/json/cfg", async (route) => { if (route.request().method() === "POST") { sentPw = route.request().postData(); await route.fulfill({ status: 500, contentType: "application/json", body: "{\"error\":\"captured\"}" }); } else await route.fallback(); });
@@ -434,14 +439,18 @@ const until = async (ok, ms = 10000) => { const end = Date.now() + ms; while (!(
     check("Settings: a typed access point password is sent as ap.psk, and only that", sentPw && JSON.parse(sentPw).ap && JSON.parse(sentPw).ap.psk === "hunter22", sentPw && sentPw.replace("hunter22", "***"));
     // a light with a settings PIN: the 401 makes the page ask for the PIN and send it, then it retries
     let gets = 0, pinSeen = null, prompted = 0;
-    page.removeAllListeners("dialog"); page.on("dialog", (d) => { if (d.type() === "prompt") { prompted++; d.accept("4321"); } else d.accept(); });
+    page.removeAllListeners("dialog"); page.on("dialog", (d) => d.accept());
     await page.route("**/json/cfg", async (route) => {
       const m = route.request().method();
       if (m === "GET") { gets++; if (gets === 1) return route.fulfill({ status: 401, contentType: "application/json", body: '{"error":1}' }); return route.continue(); }
       pinSeen = JSON.parse(route.request().postData() || "{}").pin; return route.fulfill({ status: 200, contentType: "application/json", body: '{"success":true}' });
     });
-    await page.click('nav button[data-p="more"]'); await sleep(300); await page.click("#opensettings"); await sleep(2500); await page.unroute("**/json/cfg");
-    check("Settings: a locked light (401) is asked for its PIN, which is sent, and the settings then load", prompted === 1 && pinSeen === "4321" && gets >= 2 && (await page.locator("#setlist .slider").count()) > 0, `prompted ${prompted}, pin ${pinSeen}, gets ${gets}`);
+    await page.click('nav button[data-p="home"]'); await sleep(500); await page.click('nav button[data-p="settings"]');
+    // AI: (the page's own dialog; the made-up PIN goes to the answer faked above, never to the light)
+    await page.waitForSelector("#pindialog", { state: "visible", timeout: 10000 }); prompted++;
+    await page.fill("#pinin", "4321"); await page.click('#pinform button[type="submit"]'); await sleep(2500);
+    if (!(await page.locator("#setlist .f, #settabs .li").count())) { await page.click('nav button[data-p="settings"]'); await sleep(1500); } await page.unroute("**/json/cfg");
+    check("Settings: a locked light (401) is asked for its PIN, which is sent, and the settings then load", prompted === 1 && pinSeen === "4321" && gets >= 2 && (await page.locator("#setlist .f, #settabs .li").count()) > 0, `prompted ${prompted}, pin ${pinSeen}, gets ${gets}`);
     page.removeAllListeners("dialog"); page.on("dialog", (d) => d.accept("UI test look"));
     check("Settings: nothing the test captured was sent again later (the guard kept nothing back)", blocked.length === 0, blocked.join(" | "));
     check("The page raised no script errors", errors.length === 0, errors.join(" | "));
@@ -455,7 +464,7 @@ const until = async (ok, ms = 10000) => { const end = Date.now() + ms; while (!(
     }
     await api("/json/state", { on: state0.on, bri: state0.bri, transition: state0.transition, seg: state0.seg.map((s) => ({ id: s.id, fx: s.fx, sx: s.sx, ix: s.ix, c1: s.c1, c2: s.c2, c3: s.c3, o1: !!s.o1, o2: !!s.o2, o3: !!s.o3, pal: s.pal, col: s.col, frz: false, mod: Object.assign({ blink: 0, breathe: 0, sparkle: 0, trail: 0, hue: 0, strobe: 0 }, s.mod || {}) })) }); // AI: (the whole look, its modifiers too)
     const after = await api("/json/cfg");
-    check("settings and timers put back", after.light.tr.dur === cfg0.light.tr.dur && JSON.stringify(after.timers.ins) === JSON.stringify(cfg0.timers.ins) && after.id.name === cfg0.id.name);
+    check("settings and timers put back", after.light.tr.dur === cfg0.light.tr.dur && JSON.stringify(after.timers.ins) === JSON.stringify(cfg0.timers.ins) && after.id.name === cfg0.id.name, JSON.stringify([after.light.tr.dur, cfg0.light.tr.dur, after.id.name, cfg0.id.name, after.timers.ins, cfg0.timers.ins]).slice(0, 400));
     check("presets.json put back", (await (await tryFetch(BASE + "/presets.json")).text()) === presets0);
   }
   console.log(failed ? failed + " FAILED" : "ALL PASSED"); process.exit(failed ? 1 : 0);

@@ -9,15 +9,9 @@ Puts the light back afterwards (every segment setting the requests change, and t
 usage: python tools/upstream_fx_test.py [host]
 """
 import json, os, sys, time, urllib.request
+from testlib import check, failures
 
 HOST = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("PIXELBUS_HOST", "4.3.2.1")
-ok = True
-
-
-def check(name, cond, detail=""):
-    global ok
-    ok &= bool(cond)
-    print(("PASS " if cond else "FAIL ") + name + (": " + str(detail)[:300] if detail != "" else ""))
 
 
 def req(path, body=None):
@@ -40,7 +34,8 @@ def heads(px):
     if top == 0:
         return 0
     on = [bright(c) >= top * 0.9 for c in px]
-    n = sum(1 for i in range(len(on)) if on[i] and not on[i - 1])
+    # (the trail fades pixel by pixel at random: one behind a head may still be as bright; heads are 7 pixels apart)
+    n = sum(1 for i in range(len(on)) if on[i] and not (on[i - 1] or on[i - 2] or on[i - 3]))
     return n if n or not all(on) else 1
 
 
@@ -86,6 +81,6 @@ finally:
     keep = {k: seg[k] for k in ("id", "fx", "sx", "ix", "pal", "c1", "c2", "c3", "o1", "o2", "o3", "col") if k in seg}
     keep["mod"] = seg.get("mod", {"blink": 0, "breathe": 0, "sparkle": 0, "trail": 0, "hue": 0, "strobe": 0})
     req("/json/state", {"on": state0["on"], "bri": state0["bri"], "transition": state0["transition"], "seg": [keep]})
-print("ALL PASSED" if ok else "SOME FAILED")
-sys.exit(0 if ok else 1)
+print("SOME FAILED" if failures() else "ALL PASSED")
+sys.exit(1 if failures() else 0)
 # AI: end

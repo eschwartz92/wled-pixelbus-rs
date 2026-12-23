@@ -8,7 +8,8 @@ echoed. Works against WLED as well as the Rust node. Puts the light back as it w
 
 usage: python tools/ws_test.py [host]
 """
-import base64, hashlib, json, os, socket, struct, sys, time, urllib.request
+import base64, hashlib, json, os, socket, struct, sys, time
+from testlib import Light
 
 HOST = sys.argv[1] if len(sys.argv) > 1 else __import__("os").environ.get("PIXELBUS_HOST", "4.3.2.1")
 ok = True
@@ -20,9 +21,7 @@ def check(name, cond, detail=""):
     print(("PASS " if cond else "FAIL ") + name + (": " + str(detail)[:300] if detail != "" else ""))
 
 
-def post(obj):
-    req = urllib.request.Request(f"http://{HOST}/json/state", json.dumps(obj, separators=(",", ":")).encode(), {"Content-Type": "application/json"})
-    return json.load(urllib.request.urlopen(req, timeout=5))
+post = Light(HOST).post
 
 
 class WS:

@@ -7,22 +7,21 @@ WLED's set.cpp and wled_server.cpp guard them:
   refused (cooldown), after it accepted; "setpin":"" removes it;
 - the OTA lock (with a password, "ota.psk"): /update refused (the message page) and /update?arm {"lock":"ota"}; "lock Wi-Fi" refuses network changes; the lock settings
   unchanged by a wrong password, unlocked with the right one;
-- cfg.json restored by upload (restart), and a factory reset ({"factory_reset":"ERASE"}: a restart into the defaults,
-  presets gone), then the presets, boot preset and configuration uploaded back as they were.
+- cfg.json restored by upload (restart), then the presets, boot preset and configuration uploaded back as they were;
+- only with --factory-reset: {"factory_reset":"ERASE"}, a restart into the defaults, presets gone. It erases the whole file
+  system, the saved Wi-Fi password too, which no backup holds: a light whose build has no network of its own (all our
+  builds) then stays at its access point and nothing can be put back over the network (the SP803E, 2026-12-23). Use it only
+  on a build with PIXELBUS_WIFI_SSID, or with the light on USB and somebody there to give it its Wi-Fi again.
 
-usage: python tools/security_test.py [host]
+usage: python tools/security_test.py [host] [--factory-reset]
 """
 import gzip, json, sys, time, urllib.error, urllib.request
+from testlib import check, failures
 
+RESET = "--factory-reset" in sys.argv
+sys.argv = [a for a in sys.argv if a != "--factory-reset"]
 HOST = sys.argv[1] if len(sys.argv) > 1 else __import__("os").environ.get("PIXELBUS_HOST", "4.3.2.1")
-ok = True
 PIN = "1234"
-
-
-def check(name, cond, detail=""):
-    global ok
-    ok &= bool(cond)
-    print(("PASS " if cond else "FAIL ") + name + (": " + str(detail)[:300] if detail != "" else ""))
 
 
 def fetch(path, data=None, ctype=None, timeout=8):
@@ -138,15 +137,16 @@ try:
     restarted = wait_restart(up, t)
     check("cfg.json uploaded: restored, restart", code == 200 and text == "Config restore ok.\nRebooting..." and restarted, (code, text))
 
-    # factory reset: it empties the file system (WLED's WLED_FS.format()), so every other file is saved first and
-    # uploaded again after (wsec.json cannot be read: it is written again by the configuration's restore below)
-    saved_files = {f["name"]: raw(f"/edit?func=download&path=/{f['name']}") for f in json.loads(fetch("/edit?func=list")[1])
-                   if f["name"] not in ("cfg.json", "presets.json") and "wsec" not in f["name"]}
-    up, t = info()["uptime"], time.time()
-    code, a = cfg_post({"factory_reset": "ERASE"})
-    restarted = wait_restart(up, t)
-    c = js("/json/cfg")
-    check("factory reset: all settings erased, restart into the defaults, no presets", code == 200 and a.get("restart") is True and restarted and c["hw"]["led"]["ins"][0]["ledma"] == 55 and fetch("/presets.json")[1] == '{"0":{}}', (code, a, restarted))
+    if RESET:
+        # factory reset: it empties the file system (WLED's WLED_FS.format()), so every other file is saved first and
+        # uploaded again after (wsec.json cannot be read: it is written again by the configuration's restore below)
+        saved_files = {f["name"]: raw(f"/edit?func=download&path=/{f['name']}") for f in json.loads(fetch("/edit?func=list")[1])
+                       if f["name"] not in ("cfg.json", "presets.json") and "wsec" not in f["name"]}
+        up, t = info()["uptime"], time.time()
+        code, a = cfg_post({"factory_reset": "ERASE"})
+        restarted = wait_restart(up, t)
+        c = js("/json/cfg")
+        check("factory reset: all settings erased, restart into the defaults, no presets", code == 200 and a.get("restart") is True and restarted and c["hw"]["led"]["ins"][0]["ledma"] == 55 and fetch("/presets.json")[1] == '{"0":{}}', (code, a, restarted))
 finally:
     # everything back: the other files, presets, then the configuration (with the boot preset; it restarts the node)
     for name, data in (saved_files if "saved_files" in globals() else {}).items():
@@ -163,6 +163,6 @@ finally:
     c1 = js("/json/cfg")
     same = {k: c1.get(k) for k in cfg0 if k != "rev"} == {k: cfg0.get(k) for k in cfg0 if k != "rev"}
     print("restored" if same and fetch("/presets.json")[1] == presets0 and info()["leds"]["bootps"] == boot0 else f"RESTORE DIFFERS (boot {info()['leds']['bootps']} vs {boot0})")
-print("ALL PASS" if ok else "SOME FAILED")
-sys.exit(0 if ok else 1)
+print("SOME FAILED" if failures() else "ALL PASS")
+sys.exit(1 if failures() else 0)
 # AI: end

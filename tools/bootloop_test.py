@@ -3,7 +3,7 @@
 hooks (PIXELBUS_TEST_HOOKS=1, and PIXELBUS_WATCHDOG_S for the watchdog check), through its serial log (opening the
 port restarts the node):
 - a panic restarts the node (instead of halting) and the next state reports ERR_SYS_REBOOT (90) once;
-- five crashes in a row within 2 minutes of each start are a boot loop: the first answer restores the configuration's
+- five crashes in a row, each before its start had been up 2 minutes, are a boot loop: the first answer restores the configuration's
   previous copy (the device name saved before the last save comes back);
 - a stalled main loop is restarted by the watchdog (a crash too).
 Writes the device name back.
@@ -12,17 +12,11 @@ usage: python tools/bootloop_test.py [COM port] [host]
 """
 import json, sys, threading, time, urllib.error, urllib.request
 import serial
+from testlib import check, failures
 
 PORT = sys.argv[1] if len(sys.argv) > 1 else "COM3"
 HOST = sys.argv[2] if len(sys.argv) > 2 else __import__("os").environ.get("PIXELBUS_HOST", "4.3.2.1")
-ok = True
 log = []
-
-
-def check(name, cond, detail=""):
-    global ok
-    ok &= bool(cond)
-    print(("PASS " if cond else "FAIL ") + name + (": " + str(detail)[:300] if detail != "" else ""))
 
 
 def reader(s):
@@ -110,6 +104,6 @@ finally:
     time.sleep(1)
     print("name back:", js("/json/cfg")["id"]["name"] == name0)
     s.close()
-print("ALL PASS" if ok else "SOME FAILED")
-sys.exit(0 if ok else 1)
+print("SOME FAILED" if failures() else "ALL PASS")
+sys.exit(1 if failures() else 0)
 # AI: end

@@ -6,7 +6,8 @@ from RESULTS.md ("Rust node against the C++ WLED") with a margin, for 30 LEDs; p
 
 usage: python tools/perf_guard.py [host] [--seconds 4]
 """
-import json, sys, time, urllib.request
+import sys, time
+from testlib import Light
 
 HOST = next((a for a in sys.argv[1:] if a.count(".") == 3), __import__("os").environ.get("PIXELBUS_HOST", "4.3.2.1"))
 SECONDS = float(sys.argv[sys.argv.index("--seconds") + 1]) if "--seconds" in sys.argv else 4.0
@@ -16,9 +17,7 @@ STAGES = ("pre", "trans", "svc", "post", "enc", "submit")
 ok = True
 
 
-def js(path, body=None):
-    r = urllib.request.Request(f"http://{HOST}{path}", None if body is None else json.dumps(body).encode(), {"Content-Type": "application/json"})
-    return json.load(urllib.request.urlopen(r, timeout=8))
+js = Light(HOST).js
 
 
 state0 = js("/json/state")

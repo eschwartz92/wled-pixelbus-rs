@@ -13,7 +13,7 @@ host = args[0] if args else os.environ.get("PIXELBUS_HOST", "4.3.2.1")
 PAGES = {"PAGE_cpal": "/cpal.htm.gz", "PAGE_pixelforge": "/pixelforge.htm.gz", "PAGE_pixart": "/pixart.htm.gz", "PAGE_pxmagic": "/pxmagic.htm.gz", "JS_omggif": "/omggif.js.gz"}
 for src, dst in PAGES.items():
     if "--remove" in sys.argv:
-        urllib.request.urlopen(f"http://{host}/edit?func=delete&path={dst}", timeout=10).read()
+        urllib.request.urlopen(urllib.request.Request(f"http://{host}/edit?func=delete&path={dst}", headers={"Referer": f"http://{host}/"}), timeout=10).read()
         print("removed", dst)
     else:
         data = open(os.path.join(ROOT, "crates", "pixelbus-node", "wled-ui", src), "rb").read()

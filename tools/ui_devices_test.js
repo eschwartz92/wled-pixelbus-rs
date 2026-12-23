@@ -2,6 +2,7 @@
 // More > Devices with a real WLED on the network: it is listed with its own state, its power button and brightness slider
 // drive it from this page (a request straight to that light), and its controls are named after it. Only state requests go
 // to the other light; its state is put back at the end. usage: node tools/ui_devices_test.js [node] [wled] [out]
+// (NODES=1: the node's list of lights is made up here, with the other light in it: for the simulator, which knows no neighbours)
 const { chromium } = require("playwright");
 const H = "http://" + (process.argv[2] || process.env.PIXELBUS_HOST || "4.3.2.1"), W = process.argv[3] || "10.0.0.99", OUT = process.argv[4] || ".";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -10,12 +11,13 @@ let fails = 0;
 const check = (n, c, d = "") => { if (!c) fails++; console.log((c ? "PASS " : "FAIL ") + n + (d !== "" ? ": " + d : "")); };
 (async () => {
   const w0 = await wled(), name = (await (await fetch("http://" + W + "/json/info")).json()).name;
-  const b = await chromium.launch({ channel: "msedge" });
+  const b = await chromium.launch({ channel: "msedge", args: process.env.NODES ? ["--disable-features=BlockInsecurePrivateNetworkRequests,PrivateNetworkAccessSendPreflights,LocalNetworkAccessChecks"] : [] });
   const p = await b.newPage({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 2.625 });
   const errs = []; p.on("pageerror", (e) => errs.push(e.message));
   try {
+    if (process.env.NODES) await p.route("**/json/nodes*", (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify({ nodes: [{ name, type: 32, ip: W, age: 0, vid: 2412020 }] }) }));
     await wled({ on: true, bri: 100 });
-    await p.goto(H + "/#more"); await p.waitForSelector("#nodelist", { state: "attached", timeout: 20000 });
+    await p.goto(H + "/#settings:sync"); await p.waitForSelector("#nodelist", { state: "attached", timeout: 20000 });
     await p.waitForSelector(`#nodelist [data-ip="${W}"]`, { timeout: 20000 }).catch(() => {});
     const row = p.locator(`#nodelist [data-ip="${W}"]`);
     check("the other light is listed with its address", (await row.count()) === 1 && (await row.locator(".sub").textContent()).includes(W), name);
@@ -36,6 +38,6 @@ const check = (n, c, d = "") => { if (!c) fails++; console.log((c ? "PASS " : "F
     console.log("other light put back:", n.on === w0.on && n.bri === w0.bri);
     await b.close();
   }
-  console.log(fails ? fails + " FAILED" : "ALL PASSED");
+  console.log(fails ? fails + " FAILED" : "ALL PASSED"); process.exitCode = fails ? 1 : 0; // AI
 })();
 // AI: end

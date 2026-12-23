@@ -18,14 +18,14 @@ const check = (n, c, d = "") => { if (!c) fails++; console.log((c ? "PASS " : "F
   try {
     const cases = [
       [{ fx: 9, pal: 26 }, [], "Rainbow + a palette: no squares, a note"],
-      [{ fx: 9, pal: 3 }, ["Main", "Background"], "Rainbow + * Colors 1&2: two squares"],
+      [{ fx: 9, pal: 3 }, ["Color 1", "Color 2"], "Rainbow + * Colors 1&2: two squares"],
       [{ fx: 0, pal: 0 }, ["Main"], "Solid: Main only"], [{ fx: 62, pal: 0 }, ["Main", "Background", "Third"], "Oscillate (no data): three"],
       [{ fx: 28, pal: 0 }, ["Main", "Background", "Third"], "Theater: its three slots"],
     ];
     await p.goto(H + "/" + PAGE + "#home"); await p.waitForSelector("#modlist input", { state: "attached", timeout: 20000 });
     for (const [o, want, name] of cases) {
       await post({ seg: [Object.assign({ id: 0 }, o)] }); await p.reload(); await p.waitForSelector("#modlist input", { state: "attached" }); await sleep(1500);
-      const got = await shown();
+      let got = await shown(); for (let i = 0; i < 25 && JSON.stringify(got) !== JSON.stringify(want); i++) { await sleep(200); got = await shown(); } // (a busy computer draws the page later)
       check(name, JSON.stringify(got) === JSON.stringify(want), JSON.stringify(got) + (want.length ? "" : " / " + (await note())));
       if (!want.length) { await p.click("#nbopen"); await sleep(400); await p.locator("#p-look").screenshot({ path: OUT + "/c_nocolors.png" }); await p.click("#sheetclose"); await sleep(300); }
     }
@@ -42,6 +42,6 @@ const check = (n, c, d = "") => { if (!c) fails++; console.log((c ? "PASS " : "F
     console.log("look put back:", n.fx === z.fx && n.pal === z.pal && n.sx === z.sx && JSON.stringify(n.col) === JSON.stringify(z.col));
     await b.close();
   }
-  console.log(fails ? fails + " FAILED" : "ALL PASSED");
+  console.log(fails ? fails + " FAILED" : "ALL PASSED"); process.exitCode = fails ? 1 : 0; // AI
 })();
 // AI: end

@@ -17,144 +17,378 @@ def f(key, label, type="int", **kw):
     return d
 
 
-B, I, S, E = "bool", "int", "string", "enum"
-SECTIONS = [
-    ("network", "Network", [
-        f("id.name", "Device name", S, max=32, help="Shown in the network and on this page"),
-        f("id.mdns", "mDNS name", S, max=32, restart=True, help="Reach the light as name.local; empty uses the default"),
-        f("nw.ins[]", "Wi-Fi networks", "list", restart=True, items=[
-            f("ssid", "Network name", S, max=32), f("psk", "Password", "password", max=63, help="Leave empty to keep the saved one; it is never shown"),
-            f("ip", "Fixed address", "ip", help="0.0.0.0 for DHCP"), f("gw", "Gateway", "ip"), f("sn", "Subnet mask", "ip")]),
-        f("nw.dns", "DNS server", "ip"),
-        f("nw.espnow", "ESP-NOW", B, restart=True, help="Remote controls and sync without a router"),
-        f("ap.ssid", "Access point name", S, max=32, restart=True, help="The light's own Wi-Fi, for setup"),
-        f("ap.chan", "Access point channel", I, min=1, max=13, restart=True),
-        f("ap.hide", "Hide the access point name", B, restart=True),
-        f("ap.behav", "When to open the access point", E, options=["No connection", "Always", "Never", "At start-up, then off"], restart=True),
-        f("ap.ip", "Access point address", "ip", restart=True),
-        f("wifi.sleep", "Wi-Fi power saving", B, restart=True, help="Saves power, delays the light"),
-        f("wifi.phy", "Force 802.11b mode", B, restart=True),
-        f("wifi.txpwr", "Wi-Fi transmit power", I, min=8, max=84, unit="x 0.25 dBm", restart=True),
-        f("eth.type", "Ethernet board", I, restart=True, help="0: none"),
+B, I, S, E, F = "bool", "int", "string", "enum", "float"
+PW, IP, PIN = "password", "ip", "pin"
+# AI: (since 2026-12-22, UI step 4: ten groups by what the settings are for; in a group, (subsection, fields).)
+#   top=1      shown first; the others are behind "Show N more, rarely needed"
+#   factor=x   the page shows and takes value * x (min and max are in what is shown); pct=1: 0..255 shown as 0..100 %
+#   values=[]  the numbers of an enum's options, where they are not 0, 1, 2 ...
+#   also=""    other words the search finds it by (WLED's own)
+#   top=1      in a list's items: shown at once; the others are behind "More for this one"
+#   type       "groups": eight groups in a bit mask; "look": a saved look (preset), 0 none
+TIMEZONES = ["UTC", "London", "Berlin, Paris, Madrid", "Athens, Helsinki, Kyiv", "New York", "Chicago", "Denver", "Phoenix", "Los Angeles", "Singapore, Manila, Beijing",
+             "Tokyo, Seoul", "Sydney, Melbourne", "Auckland", "Pyongyang", "India", "Saskatchewan", "Darwin", "Adelaide", "Honolulu", "Novosibirsk", "Anchorage",
+             "Mexico City", "Pakistan", "Sao Paulo", "Perth"]
+ETHERNET = {0: "None", 1: "WT32-ETH01", 2: "ESP32-POE", 11: "ESP32-POE-WROVER", 3: "WESP32 (up to rev 6)", 17: "WESP32 (rev 7 and up)", 4: "QuinLED Uno/Quad", 8: "QuinLED Octa, T-ETH-POE",
+            14: "QuinLED v4 Uno/Quad", 15: "QuinLED v4 Octa", 5: "TwilightLord-ESP32", 6: "IoTorero, ESP32Deux, RGB2Go", 7: "KIT-VE", 9: "ABC! WLED V43", 10: "Serg74-ETH32",
+            12: "LILYGO T-POE Pro", 13: "Gledopto", 16: "Domraem-ETHV1"}
+WHITES = ["Set by hand", "Brighter", "Accurate", "Dual", "Max"]
+GROUPS = [
+    ("network", "Wi-Fi and network", [
+        ("Name", [
+            f("id.name", "Name of this light", S, max=32, top=1, also="device name", help="Shown in the network and on this page"),
+            f("id.mdns", "Address name", S, max=32, restart=True, top=1, also="mdns", help="Opens the light as name.local; empty uses the default")]),
+        ("Networks it joins", [
+            f("nw.ins[]", "Wi-Fi networks", "list", restart=True, top=1, items=[
+                f("ssid", "Network name", S, max=32, top=1), f("psk", "Password", PW, max=63, top=1, help="Leave empty to keep the saved one; it is never shown"),
+                f("ip", "Fixed address", IP, help="0.0.0.0: the router gives one"), f("gw", "Gateway", IP), f("sn", "Subnet mask", IP)])]),
+        ("The light's own Wi-Fi", [
+            f("ap.ssid", "Access point name", S, max=32, restart=True, top=1, help="The light's own Wi-Fi, for setup"),
+            f("ap.psk", "Access point password", PW, max=63, restart=True, top=1),
+            # AI: (WLED's AP_BEHAVIOR_ numbers. Until 2026-12-22 this list had four options for 0..3: "Always" saved 1, "Never" 2)
+            f("ap.behav", "When to open the access point", E, options=["No connection after the start", "No connection, also later", "Always", "Never", "No connection after the start, for 5 minutes"], restart=True),
+            f("ap.chan", "Access point channel", I, min=1, max=13, restart=True),
+            f("ap.hide", "Hide the access point name", B, restart=True),
+            f("ap.ip", "Access point address", IP, restart=True)]),
+        ("Connection", [
+            f("wifi.sleep", "Wi-Fi power saving", B, restart=True, help="Saves power, delays the light"),
+            f("wifi.cable", "Wi-Fi off while the network cable works", B, help="For a light with a network cable. Pull the cable and the Wi-Fi comes back"),
+            f("wifi.phy", "Force 802.11b mode", B, restart=True),
+            f("wifi.txpwr", "Wi-Fi transmit power", I, min=2, max=21, factor=.25, unit="dBm", restart=True),
+            f("nw.dns", "DNS server", IP),
+            f("nw.espnow", "ESP-NOW", B, restart=True, help="Remote controls and sync without a router"),
+            f("eth.type", "Ethernet board", E, options=list(ETHERNET.values()), values=list(ETHERNET), restart=True)]),
     ]),
-    ("lights", "Lights", [
-        f("hw.led.total", "Number of LEDs", I, min=1, max=1500, readonly=True, help="The sum of the outputs below"),
-        f("hw.led.ins[]", "Outputs", "list", restart=True, items=[
-            f("type", "LED type", "ledtype"), f("len", "LEDs", I, min=0, max=1500), f("pin", "Data pin (GPIO)", "pin"), f("start", "First LED", I, min=0),
-            f("order", "Color order", E, options=["GRB", "RGB", "BRG", "RBG", "BGR", "GBR"]), f("rev", "Reversed", B), f("skip", "Skip first", I, min=0),
-            f("rgbwm", "White channel", I), f("freq", "PWM frequency", I, unit="Hz"), f("maxpwr", "Power limit", I, unit="mA")]),
-        f("hw.led.maxpwr", "Power limit (all outputs)", I, min=0, max=65000, unit="mA", help="0 turns the limit off"),
-        f("hw.led.fps", "Target frame rate", I, min=0, max=255, unit="fps", help="0 is as fast as the lights allow"),
-        f("hw.led.cct", "Color temperature from RGB", B),
-        f("hw.led.cr", "CCT with the white channel", B),
-        f("hw.led.ic", "Segment color temperature as Kelvin", B),
-        f("hw.led.cb", "White balance correction", I, min=0, max=255),
-        f("hw.led.rgbwm", "Automatic white", I),
-        f("light.scale-bri", "Brightness scale", I, min=1, max=100, unit="%"),
-        f("light.gc.bri", "Gamma for brightness", "float", min=1, max=3),
-        f("light.gc.col", "Gamma for colors", "float", min=1, max=3),
-        f("light.gc.val", "Gamma value", "float", min=1, max=3),
-        f("light.pal-mode", "Palette blending", E, options=["Linear (wrap)", "Linear (no wrap)", "No blend", "Linear (wrap if moving)"]),
-        f("light.aseg", "Reset segments automatically", B),
-        f("light.tr.dur", "Transition time", I, min=0, max=65535, unit="x 100 ms"),
-        f("light.tr.rpc", "Random palette change", I, min=0, max=255, unit="s"),
-        f("light.tr.hrp", "Harmonic random palettes", B),
-        f("def.on", "On at power-up", B),
-        f("def.bri", "Brightness at power-up", I, min=1, max=255),
-        f("def.ps", "Preset at power-up", I, min=0, max=250),
-        f("hw.relay.pin", "Relay pin", "pin", restart=True, help="-1: none"),
-        f("hw.relay.rev", "Relay on at low", B, restart=True),
-        f("hw.relay.odrain", "Relay open drain", B, restart=True),
-        f("hw.relay.del", "Relay delay", I, min=0, max=60, unit="x 100 ms"),
+    ("lights", "LEDs and power", [
+        ("Outputs", [
+            f("hw.led.ins[]", "Outputs", "list", restart=True, top=1, items=[
+                f("text", "Name", S, max=31, top=1, help="Shown where this output is listed; for a network output, the other light's host name"),
+                f("type", "LED type", "ledtype", top=1), f("len", "LEDs", I, min=0, max=1500, top=1), f("pin", "Data pin (GPIO)", PIN, top=1),
+                f("order", "Color order", E, options=["GRB", "RGB", "BRG", "RBG", "BGR", "GBR"], top=1), f("start", "First LED", I, min=0), f("rev", "Reversed", B), f("skip", "Skip first", I, min=0),
+                f("rgbwm", "White channel", E, options=WHITES), f("wsh", "White share", I, min=0, max=100, unit="%", **{"def": 100}, help="How much of the automatic white the white LEDs take; less keeps more in the colored LEDs"), f("freq", "PWM frequency", I, unit="Hz"), f("maxpwr", "Power limit", I, unit="mA"),
+                # AI: (generated by an AI) the node's own (spec 7 C)
+                f("wb", "White balance (red, green, blue)", "numbers", help="A gain for each, 0 to 255; empty or 255,255,255 leaves the colors as they are"),
+                f("tcol", "True colors", I, min=0, max=100, unit="%", **{"def": 0}, help="LEDs are stronger colored than a screen. More mixes the colors as a screen shows them, a little darker; good behind a TV"),
+                f("wk", "White LEDs' color temperature", I, min=0, max=10000, unit="K", **{"def": 0}, help="For the accurate white: 2700 for warm white LEDs, 4000 for neutral. 0 counts on an even white"),
+                f("dith", "Smooth dimming", B, help="For lights with 256 steps (WS2812 and the like): shows the steps in between by switching quickly between two. Needs a frame rate of 80 or more; lights with finer steps do it on their own")]),
+            f("hw.led.total", "Number of LEDs", I, readonly=True, help="The sum of the outputs")]),
+        ("Power and heat", [
+            f("hw.led.maxpwr", "Power limit (all outputs)", I, min=0, max=65000, unit="mA", top=1, help="0 turns the limit off"),
+            # AI: (generated by an AI) not WLED (the survey's "temperature limit")
+            f("hw.led.maxtemp", "Temperature limit", I, min=0, max=125, unit="°C", top=1, help="The lights dim while the controller's chip is warmer than this, and come back as it cools; 0 is off. It is the controller's temperature, not the strip's, and only roughly right"),
+            f("hw.led.fps", "Target frame rate", I, min=0, max=255, unit="fps", help="0 is as fast as the lights allow")]),
+        ("Color", [
+            f("light.scale-bri", "Overall brightness limit", I, min=1, max=100, unit="%", top=1, also="brightness scale factor"),
+            # (one=1: 1.0 in cfg.json is off, any other number on; the number itself is gc.val's. Until 2026-12-23 shown as numbers)
+            f("light.gc.bri", "Gamma for brightness", B, one=1),
+            f("light.gc.col", "Gamma for colors", B, one=1),
+            f("light.gc.val", "Gamma value", F, min=1, max=3),
+            f("hw.led.rgbwm", "White LEDs", E, options=["Each output decides"] + WHITES, values=[255, 0, 1, 2, 3, 4], also="automatic white"),
+            # (WLED's names for these four; until 2026-12-23 each had another one's label)
+            f("hw.led.cct", "White balance correction", B),
+            f("hw.led.cr", "Color temperature from the color", B, also="cct from rgb"),
+            f("hw.led.ic", "The strip has a chip for the color temperature", B, also="cct ic athom"),
+            f("hw.led.cb", "Warm and cold white overlap", I, min=-100, max=100, unit="%", also="cct blending additive")]),
+        ("Relay and status LED", [
+            f("hw.relay.pin", "Relay pin", PIN, restart=True, help="A relay that cuts the LEDs' power while the light is off. -1: none"),
+            f("hw.relay.rev", "Relay on at low", B, restart=True),
+            f("hw.relay.odrain", "Relay open drain", B, restart=True),
+            f("hw.relay.del", "Relay delay", I, min=0, max=6, factor=.1, unit="s"),
+            # AI: (generated by an AI) not WLED (a build-time LED there; the survey's "status LED")
+            f("hw.sled.pin", "Status LED pin", PIN, restart=True, help="A small LED: dark while the light is on the network, slow blinks for its own access point, quick blinks without a network. -1: none"),
+            f("hw.sled.rev", "Status LED on at low", B, restart=True)]),
     ]),
-    ("nightlight", "Nightlight", [
-        f("light.nl.mode", "Nightlight mode", E, options=["Instant", "Fade", "Color fade", "Sunrise"]),
-        f("light.nl.dur", "Nightlight duration", I, min=1, max=255, unit="min"),
-        f("light.nl.tbri", "Nightlight target brightness", I, min=0, max=255),
-        f("light.nl.macro", "Nightlight end preset", I, min=0, max=250),
-    ]),
-    ("sync", "Sync and control", [
-        f("if.sync.port0", "Sync port", I, min=1, max=65535, restart=True),
-        f("if.sync.send.en", "Send changes to other lights", B),
-        f("if.sync.send.grp", "Send group", I, min=0, max=255, help="A bit mask of groups 1 to 8"),
-        f("if.sync.send.dir", "Send on direct changes", B),
-        f("if.sync.send.btn", "Send on button presses", B),
-        f("if.sync.send.va", "Send on Alexa changes", B),
-        f("if.sync.send.hue", "Send on Hue changes", B),
-        f("if.sync.send.ret", "Send repeats", I, min=0, max=30),
-        f("if.sync.recv.grp", "Receive group", I, min=0, max=255),
-        f("if.sync.recv.bri", "Receive brightness", B), f("if.sync.recv.col", "Receive colors", B),
-        f("if.sync.recv.fx", "Receive effects", B), f("if.sync.recv.pal", "Receive palettes", B),
-        f("if.sync.recv.seg", "Receive segment options", B), f("if.sync.recv.sb", "Receive segment bounds", B),
-        f("if.sync.espnow", "Sync over ESP-NOW", B, restart=True),
-        f("if.nodes.list", "Show other lights", B), f("if.nodes.bcast", "Announce this light", B),
-        f("if.live.en", "Receive realtime data", B, help="DDP, E1.31, Art-Net, Hyperion, TPM2"),
-        f("if.live.port", "E1.31 port", I, min=1, max=65535, restart=True),
-        f("if.live.dmx.uni", "First DMX universe", I, min=0, max=63999),
-        f("if.live.dmx.addr", "DMX start address", I, min=1, max=512),
-        f("if.live.dmx.mode", "DMX mode", E, options=["Single RGB", "Single DRGB", "Effect", "Multi RGB", "Dimmer + Multi RGB", "Multi RGBW", "Preset"]),
-        f("if.live.mc", "Multicast E1.31", B), f("if.live.mso", "Main segment only", B),
-        f("if.live.rlm", "Respect LED maps", B), f("if.live.maxbri", "Force full brightness", B),
-        f("if.live.no-gc", "No gamma for realtime data", B), f("if.live.timeout", "Realtime timeout", I, min=1, max=255, unit="x 100 ms"),
-        f("if.live.offset", "LED offset", I),
-    ]),
-    ("integrations", "Integrations", [
-        f("if.mqtt.en", "MQTT", B, restart=True),
-        f("if.mqtt.broker", "Broker", S, max=32, restart=True), f("if.mqtt.port", "Port", I, min=1, max=65535, restart=True),
-        f("if.mqtt.user", "User", S, max=40, restart=True), f("if.mqtt.cid", "Client ID", S, max=40, restart=True),
-        f("if.mqtt.topics.device", "Device topic", S, max=32, restart=True), f("if.mqtt.topics.group", "Group topic", S, max=32, restart=True),
-        f("if.mqtt.rtn", "Retain brightness and color", B),
-        f("if.va.alexa", "Alexa emulation", B, restart=True),
-        f("if.va.p", "Alexa preset count", I, min=0, max=9),
-        f("if.hue.en", "Philips Hue sync", B, restart=True),
-        f("if.hue.id", "Hue light number", I, min=1, max=99), f("if.hue.iv", "Hue poll interval", I, min=1, max=65535, unit="x 100 ms"),
-        f("if.hue.ip", "Hue bridge address", "ip"),
-        f("hw.ir.pin", "IR receiver pin", "pin", restart=True, help="-1: none"), f("hw.ir.type", "IR remote type", I),
-        f("hw.btn.ins[]", "Buttons", "list", restart=True, items=[f("pin", "Pin", "pin"),
-            f("type", "Type", E, options=["Disabled", "Pushbutton", "Pushbutton, inverted", "Switch", "PIR sensor", "Touch", "Analog", "Analog, inverted", "Touch switch"], values=[0, 2, 3, 4, 5, 6, 7, 8, 9]),
-            f("macros", "Presets: short press, long press, double press", "numbers")]),
-        f("hw.btn.pull", "Buttons pull-up", B, restart=True),
-    ]),
-    ("time", "Time", [
-        f("if.ntp.en", "Get the time from the internet", B),
-        f("if.ntp.host", "NTP server", S, max=32),
-        f("if.ntp.tz", "Time zone", I, min=0, max=100, help="The index of WLED's list"),
-        f("if.ntp.offset", "Offset from UTC", I, unit="s"),
-        f("if.ntp.ampm", "12-hour clock", B),
-        f("if.ntp.ln", "Longitude", "float", min=-180, max=180, help="With the latitude, for sunrise and sunset"),
-        f("if.ntp.lt", "Latitude", "float", min=-90, max=90),
-        f("ol.clock", "Clock overlay", I, help="0: none, 1: analog"),
-        f("ol.cntdwn", "Countdown overlay", B),
-        f("ol.min", "Overlay first LED", I), f("ol.max", "Overlay last LED", I),
-    ]),
-    ("system", "System", [
-        f("setpin", "New settings PIN (4 digits; empty to keep)", "password", max=4, help="Asked for before settings are changed; send an empty setpin to /json/cfg to remove it"), f("ota.psk", "OTA password", "password", max=32, help="Needed to change the lock settings; never shown"),
-        f("ap.psk", "Access point password", "password", max=63, restart=True), f("if.mqtt.psk", "MQTT password", "password", max=64, restart=True),
-        f("ota.lock", "Lock firmware updates (the OTA password unlocks)", B), f("ota.lock-wifi", "Lock Wi-Fi settings", B),
-        f("ota.aota", "ArduinoOTA", B, restart=True), f("ota.same-subnet", "Only update from the same network", B),
-        f("id.sui", "Show the simple UI first", B),
-        f("hw.baud", "Serial speed", I, unit="x 100 baud", restart=True),
+    ("start", "Start-up and behavior", [
+        ("When the power comes on", [
+            f("def.on", "On at power-up", B, top=1),
+            # AI: (generated by an AI) not WLED (the survey's "return to the last look")
+            f("def.last", "Start with the last look", B, top=1, help="The one played last, kept 10 s after you pick it. Without one, the saved look below"),
+            f("def.ps", "Saved look at power-up", "look", top=1, also="preset"),
+            f("def.bri", "Brightness at power-up", I, min=1, max=100, pct=1, unit="%", top=1)]),
+        ("While the light is off", [
+            # AI: (generated by an AI) not WLED (the survey's "a look for off")
+            f("def.off.bri", "Night light when off", I, min=0, max=100, pct=1, unit="%", top=1, help="How bright the strip stays while the light is off; 0 is dark. The light still counts as off everywhere"),
+            f("def.off.col", "Night light color", "color", top=1)]),
+        ("Changing looks", [
+            f("light.tr.dur", "Transition time", I, min=0, max=65, factor=.1, unit="s", top=1),
+            # AI: (generated by an AI) not WLED (wled/WLED#5966's idea and key)
+            f("light.tr.pwr", "Sweep on and off", B, top=1, help="Turning on runs along the strip from its start, turning off runs back, in the transition time"),
+            f("light.tr.rpc", "Random palette change", I, min=0, max=255, unit="s"),
+            f("light.tr.hrp", "Harmonic random palettes", B),
+            # AI: (WLED's numbers; until 2026-12-22 this list was one off)
+            f("light.pal-mode", "Palette blending", E, options=["Smooth, joined at the ends if moving", "Smooth, always joined at the ends", "Smooth, never joined at the ends", "None"]),
+            f("light.aseg", "Reset zones by itself", B, also="segments automatically")]),
+        ("Burn-in protection", [
+            # AI: (generated by an AI) not WLED (the survey's "burn-in protection")
+            f("light.still.min", "Burn-in protection after", I, min=0, max=65535, unit="min", top=1, help="When the picture has not changed for this long the lights dim slowly; any change brings them back at once. 0 is off"),
+            f("light.still.bri", "Burn-in protection dims to", I, min=1, max=100, unit="%", top=1)]),
+        ("Sleep timer", [
+            f("light.nl.mode", "Sleep timer: how it changes", E, options=["At once, at the end", "Fade", "Fade to the second color", "Sunrise"], also="nightlight"),
+            f("light.nl.dur", "Sleep timer: how long", I, min=1, max=255, unit="min", also="nightlight"),
+            f("light.nl.tbri", "Sleep timer: brightness at the end", I, min=0, max=100, pct=1, unit="%", also="nightlight"),
+            f("light.nl.macro", "Saved look when the sleep timer ends", "look", also="nightlight preset")]),
     ]),
     ("sound", "Sound", [
-        f("um.AudioReactive.enabled", "Sound reactive", B),
-        f("um.AudioReactive.add-palettes", "Palettes from the sound", B),
-        f("um.AudioReactive.digitalmic.type", "Microphone type", I, restart=True),
-        f("um.AudioReactive.digitalmic.pin", "Microphone pins", "pins", restart=True),
-        f("um.AudioReactive.config.squelch", "Squelch", I, min=0, max=255),
-        f("um.AudioReactive.config.gain", "Gain", I, min=0, max=255),
-        f("um.AudioReactive.config.AGC", "Automatic gain", E, options=["Off", "Normal", "Vivid", "Lazy"]),
-        f("um.AudioReactive.frequency.scale", "Frequency scale", E, options=["Linear", "Logarithmic", "Linear (square root)"]),
-        f("um.AudioReactive.dynamics.limiter", "Dynamics limiter", B),
-        f("um.AudioReactive.dynamics.rise", "Limiter rise", I, min=1, max=255, unit="ms"),
-        f("um.AudioReactive.dynamics.fall", "Limiter fall", I, min=1, max=65535, unit="ms"),
-        f("um.AudioReactive.sync.mode", "Sound sync", E, options=["Off", "Send", "Receive"]),
-        f("um.AudioReactive.sync.port", "Sound sync port", I, min=1, max=65535, restart=True),
+        ("Listening", [
+            f("um.AudioReactive.enabled", "Sound reactive", B, top=1),
+            f("um.AudioReactive.config.AGC", "Automatic gain", E, options=["Off", "Normal", "Vivid", "Lazy"], top=1),
+            f("um.AudioReactive.config.squelch", "Ignore quiet noise", I, min=0, max=255, top=1, also="squelch"),
+            f("um.AudioReactive.config.gain", "Gain", I, min=0, max=255, top=1)]),
+        # AI: (generated by an AI) not WLED (pixelbus_api::sendspin)
+        ("Music Assistant", [
+            f("if.sendspin.en", "Play along with Music Assistant", B, top=1, also="sendspin home assistant multiroom speaker visualizer", help="The sound effects move to what Music Assistant plays, in time with the speakers and without a microphone. It finds the light by itself"),
+            f("if.sendspin.col", "Take the album's colors", B, top=1, also="sendspin cover artwork", help="While music plays the light has the colors of its cover; afterwards its own come back"),
+            f("if.sendspin.open", "Any Music Assistant at home may play here", B, also="sendspin guest pairing", help="Off: only one that was given this light's pairing code")]),
+        # AI: (`light.music`, pixelbus_api::music)
+        ("Music picks the look", [
+            f("light.music.on", "Music picks the look", B, top=1, help="The light tells quiet, talk and music apart and shows the saved look for each. After a look is picked by hand it waits ten minutes. Needs sound: a microphone, or sound from the network"),
+            f("light.music.calm", "Calm music", "look", top=1),
+            f("light.music.lively", "Lively music", "look", top=1),
+            f("light.music.wild", "Wild music", "look", top=1),
+            f("light.music.quiet", "Quiet", "look", top=1),
+            f("light.music.talk", "Talk or noise", "look", top=1),
+            f("light.music.hold", "A look stays at least", I, min=0, max=255, unit="s")]),
+        # AI: (`light.clap`, pixelbus_api::claps)
+        ("Two claps", [
+            f("light.clap.ps", "Two claps show", "look", top=1, also="clap clapping", help="None: they turn the lights on and off"),
+            f("light.clap.lv", "How loud a clap has to be", I, min=0, max=255, help="0: claps do nothing. Listening to your claps, below, sets it")]),
+        ("How looks follow it", [
+            f("um.AudioReactive.add-palettes", "Palettes from the sound", B),
+            # AI: (WLED's numbers; until 2026-12-22 this list was 0 linear, 1 logarithmic, 2 square root)
+            f("um.AudioReactive.frequency.scale", "Frequency scale", E, options=["None", "Logarithmic (loudness)", "Linear (amplitude)", "Square root (energy)"]),
+            f("um.AudioReactive.dynamics.limiter", "Dynamics limiter", B),
+            f("um.AudioReactive.dynamics.rise", "Limiter rise", I, min=1, max=255, unit="ms"),
+            f("um.AudioReactive.dynamics.fall", "Limiter fall", I, min=1, max=65535, unit="ms")]),
+        ("Microphone", [
+            f("um.AudioReactive.digitalmic.type", "Microphone type", E, options=["Analog", "I2S", "ES7243", "SPH0654", "I2S with a master clock", "PDM", "ES8388", "None: sound from the network only"], values=[0, 1, 2, 3, 4, 5, 6, 254], restart=True),
+            f("um.AudioReactive.digitalmic.pin", "Microphone pins", "pins", restart=True)]),
+        ("Share the sound with other lights", [
+            f("um.AudioReactive.sync.mode", "Sound sync", E, options=["Off", "Send", "Receive"]),
+            f("um.AudioReactive.sync.port", "Sound sync port", I, min=1, max=65535, restart=True)]),
+    ]),
+    ("inputs", "Buttons, remotes and sensors", [
+        ("Buttons", [
+            f("hw.btn.ins[]", "Buttons", "list", restart=True, top=1, items=[f("pin", "Pin", PIN),
+                f("type", "Type", E, options=["Disabled", "Pushbutton", "Pushbutton, inverted", "Switch", "PIR sensor", "Touch", "Analog", "Analog, inverted", "Touch switch"], values=[0, 2, 3, 4, 5, 6, 7, 8, 9]),
+                f("macros", "Saved look on", "looks", options=["a short press", "a long press", "a double press"], also="presets", help="Without one: a short press turns the light on or off, a long one picks a color, a double one the next effect")]),
+            f("hw.btn.pull", "Buttons pull-up", B, restart=True)]),
+        # AI: (generated by an AI) not WLED (the survey's "bind any sensor to any slider")
+        ("Sensor links", [
+            f("bind[]", "Slider links", "list", max=4, top=1, help="A reading moves a slider while the link is there; the slider's own setting and the saved looks stay as they are", items=[
+                f("src", "Reading", E, options=["None", "Controller temperature (°C)", "Wi-Fi signal (%)", "Time of day (hours)", "Sound level (0-255)", "Temperature outside (°C)", "LED current (mA)",
+                                                  "Number from other devices, U0", "Number from other devices, U1", "Analog input of button 1 (0-255)", "Analog input of button 2 (0-255)", "Analog input of button 3 (0-255)", "Analog input of button 4 (0-255)", "Battery level (%)"]),
+                f("lo", "From this reading", I, min=-32768, max=32767), f("hi", "To this reading", I, min=-32768, max=32767),
+                f("to", "Moves", E, options=["Speed", "Intensity", "Custom slider 1", "Custom slider 2", "Custom slider 3", "Zone brightness", "Color temperature"]),
+                f("min", "From this position (%)", I, min=0, max=100), f("max", "To this position (%)", I, min=0, max=100), f("zone", "Zone (0: every zone)", I, min=0, max=64)])]),
+        ("Infrared remote", [
+            f("hw.ir.pin", "IR receiver pin", PIN, restart=True, help="-1: none"),
+            f("hw.ir.type", "IR remote", E, options=["None", "24 keys", "24 keys with white", "40 keys", "44 keys", "21 keys", "6 keys", "9 keys", "From a file (ir.json)"])]),
+    ]),
+    ("time", "Time and place", [
+        ("Clock", [
+            f("if.ntp.en", "Get the time from the internet", B, top=1),
+            f("if.ntp.tz", "Time zone", E, options=TIMEZONES, top=1),
+            f("if.ntp.ampm", "12-hour clock", B, top=1),
+            f("if.ntp.host", "Time server", S, max=32, also="ntp"),
+            f("if.ntp.offset", "Added to the time", I, unit="s", also="offset from utc")]),
+        ("Place, for sunrise and sunset", [
+            f("if.ntp.lt", "Latitude", F, min=-90, max=90, top=1, also="sunrise sunset"),
+            f("if.ntp.ln", "Longitude", F, min=-180, max=180, top=1, help="With the latitude, for sunrise and sunset")]),
+        ("After a power cut", [
+            # AI: (generated by an AI) wled/WLED#5297
+            f("timers.aob", "Catch up after a restart", I, min=0, max=1440, unit="min", top=1, help="After a power cut, play the look a schedule would have started in the last this many minutes; 0 is off")]),
+        ("Clock on the strip", [
+            f("ol.clock", "Clock on the strip", E, options=["None", "Analog clock"], also="overlay"),
+            f("ol.cntdwn", "Countdown on the strip", B, also="overlay"),
+            f("ol.min", "Its first LED", I, min=0, max=1500, also="overlay"), f("ol.max", "Its last LED", I, min=0, max=1500, also="overlay")]),
+    ]),
+    ("apps", "Apps and smart home", [
+        ("Home Assistant and MQTT", [
+            f("if.mqtt.en", "MQTT", B, restart=True, top=1),
+            f("if.mqtt.broker", "Broker", S, max=32, restart=True, top=1), f("if.mqtt.user", "User", S, max=40, restart=True, top=1),
+            f("if.mqtt.psk", "MQTT password", PW, max=64, restart=True, top=1),
+            f("if.mqtt.port", "Port", I, min=1, max=65535, restart=True), f("if.mqtt.cid", "Client ID", S, max=40, restart=True),
+            f("if.mqtt.topics.device", "Device topic", S, max=32, restart=True), f("if.mqtt.topics.group", "Group topic", S, max=32, restart=True),
+            f("if.mqtt.rtn", "Retain brightness and color", B),
+            # AI: (generated by an AI) not WLED (the survey's "MQTT diagnostics")
+            f("if.mqtt.diag", "Send diagnostics", B, help="Memory, uptime, signal, frame rate, current and the last crash every minute; Home Assistant finds them by itself")]),
+        ("Alexa", [
+            f("if.va.alexa", "Alexa", B, restart=True, top=1, also="emulation hue"),
+            # AI: (generated by an AI) not WLED yet (wled/WLED#5490, a draft)
+            f("if.va.seg", "Alexa: a device for each zone", B, help="Each zone answers to its own name (up to 10). Let Alexa look for devices again after this, and after adding or renaming a zone"),
+            f("if.va.p", "Alexa: saved looks as devices", I, min=0, max=9, also="preset count")]),
+        ("Philips Hue", [
+            f("if.hue.en", "Follow a Philips Hue light", B, restart=True, also="sync"),
+            f("if.hue.ip", "Hue bridge address", IP), f("if.hue.id", "Hue light number", I, min=1, max=99),
+            f("if.hue.iv", "Ask the bridge every", I, min=.1, max=6553, factor=.1, unit="s", also="hue poll interval")]),
+        # AI: (generated by an AI) not WLED (the survey's "Drive other Govee lights")
+        ("Govee lights", [
+            f("if.govee.en", "Other Govee lights follow", B, help="Govee lights with LAN Control on in the Govee Home app take this light's power, brightness and main color"),
+            f("if.govee.ip", "Only the Govee light at", IP, help="0.0.0.0: every light that answers")]),
+        ("Show software", [
+            # AI: (generated by an AI) not WLED (its issue #1611)
+            f("if.osc.port", "OSC port (TouchOSC, QLab and other show software)", I, min=0, max=65535, restart=True, help="0 is off; 9000 is a usual one. The light then takes /wled/bri, /wled/col, /wled/fx, /wled/ps and more")]),
+    ]),
+    ("sync", "Other lights and live video", [
+        ("Lights that change together", [
+            f("if.sync.send.en", "Send changes to other lights", B, top=1),
+            f("if.sync.send.grp", "Groups it sends to", "groups", top=1, help="Lights that listen to the same group change with this one"),
+            f("if.sync.recv.grp", "Groups it listens to", "groups", top=1),
+            f("if.nodes.list", "Show other lights", B), f("if.nodes.bcast", "Announce this light", B)]),
+        ("What this light takes over", [
+            f("if.sync.recv.bri", "Receive brightness", B), f("if.sync.recv.col", "Receive colors", B),
+            f("if.sync.recv.fx", "Receive effects", B), f("if.sync.recv.pal", "Receive palettes", B),
+            f("if.sync.recv.seg", "Receive zone options", B, also="segment"), f("if.sync.recv.sb", "Receive zone edges", B, also="segment bounds")]),
+        ("When it sends", [
+            f("if.sync.send.dir", "Send on direct changes", B), f("if.sync.send.btn", "Send on button presses", B),
+            f("if.sync.send.va", "Send on Alexa changes", B), f("if.sync.send.hue", "Send on Hue changes", B),
+            f("if.sync.send.ret", "Send repeats", I, min=0, max=30),
+            # AI: (generated by an AI) the node's own (survey item "repeat the sync message now and then")
+            f("if.sync.send.rpt", "Send again every", I, min=0, max=3600, unit="s", help="The last change is sent again this often, so a light that lost power joins in again; 0 is off"),
+            f("if.sync.port0", "Sync port", I, min=1, max=65535, restart=True),
+            f("if.sync.espnow", "Sync over ESP-NOW", B, restart=True)]),
+        ("Live video (DDP, E1.31, Art-Net)", [
+            f("if.live.en", "Receive live video", B, top=1, also="realtime data", help="DDP, E1.31, Art-Net, Hyperion, TPM2: a screen, a show program or another light sends the picture"),
+            # AI: (generated by an AI) the node's own (spec 7 B)
+            f("if.live.smth", "Smooth the picture", I, min=0, max=240, also="realtime frames", help="0 is off; more holds each change back more (screen sync flickers less)"),
+            f("if.live.sfade", "Soft start and stop", I, min=0, max=10000, unit="ms", help="Fade from the look into live video and back again; 0 is off"),
+            f("if.live.jbuf", "Even out the timing", I, min=0, max=250, unit="ms", also="jitter buffer", help="Holds pictures this long and shows them evenly, so Wi-Fi bursts do not stutter; adds this delay; 0 is off"),
+            f("if.live.timeout", "Back to the look after", I, min=.1, max=65, factor=.1, unit="s", also="realtime timeout"),
+            f("if.live.maxbri", "Force full brightness", B),
+            f("if.live.no-gc", "No gamma for live video", B, also="realtime"), f("if.live.mso", "Main zone only", B, also="segment"),
+            f("if.live.rlm", "Respect LED maps", B), f("if.live.mc", "Multicast E1.31", B),
+            f("if.live.offset", "LED offset", I),
+            f("if.live.port", "E1.31 port", I, min=1, max=65535, restart=True),
+            f("if.live.dmx.uni", "First DMX universe", I, min=0, max=63999),
+            f("if.live.dmx.addr", "DMX start address", I, min=1, max=512),
+            # AI: (WLED's DMX_MODE_ numbers. Until 2026-12-22 this list was one off: "Single RGB" saved 0, off)
+            f("if.live.dmx.mode", "DMX mode", E, options=["Off", "One color (RGB)", "One color with a dimmer", "Effect", "Effect with white", "Effect for each zone", "Effect for each zone, with white", "Each LED (RGB)", "Each LED (RGB) with a dimmer", "Each LED (RGBW)", "Saved look"], values=[0, 1, 2, 3, 7, 8, 9, 4, 5, 6, 10])]),
+    ]),
+    ("lock", "Passwords, locks and guests", [
+        ("This page", [
+            # AI: (generated by an AI) not WLED (its issue #308)
+            f("page.lock", "Ask for a password to open this light's page", B, top=1, help="For the page, its API and uploads; apps need the password too. Alexa, remotes, sync and MQTT go on without it"),
+            f("page.psk", "Page password", PW, max=32, top=1, help="Any user name will do. A browser keeps it until you change it. Lost: only a factory reset with the light's button opens the page again"),
+            f("setpin", "Settings PIN, 4 digits", PW, max=4, top=1, help="Asked for before settings are changed")]),
+        ("Updates", [
+            f("ota.psk", "Update password", PW, max=32, also="ota", help="Needed to change the lock settings; never shown"),
+            f("ota.lock", "Lock firmware updates", B, also="ota", help="The update password unlocks them"),
+            f("ota.same-subnet", "Only update from the same network", B),
+            f("ota.aota", "ArduinoOTA", B, restart=True),
+            f("ota.lock-wifi", "Lock the Wi-Fi settings", B)]),
+    ]),
+    ("care", "This light", [
+        ("Rarely needed", [
+            f("id.sui", "Show the simple UI first", B, help="In WLED's own app"),
+            f("hw.baud", "Serial speed", I, min=100, max=2000000, factor=100, unit="baud", restart=True)]),
     ]),
 ]
+# AI: below section was generated by an AI
+# what each setting does, for those without a `help` of their own above (every one has to have a text: checked below)
+HELP = {
+    "nw.ins[]": "Your home Wi-Fi. With several, the light joins the strongest one it can. If none works it opens its own Wi-Fi again, so you can always get back in",
+    "nw.ins[].ssid": "Exactly as your router calls it. The light needs a 2.4 GHz network",
+    "nw.ins[].gw": "Your router's address; only needed with a fixed address", "nw.ins[].sn": "Almost always 255.255.255.0",
+    "ap.psk": "For joining the light's own Wi-Fi; at least 8 characters",
+    "ap.behav": "The light's own Wi-Fi is the way in when it cannot reach yours. With \"Never\" only holding the light's button for 6 s opens it",
+    "ap.chan": "Which 2.4 GHz channel its own Wi-Fi uses. On your home Wi-Fi it follows your router's",
+    "ap.hide": "Phones do not list its own Wi-Fi then; you type the name yourself",
+    "ap.ip": "Where this page is while you are on the light's own Wi-Fi",
+    "wifi.phy": "Only for very old routers: slower, and not all routers still take it",
+    "wifi.txpwr": "How strongly the light sends. Lower it if the light resets or gets hot; higher reaches further",
+    "nw.dns": "Finds names on the internet, for the clock and the weather. The one your router gives is usually right",
+    "eth.type": "The board's network cable socket. Pick the exact board: the pins differ, and a wrong one may stop the LEDs",
+    "hw.led.ins[]": "What is connected to the light: each strip or output with its LED type, its number of LEDs and its pin",
+    "hw.led.ins[].type": "The chip on the strip. With the wrong one the strip stays dark or flickers; nothing breaks by trying",
+    "hw.led.ins[].len": "How many LEDs this output has",
+    "hw.led.ins[].pin": "The controller's pin the strip's data wire is on",
+    "hw.led.ins[].order": "If red shows as green, try another order. The color test below tells",
+    "hw.led.ins[].start": "Where this output begins in the whole picture. It follows the outputs before it by itself",
+    "hw.led.ins[].rev": "The picture runs from the far end of this strip",
+    "hw.led.ins[].skip": "LEDs at the start that stay dark, such as one used only to pass the signal on",
+    "hw.led.ins[].rgbwm": "For strips with white LEDs: who decides how much white. Accurate takes the white out of the color, Brighter adds it",
+    "hw.led.ins[].freq": "For strips without a chip per LED (PWM). Higher flickers less on video; 0 is the usual one",
+    "hw.led.ins[].maxpwr": "The most this output may draw; the light dims to stay under it. 0 is no limit of its own",
+    "light.scale-bri": "Holds the whole light down: at 60 the brightest setting gives 60%",
+    "light.gc.bri": "Makes the brightness slider feel even; usually left off", "light.gc.col": "Makes colors look as on a screen. Off is paler and brighter",
+    "light.gc.val": "For the two above: 2.2 to 2.8 is usual; higher is darker and richer",
+    "hw.led.rgbwm": "One rule for the white LEDs of all outputs, or each output its own",
+    "hw.led.cct": "Each zone's color temperature also tints the colored LEDs, so a strip that looks too blue or too yellow can be set right",
+    "hw.led.cr": "For strips with warm and cold white: how warm the white is follows the color shown",
+    "hw.led.ic": "Only for lamps such as the Athom 15 W, where one channel sets the warmth and one the brightness",
+    "hw.led.cb": "For strips with warm and cold white: how much both shine together between the two ends. 0 fades from one to the other",
+    "hw.relay.rev": "For relay boards that switch on when their input is low", "hw.relay.odrain": "For relays fed with 5 V: the pin only pulls down",
+    "hw.relay.del": "Time for the supply to come up before the LEDs get their picture", "hw.sled.rev": "For a status LED wired to plus",
+    "def.on": "Off: after a power cut the light stays dark until someone turns it on",
+    "def.ps": "The look the light starts with", "def.bri": "How bright it starts, unless the saved look has its own brightness",
+    "def.off.col": "Warm and dim is easy on the eyes at night",
+    "light.tr.dur": "How long one look takes to fade into the next. 0 changes at once",
+    "light.tr.rpc": "How often the palette \"Random Cycle\" picks new colors", "light.tr.hrp": "Random palettes use colors that go well together",
+    "light.pal-mode": "How a palette's last color meets its first. \"Never joined\" shows an edge there",
+    "light.aseg": "The zones follow the outputs when the LED setup changes. Turn it off if you made your own zones",
+    "light.still.bri": "How bright it is while protected",
+    "light.nl.mode": "What \"Off in ...\" on Schedule does while the time runs", "light.nl.dur": "The time an app or remote gets that does not name one",
+    "light.nl.tbri": "0 turns the light off at the end", "light.nl.macro": "Played when the time is over, instead of staying at that brightness",
+    "um.AudioReactive.enabled": "The effects with a note move to sound: from the microphone, another light or Music Assistant",
+    "um.AudioReactive.config.AGC": "Follows how loud the room is, so quiet music moves the lights too. Vivid reacts fast, Lazy slowly",
+    "um.AudioReactive.config.squelch": "Sound below this counts as silence. Raise it if the lights move in a quiet room",
+    "um.AudioReactive.config.gain": "How much the microphone is amplified. Raise it if music hardly moves the lights",
+    "light.music.calm": "For slow or soft music", "light.music.lively": "For most music", "light.music.wild": "For loud music with a strong beat",
+    "light.music.quiet": "When nothing plays", "light.music.talk": "When people talk or a machine runs", "light.music.hold": "So the looks do not jump at every break",
+    "um.AudioReactive.add-palettes": "Three more palettes whose colors come from the sound",
+    "um.AudioReactive.frequency.scale": "How strongly quiet tones show beside loud ones. Square root suits most music",
+    "um.AudioReactive.dynamics.limiter": "Smooths sudden jumps, so the lights do not flash",
+    "um.AudioReactive.dynamics.rise": "How fast they may get brighter; more is softer", "um.AudioReactive.dynamics.fall": "How fast they may get darker; more glows on longer",
+    "um.AudioReactive.digitalmic.type": "The microphone on this board. PDM is what most ready-made controllers have",
+    "um.AudioReactive.digitalmic.pin": "Data, word select, clock and master clock; -1 where the microphone has none",
+    "um.AudioReactive.sync.mode": "One light with a microphone can send its sound to the others", "um.AudioReactive.sync.port": "The same number on all lights; 11988 is usual",
+    "hw.btn.ins[]": "Buttons, switches, touch pads and motion sensors on the controller's pins", "hw.btn.ins[].pin": "The pin the button is on; -1 is none",
+    "hw.btn.ins[].type": "Pushbutton to ground is the usual one; \"inverted\" is for one to plus", "hw.btn.pull": "Keeps an open button steady. Off only if the board has its own resistors",
+    "bind[].src": "What moves the slider", "bind[].lo": "At this reading the slider is at its first position", "bind[].hi": "At this reading it is at its second one",
+    "bind[].to": "The slider that moves", "bind[].min": "The slider's first position", "bind[].max": "The slider's second position; below the first runs the other way", "bind[].zone": "Which zone's slider",
+    "hw.ir.type": "Which remote came with the receiver",
+    "if.ntp.en": "Schedules, sunrise and the clock need it", "if.ntp.tz": "With summer time where the place has it", "if.ntp.ampm": "Shows 7:30 PM instead of 19:30",
+    "if.ntp.host": "Where the time comes from; the usual one works anywhere", "if.ntp.offset": "To run a little early or late on purpose",
+    "if.ntp.lt": "North is above 0. One decimal is close enough", "ol.clock": "Hour, minute and second hands over whatever plays, best on a ring",
+    "ol.cntdwn": "The remaining time to the countdown's goal, over whatever plays", "ol.min": "Where the clock begins", "ol.max": "Where the clock ends",
+    "if.mqtt.en": "For Home Assistant and other systems with a message broker. The light then shows up there by itself",
+    "if.mqtt.broker": "The broker's address or name", "if.mqtt.user": "Empty if your broker asks for none", "if.mqtt.psk": "Leave empty to keep the saved one",
+    "if.mqtt.port": "1883 unless your broker says otherwise", "if.mqtt.cid": "The light's name at the broker; every device needs its own",
+    "if.mqtt.topics.device": "Where this light listens", "if.mqtt.topics.group": "Where all your lights listen together", "if.mqtt.rtn": "The broker keeps the last state for whoever connects later",
+    "if.va.alexa": "Then say \"Alexa, discover devices\". On, off, brightness and colors, by this light's name", "if.va.p": "So Alexa can start your first saved looks by name",
+    "if.hue.en": "This light copies one lamp's power, brightness and color", "if.hue.ip": "The Hue app shows it under the bridge's settings",
+    "if.hue.id": "The lamp's number at the bridge", "if.hue.iv": "Shorter follows faster, and asks the bridge more",
+    "if.sync.send.en": "When this light changes, the others in the groups below change with it", "if.sync.recv.grp": "This light changes with lights that send to these groups",
+    "if.nodes.list": "Finds them for \"Other lights\" above", "if.nodes.bcast": "So the other lights find this one",
+    "if.sync.recv.bri": "Off: it keeps its own brightness", "if.sync.recv.col": "Off: it keeps its own colors", "if.sync.recv.fx": "Off: it keeps its own effect", "if.sync.recv.pal": "Off: it keeps its own palette",
+    "if.sync.recv.seg": "Grouping, spacing, mirror and direction of the zones", "if.sync.recv.sb": "Where the zones begin and end; only for lights of the same length",
+    "if.sync.send.dir": "Changes from this page and from apps", "if.sync.send.btn": "Changes from a button or remote", "if.sync.send.va": "Changes spoken to Alexa", "if.sync.send.hue": "Changes taken from a Hue lamp",
+    "if.sync.send.ret": "Each change is sent this many times more, for weak Wi-Fi", "if.sync.port0": "The same number on all lights; 21324 is usual", "if.sync.espnow": "From light to light without the router; they need the same channel",
+    "if.live.timeout": "How long after the last picture the light plays its own look again", "if.live.maxbri": "Live video ignores the light's brightness slider",
+    "if.live.no-gc": "On if the sender corrects its colors itself, as HyperHDR does. Off if live video looks pale", "if.live.mso": "Live video fills the main zone; the others keep their looks",
+    "if.live.rlm": "The picture follows the drawn or photographed layout too", "if.live.mc": "For E1.31 senders that do not name this light's address",
+    "if.live.offset": "Moves the picture along the strip", "if.live.port": "5568 for E1.31, 6454 for Art-Net",
+    "if.live.dmx.uni": "The universe the light's first LED is in", "if.live.dmx.addr": "The light's first channel in it", "if.live.dmx.mode": "What the channels mean. Each LED (RGB) is the usual one",
+    "ota.same-subnet": "Updates only come from your own network", "ota.aota": "For developers: updates from the Arduino tools", "ota.lock-wifi": "The Wi-Fi settings cannot be read or changed until the update password is given",
+    "hw.baud": "For the USB cable. 115200 unless a sync program asks for more",
+}
+for _, _, subs in GROUPS:
+    for _, fs in subs:
+        for fd in fs:
+            for x, k in [(fd, fd["key"])] + [(g, fd["key"] + "." + g["key"]) for g in fd.get("items", [])]:
+                if k in HELP:
+                    assert "help" not in x, k + ": explained twice"
+                    x["help"] = HELP.pop(k)
+                if "help" not in x:
+                    sys.exit("FAIL no explanation: " + k)
+assert not HELP, "explained, but no such setting: " + ", ".join(HELP)
+# AI: end
+# (the page's list: a subsection's title is on its first field)
+SECTIONS = [(i, t, [dict(fd, sub=sub) if k == 0 else fd for sub, fs in subs for k, fd in enumerate(fs)]) for i, t, subs in GROUPS]
 SECRET_OR_OWN = {"vid", "rev", "nw.linked_remote", "hw.com", "hw.btn.ins", "hw.btn.max", "hw.btn.tt", "hw.btn.mqtt", "hw.if.i2c-pin", "hw.if.spi-pin",
-                 "timers.ins", "timers.cntdwn.goal", "timers.cntdwn.macro", "ap.pskl", "if.mqtt.pskl", "ota.pskl", "if.va.macros", "ol.o12pix", "ol.o5m",
+                 "timers.ins", "timers.cntdwn.goal", "timers.cntdwn.macro", "ap.pskl", "if.mqtt.pskl", "ota.pskl", "page.pskl", "if.va.macros", "ol.o12pix", "ol.o5m",
                  "ol.osec", "ol.osb", "if.sync.port1", "if.live.dmx.seqskip", "if.live.dmx.e131prio", "if.live.dmx.dss", "id.inv"}
-out = {"v": 1, "sections": [{"id": i, "title": t, "fields": fs} for i, t, fs in SECTIONS]}
+out = {"v": 2, "sections": [{"id": i, "title": t, "fields": fs} for i, t, fs in SECTIONS]}
 
 keys = [fd["key"].rstrip("[]") for _, _, fs in SECTIONS for fd in fs]
 bad = []
@@ -183,9 +417,9 @@ if "--check" in sys.argv:
     rest = sorted(h for h in have if not covered(h) and h not in SECRET_OR_OWN)
     print(len(keys), "fields;", len(have), "keys in /json/cfg;", len(rest), "not covered:", rest)
 else:
-    import gzip
+    from pack_gz import pack
     raw = json.dumps(out, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
-    gz = gzip.compress(raw, 9, mtime=0)  # (what the firmware serves)
+    gz = pack(raw)  # (what the firmware serves)
     open(os.path.join(ROOT, "data", "cfg_schema.min.json"), "wb").write(raw)
     open(os.path.join(ROOT, "data", "cfg_schema.min.json.gz"), "wb").write(gz)
     print(f"wrote data/cfg_schema.min.json ({len(raw)} bytes) and .gz ({len(gz)}): {len(keys)} fields in {len(SECTIONS)} sections")

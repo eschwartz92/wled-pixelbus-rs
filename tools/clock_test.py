@@ -8,6 +8,7 @@ afterwards (by "time": it then counts as a client's time until the next NTP sync
 usage: python tools/clock_test.py [host]
 """
 import datetime, json, sys, time, urllib.request
+from testlib import Light
 
 HOST = sys.argv[1] if len(sys.argv) > 1 else __import__("os").environ.get("PIXELBUS_HOST", "4.3.2.1")
 ok = True
@@ -19,9 +20,7 @@ def check(name, cond, detail=""):
     print(("PASS " if cond else "FAIL ") + name + (": " + str(detail) if detail else ""))
 
 
-def post(obj):
-    req = urllib.request.Request(f"http://{HOST}/json/state", json.dumps(obj, separators=(",", ":")).encode(), {"Content-Type": "application/json"})
-    return json.load(urllib.request.urlopen(req, timeout=5))
+post = Light(HOST).post
 
 
 def node_time():

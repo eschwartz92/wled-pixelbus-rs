@@ -13,30 +13,16 @@ presets.json, the usermods' settings and the state are put back at the end (cfg.
 usage: python tools/usermods_test.py [host]
 """
 import json, math, sys, time, urllib.request
+from testlib import Light, check, failures
 
 HOST = sys.argv[1] if len(sys.argv) > 1 else __import__("os").environ.get("PIXELBUS_HOST", "4.3.2.1")
-ok = True
 
 
-def check(name, cond, detail=""):
-    global ok
-    ok &= bool(cond)
-    print(("PASS " if cond else "FAIL ") + name + (": " + str(detail)[:300] if detail != "" else ""))
-
-
-def js(path, body=None):
-    r = urllib.request.Request(f"http://{HOST}{path}", None if body is None else json.dumps(body).encode(), {"Content-Type": "application/json"})
-    return json.load(urllib.request.urlopen(r, timeout=10))
+js, upload = Light(HOST).js, Light(HOST).upload
 
 
 def raw(path):
     return urllib.request.urlopen(f"http://{HOST}{path}", timeout=10).read()
-
-
-def upload(name, data):
-    b = "----pixelbusR"
-    body = f'--{b}\r\nContent-Disposition: form-data; name="data"; filename="{name}"\r\n\r\n'.encode() + data + f"\r\n--{b}--\r\n".encode()
-    urllib.request.urlopen(urllib.request.Request(f"http://{HOST}/upload", body, {"Content-Type": f"multipart/form-data; boundary={b}"}), timeout=20)
 
 
 presets0 = raw("/presets.json")
@@ -87,6 +73,6 @@ finally:
     js("/json/cfg", {"sv": False, "um": um0})
     js("/json/state", {k: state0[k] for k in ("on", "bri", "transition", "seg")})
     check("presets.json as before", raw("/presets.json") == presets0)
-print("ALL PASS" if ok else "SOME FAILED")
-sys.exit(0 if ok else 1)
+print("SOME FAILED" if failures() else "ALL PASS")
+sys.exit(1 if failures() else 0)
 # AI: end

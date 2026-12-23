@@ -3,6 +3,7 @@
 // Read-only: the adjust sheet leaves the live strip in view (on Looks); Home has no presets card, its look card opens the presets dialog;
 // Looks > Presets lists the presets as the dialog does
 const { chromium } = require("playwright");
+const { kind } = require("./ui_lib.js"); // AI
 const H = "http://" + (process.argv[2] || process.env.PIXELBUS_HOST || "4.3.2.1"), PAGE = process.argv[3] || "", OUT = process.argv[4] || ".";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let fails = 0;
@@ -28,16 +29,17 @@ const check = (n, c, d = "") => { if (!c) fails++; console.log((c ? "PASS " : "F
   await p.click('nav button[data-p="home"]'); await sleep(800);
   check("Home has no presets card", (await p.$("#p-fav")) === null, "");
   await p.click("#nbopen"); await sleep(400); // (the look card is in the adjust sheet on a phone)
-  await p.click("#managepresets"); await sleep(500);
+  await p.click("#lookextra summary"); await p.click("#managepresets"); await sleep(500);
+  const nLight = Object.entries(await (await fetch(H + "/presets.json")).json()).filter(([k, v]) => k !== "0" && v && v.n).length;
   const nDialog = await p.locator("#prelist .prow").count();
-  check("the look card's Your presets opens the presets dialog", (await p.isVisible("#presetdialog")) && nDialog > 0, nDialog + " presets");
+  check("the panel's Saved looks (under More) opens the presets dialog", (await p.isVisible("#presetdialog")) && nDialog === nLight, nDialog + " of " + nLight + " presets");
   await p.click("#preclose"); await sleep(300);
   await p.click("#sheetclose"); await sleep(300); // (the sheet's dimmed page covers the navigation while it is open)
-  await p.click('nav button[data-p="home"]'); await sleep(600); await p.click('#looktabs button:has-text("Presets")'); await sleep(800);
-  check("Looks > Presets lists them as the dialog does", (await p.locator("#scenes .prow").count()) === nDialog && (await p.isVisible('#scenes button:has-text("Save the current look")')), "");
+  await p.click('nav button[data-p="home"]'); await sleep(600); await kind(p, "Saved"); await sleep(800);
+  check("Home > Saved lists them as the dialog does", (await p.locator("#scenes .prow").count()) === nDialog && (await p.isVisible('#scenes button:has-text("Save what is on now")')), "");
   await p.screenshot({ path: OUT + "/looks_presets.png" });
   check("no script errors", errs.length === 0, errs.join(" | "));
   await b.close();
-  console.log(fails ? fails + " FAILED" : "ALL PASSED");
+  console.log(fails ? fails + " FAILED" : "ALL PASSED"); process.exitCode = fails ? 1 : 0; // AI
 })();
 // AI: end

@@ -11,7 +11,8 @@ Runtime only: the light's state is put back (every segment setting the requests 
 
 usage: python tools/gamma_output_test.py [host]
 """
-import json, math, os, socket, sys, time, urllib.request
+import math, os, socket, sys, time
+from testlib import Light
 
 HOST = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("PIXELBUS_HOST", "4.3.2.1")
 H = "http://" + HOST
@@ -19,12 +20,7 @@ LEVELS = [1, 2, 5, 10, 64, 128, 200, 255]
 bad = 0
 
 
-def get(path):
-  return json.load(urllib.request.urlopen(H + path, timeout=10))
-
-
-def post(body):
-  urllib.request.urlopen(urllib.request.Request(H + "/json/state", json.dumps(body).encode(), {"Content-Type": "application/json"}), timeout=10).read()
+get, post = Light(HOST).get, Light(HOST).post
 
 
 def check(ok, what):

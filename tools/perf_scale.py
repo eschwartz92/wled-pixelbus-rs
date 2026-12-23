@@ -6,14 +6,14 @@ effect, blend and encode stages are what to read. cfg.json is put back (the node
 usage: python tools/perf_scale.py [N] [--fx 0,9,66,101] [--seconds 4] (host $PIXELBUS_HOST or 4.3.2.1; needs a PIXELBUS_TEST_HOOKS image)
 """
 import json, subprocess, sys, time, urllib.request
+from testlib import Light
 
 H = "http://" + __import__("os").environ.get("PIXELBUS_HOST", "4.3.2.1")
 n = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 300
 rest = [a for a in sys.argv[1:] if not a.isdigit() or a != sys.argv[1]] if len(sys.argv) > 1 and sys.argv[1].isdigit() else sys.argv[1:]
 
 
-def get(p):
-    return json.loads(urllib.request.urlopen(H + p, timeout=8).read().decode("utf-8-sig"))
+get = Light(H).get
 
 
 def upload_cfg(data):

@@ -11,20 +11,13 @@ light back at the end. Assumes the GL-C-619WL: LEDs on GPIO16, the relay on GPIO
 usage: python tools/multi_relay_test.py [--relay] [host]
 """
 import json, sys, time, urllib.request
+from testlib import Light, check, failures
 
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
 HOST = args[0] if args else __import__("os").environ.get("PIXELBUS_HOST", "4.3.2.1")
-ok = True
 
 
-def check(name, cond, detail=""):
-    global ok
-    ok &= bool(cond)
-    print(("PASS " if cond else "FAIL ") + name + (": " + str(detail)[:300] if detail != "" else ""))
-
-
-def get(path):
-    return json.load(urllib.request.urlopen(f"http://{HOST}{path}", timeout=8))
+get = Light(HOST).get
 
 
 def post(path, obj):
@@ -183,6 +176,6 @@ post("/json/state", {k: state0[k] for k in ("on", "bri")})
 time.sleep(2)
 i = get("/json/info")
 check("LEDs running", i["leds"]["fps"] > 30, i["leds"]["fps"])
-print("ALL PASSED" if ok else "SOME FAILED")
-sys.exit(0 if ok else 1)
+print("SOME FAILED" if failures() else "ALL PASSED")
+sys.exit(1 if failures() else 0)
 # AI: end

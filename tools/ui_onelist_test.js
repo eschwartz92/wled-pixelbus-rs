@@ -15,21 +15,22 @@ const check = (n, c, d = "") => { if (!c) fails++; console.log((c ? "PASS " : "F
   const b = await chromium.launch({ channel: "msedge" });
   const p = await b.newPage({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 2.625 });
   const errs = []; p.on("pageerror", (e) => errs.push(e.message));
-  const labels = () => p.$$eval("#p-look .slider:not(.hidden) > label > span", (e) => e.filter((x) => x.offsetParent).map((x) => x.textContent));
+  // (the effect's sliders and those of the effects on top that are on, then the chips of the ones that are off)
+  const labels = () => p.$$eval("#p-look .slider:not(.hidden) > label > span, #modchips [aria-pressed=false]", (e) => e.filter((x) => x.offsetParent).map((x) => x.textContent));
   try {
     await post({ seg: [{ id: 0, fx: meteor, mod: { blink: 0, breathe: 0, sparkle: 0, trail: 0, hue: 0, strobe: 0 } }] }); await sleep(600);
     await p.goto(H + "/" + PAGE + "#home"); await p.waitForSelector("#modlist input", { state: "attached", timeout: 20000 }); await sleep(3000);
     await p.click("#nbopen"); await sleep(600);
-    const order = await p.evaluate(() => { const y = (sel) => document.querySelector(sel).getBoundingClientRect().top; return { pal: y("#palbtn"), colors: y("#colors"), sliders: y("#sliders"), mods: y("#modlist") }; });
+    const order = await p.evaluate(() => { const y = (sel) => document.querySelector(sel).getBoundingClientRect().top; return { pal: y("#palbtn"), colors: y("#colors"), sliders: y("#sliders"), mods: y("#modchips") }; });
     check("the palette is at the top, then colors, then the sliders, then the effects on top", order.pal < order.colors && order.colors <= order.sliders && order.sliders < order.mods, JSON.stringify(order));
     check("no separate Effects on top card", (await p.$("#p-mods")) === null, "");
     let l = await labels();
     check("Meteor: Trail shows once", l.filter((x) => /^Trail/.test(x)).length === 1, l.join(", "));
-    check("and the other effects on top are in the same list", ["Blink", "Breathe", "Sparkle", "Color shift"].every((x) => l.includes(x)), "");
+    check("and the other effects on top are in the same list", ["Blink", "Breathe", "Sparkle", "Cycle colors"].every((x) => l.includes(x)), "");
     await p.locator("#sheet").screenshot({ path: OUT + "/onelist_meteor.png" });
     await post({ seg: [{ id: 0, mod: { trail: 60 } }] }); await sleep(300); await p.click("#sheetclose"); await p.reload(); await p.waitForSelector("#modlist input", { state: "attached" }); await sleep(2500);
     await p.click("#nbopen"); await sleep(600); l = await labels();
-    check("a Trail on top that is on shows as Trail (on top), beside Meteor's own", l.includes("Trail") && l.includes("Trail (on top)"), l.join(", "));
+    check("a Trail on top that is on shows as Overall trail, beside Meteor's own", l.includes("Trail") && l.includes("Overall trail"), l.join(", "));
     check("no script errors", errs.length === 0, errs.join(" | "));
   } finally {
     await post({ on: s0.on, bri: s0.bri, seg: [{ id: 0, fx: z.fx, sx: z.sx, ix: z.ix, pal: z.pal, col: z.col, o1: !!z.o1, o2: !!z.o2, o3: !!z.o3, mod: Object.assign({ blink: 0, breathe: 0, sparkle: 0, trail: 0, hue: 0, strobe: 0 }, z.mod || {}) }] });
@@ -37,6 +38,6 @@ const check = (n, c, d = "") => { if (!c) fails++; console.log((c ? "PASS " : "F
     console.log("look put back:", n.fx === z.fx && n.pal === z.pal && n.sx === z.sx && !n.mod === !z.mod);
     await b.close();
   }
-  console.log(fails ? fails + " FAILED" : "ALL PASSED");
+  console.log(fails ? fails + " FAILED" : "ALL PASSED"); process.exitCode = fails ? 1 : 0; // AI
 })();
 // AI: end

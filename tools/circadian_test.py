@@ -8,20 +8,13 @@ once the usermod is disabled. The usermod's settings and the light are put back 
 usage: python tools/circadian_test.py [host]
 """
 import json, sys, time, urllib.request
+from testlib import Light, check, failures
 
 HOST = sys.argv[1] if len(sys.argv) > 1 else __import__("os").environ.get("PIXELBUS_HOST", "4.3.2.1")
 NAME = "Circadian White"
-ok = True
 
 
-def check(name, cond, detail=""):
-    global ok
-    ok &= bool(cond)
-    print(("PASS " if cond else "FAIL ") + name + (": " + str(detail)[:300] if detail != "" else ""))
-
-
-def get(path):
-    return json.load(urllib.request.urlopen(f"http://{HOST}{path}", timeout=8))
+get = Light(HOST).get
 
 
 def post(path, obj):
@@ -66,6 +59,6 @@ finally:
     post("/json/state", {k: state0[k] for k in ("on", "bri", "seg") if k in state0})
     time.sleep(1)
     check("settings put back", um0 is None or get("/json/cfg")["um"][NAME] == um0)
-print("ALL PASSED" if ok else "SOME FAILED")
-sys.exit(0 if ok else 1)
+print("SOME FAILED" if failures() else "ALL PASSED")
+sys.exit(1 if failures() else 0)
 # AI: end

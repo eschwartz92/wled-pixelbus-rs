@@ -2,11 +2,51 @@
 """Writes data/fx_groups.min.json.gz (served as /json/fxgroups with the `scenes` feature): the effects grouped for the UI's picker (spec 2, "the
 user's list goes from about 220 names to about 110, grouped"), by effect name, from docs/EFFECT_TAXONOMY.md's families. The UI looks the
 names up in /json/eff, so the file does not depend on a build's effect ids; an effect that no group lists (a usermod's) is shown under "More".
-Groups: Basic, Motion, Nature, Sparkle, Sound, 2D, Particles. `--check` only validates.
+Groups: Basic, Motion, 3D, Nature, Sparkle, Sound, 2D, Particles. `--check` only validates.
 
 usage: python tools/fx_groups.py [--check]
 """
-import gzip, json, os, re, sys
+import json, os, re, sys
+from pack_gz import pack
+
+# how fast each effect is (tools/fx_measure.py), packed as one short text per effect: a character per number (its value + 48), the speed
+# with the effect's own settings first, then, if its first slider is its speed, that at the slider's 0, 32, 64 ... 224, 255;
+# "" stands still, "~" the sound leads it, "?" not measured
+def speed_text(e):
+    if e is None:
+        return "?"
+    if "d" not in e:
+        return ""
+    if "x" in e:
+        return "~"
+    return "".join(chr(max(-8, min(v, 110)) + 48) for v in [e["d"]] + e.get("s", []))
+
+# The colors an effect starts with (main, background, third) where its look comes from the zone's colors: on its card and when it is
+# chosen. (All of them were orange until 2026-12-23, and so all looked alike.) A few keep the zone's: Solid, the clock, the timers.
+LOOKS = {
+    "f36 103 fc4": "Wipe|Scan Dual|Chase 3|Bouncing Balls|Party Jerk|Noise 3|Freqmap|Ripple Peak|Running Dual|Hiphotic|Dissolve Plus|3D Bursts",
+    "0cf 013 f0f": "Loading|Scanner|Sinelon|GEQ|Lake|Noisemove|Waterfall|3D Water|Pixelwave|Slit Diffraction|Chase Flash|Two Dots|Lissajous",
+    "3f6 021 ff0": "Matripix|Tetrix|Noise 1|Gravimeter|Game Of Life|Blobs|Percent|VU Meter|Sweep|Popcorn audio",
+    "a4f 013 0fc": "Akemi|Breathe|Plasma|Phased|Oscillate|Midnoise|3D Spiral|Metaballs|Scanner Dual|Julia|Sparkle+|Freqpixels",
+    "fc2 300 f40": "Chase|Fireworks|Pendulum|Gravcenter|Ants|Bpm|Solid Pattern Tri|3D Sweep|Spots Fade|Rocktaves",
+    "08f 100 fff": "Fade|Multi Comet|Puddles|Chase 2|Noise 2|Sine|Drip|3D Beam|Dissolve|Perlin Move|Chunchun",
+    "f22 001 fa0": "Strobe Mega|ICU|Tri Wipe|Noisemeter|Lighthouse|Chase Random|Rolling Balls|Fireworks 1D|Magma|Diffusion Fire",
+    "0fb 104 f4a": "Popcorn|Saw|Android|Twinkle|Gradient|Sinelon Dual|Fill Noise|Blurz|Wavesins|3D Shells|Pixels|Gravfreq|Multi Comet audio",
+    "f6c 024 6cf": "Juggles|Blink|Tri Fade|Phased Noise|Plasmoid|Spots|Lava Lamp|3D Clouds|Colorwaves|Brush Strokes|Puddlepeak|Shimmer",
+    "6f0 102 0af": "Scan|Dissolve Rnd|Chase Flash Rnd|Noise 4|Twinkleup|Railway|Gravcentric|3D Equalizer|Rainbow Runner|Fireworks audio",
+    "fd0 012 08f": "Running",
+    "f4c 030 4fa": "Theater",
+    "0f8 013 a4f": "Aurora|Firefly Garden",
+    "9cf 000 fff": "Fairytwinkle|Meteor|Lightning|Sparkle|Strobe",
+    "38f 001 9df": "Rain|3D Rain",
+    "fa5 100 f60": "Candle|Fairy",
+    "f60 000 fc0": "Fire Flicker|Halloween Eyes",
+    "f03 100 f69": "Heartbeat",
+    "05f 000 fff": "Sparkle Dark|Solid Glitter|Glitter|Liquid",
+    "fff 000 0cf": "Scrolling Text",
+    "f3f 011 ff3": "Chase Rainbow|Solid Pattern",
+    "f84 200 fd8": "Candle Multi",
+}
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FAMILY_GROUP = {
@@ -19,7 +59,7 @@ FAMILY_GROUP = {
     "2D standalone": "2D",
     "standalone": "Nature",
 }
-ORDER = ["Themes", "Basic", "Motion", "Nature", "Sparkle", "Sound", "2D", "Particles"]
+ORDER = ["Themes", "Basic", "Motion", "3D", "Nature", "Sparkle", "Sound", "2D", "Particles"]
 # the theme effects (pixelbus-fx's `themes`; not WLED effects, so not in the taxonomy)
 THEMES = ["Outside", "Moon", "Breathing", "Focus", "Sleep Trainer", "Gauge", "Spectrum Hue"]
 groups = {g: [] for g in ORDER}
@@ -39,15 +79,55 @@ for line in open(os.path.join(ROOT, "docs/EFFECT_TAXONOMY.md"), encoding="utf-8"
         g = "Nature"
     groups[g].append(name)
 groups["Themes"] = list(THEMES)
+groups["Nature"].append("Firefly Species")  # (the node's own, not WLED's)
+# (the node's own that move through the room, and those from open WLED pull requests and WLED-MM: space_fx.rs, community_fx.rs)
+groups["3D"] = ["3D Sweep", "3D Shells", "3D Clouds", "3D Spiral", "3D Beam", "3D Rain", "3D Water", "3D Bursts"]
+groups["Motion"] += ["Pendulum", "Elastic Collisions", "Slit Diffraction", "Liquid"]
+groups["Sound"] += ["VU Meter", "Multi Comet audio", "Party Jerk", "Popcorn audio", "Starburst audio", "Fireworks audio", "Brush Strokes"]
+groups["2D"] += ["Snakes", "Firefly Garden", "Snow Fall", "3D Equalizer"]
+groups["Sparkle"].append("Xmas Twinkle")  # (wled/WLED#5928: ported after the taxonomy was drawn up)
 bad = [f"family without a group: {f}" for f in sorted(unknown)]
 total = sum(len(v) for v in groups.values())
 names = [n for v in groups.values() for n in v]
 if len(set(names)) != len(names):
     bad.append("an effect is in two groups")
-out = {"v": 1, "groups": [{"n": g, "fx": groups[g]} for g in ORDER if groups[g]]}
+speeds = json.load(open(os.path.join(ROOT, "data/fx_speed.json"), encoding="utf-8"))
+look_of = {}
+for k, v in enumerate(LOOKS.values()):
+    for n in v.split("|"):
+        if n in look_of or n not in speeds:
+            bad.append(f"a look twice, or for no effect: {n}")
+        look_of[n] = k
+KEEPS = {"Solid", "Focus", "Gauge", "Slow Transition", "Analog Clock 2D"}
+bad += [f"no colors of its own: {n}" for n, e in speeds.items() if e.get("c", [0, 0, 0])[2] & 5 and n not in look_of and n not in KEEPS]
+
+
+for g, l in groups.items():
+    l = sorted(l, key=str.lower)
+    bad += [f"side by side in the same colors: {a}, {b}" for a, b in zip(l, l[1:]) if a in look_of and look_of[a] == look_of.get(b)]
+
+
+def used(n):
+    """the zone's colors that change the picture (1, 2, 4), a digit each: with the Default palette, with another; "??" not measured"""
+    c = speeds.get(n, {}).get("c")
+    return f"{c[0]}{c[1]}" if c else "??"
+
+
+def known(l): return {"fx": l, "sp": [speed_text(speeds.get(n)) for n in l], "cu": "".join(used(n) for n in l), "cl": "".join(chr(48 + look_of[n]) if n in look_of else "-" for n in l)}
+
+
+out = {"v": 1, "looks": list(LOOKS), "groups": [{"n": g, **known(groups[g])} for g in ORDER if groups[g]],
+       # (those no group lists: a usermod's)
+       "rest": known([n for n in speeds if n not in names]),
+       # the controls that change nothing: on a strip, on a matrix
+       "dead": {n: [" ".join(e.get("dead1", [])), " ".join(e.get("dead2", []))] for n, e in speeds.items() if e.get("dead1") or e.get("dead2")},
+       "deadp": {n: [" ".join(e.get("deadp1", [])), " ".join(e.get("deadp2", []))] for n, e in speeds.items() if e.get("deadp1") or e.get("deadp2")}}
+missing = [n for n in names if n not in speeds]
+if missing:
+    print("not measured (tools/fx_measure.py):", ", ".join(missing))
 print(total, "effects in", {g: len(groups[g]) for g in ORDER})
 if "--check" not in sys.argv:
-    open(os.path.join(ROOT, "data/fx_groups.min.json.gz"), "wb").write(gzip.compress(json.dumps(out, separators=(",", ":"), ensure_ascii=False).encode(), 9, mtime=0))
+    open(os.path.join(ROOT, "data/fx_groups.min.json.gz"), "wb").write(pack(json.dumps(out, separators=(",", ":"), ensure_ascii=False).encode()))
     print("wrote data/fx_groups.min.json.gz")
 for b in bad:
     print("FAIL", b)

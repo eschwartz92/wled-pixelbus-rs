@@ -46,7 +46,7 @@ const fs = require("fs");
   check(parseInt(t, 10) >= 2020, "the light's clock: " + t);
   await p.screenshot({ path: out + "/notes_after.png" });
   check(errs.length === 0, "no script errors" + (errs.length ? ": " + errs.join("; ") : ""));
-  console.log(ok ? "ALL PASSED" : "SOME FAILED");
+  console.log(ok ? "ALL PASSED" : "SOME FAILED"); process.exitCode = ok ? 0 : 1; // AI
   await b.close();
 })();
 // AI: end

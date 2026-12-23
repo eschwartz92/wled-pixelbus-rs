@@ -12,23 +12,14 @@ The state, the location and the weather source are put back.
 
 usage: python tools/outside_test.py [host]
 """
-import gzip, json, sys, time, urllib.request
+import sys, time
+from testlib import Light, check, failures
 
 HOST = sys.argv[1] if len(sys.argv) > 1 else __import__("os").environ.get("PIXELBUS_HOST", "4.3.2.1")
-ok = True
 TOWN = (51.5074, -0.1278)  # London: a test location, not the light's
 
 
-def check(name, cond, detail=""):
-    global ok
-    ok &= bool(cond)
-    print(("PASS " if cond else "FAIL ") + name + (": " + str(detail)[:300] if detail != "" else ""))
-
-
-def js(path, body=None):
-    r = urllib.request.Request(f"http://{HOST}{path}", None if body is None else json.dumps(body).encode(), {"Content-Type": "application/json"})
-    d = urllib.request.urlopen(r, timeout=10).read()
-    return json.loads(gzip.decompress(d) if d[:2] == b"\x1f\x8b" else d)  # AI: (the scenes and groups are sent packed)
+js = Light(HOST).js
 
 
 def live():
@@ -128,6 +119,6 @@ finally:
     time.sleep(1)
     c = js("/json/cfg")["if"]["ntp"]
     check("the location and the look are put back", (c["lt"], c["ln"]) == loc0 and js("/json/state")["seg"][0]["fx"] == seg["fx"], (c["lt"], c["ln"]))
-print("ALL PASSED" if ok else "FAILED")
-sys.exit(0 if ok else 1)
+print("FAILED" if failures() else "ALL PASSED")
+sys.exit(1 if failures() else 0)
 # AI: end

@@ -131,7 +131,7 @@ check("upload replaces presets.json and its presets apply", (st, text) == (200, 
 # any other file is stored as it is (WLED's file system), then removed again
 st, text = upload("/pbtest-other.json", "{}")
 check("another file is stored", (st, text) == (200, "File Uploaded!"), f"{st} {text}")
-urllib.request.urlopen(f"http://{HOST}/edit?func=delete&path=/pbtest-other.json", timeout=8).read()
+urllib.request.urlopen(urllib.request.Request(f"http://{HOST}/edit?func=delete&path=/pbtest-other.json", headers={"Referer": f"http://{HOST}/"}), timeout=8).read()
 # a presets.json far larger than the 8 KB the node once held in RAM: presets read and saved as the file streams
 big = {"0": {}}
 for i in range(10, 110):

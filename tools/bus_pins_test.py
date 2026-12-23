@@ -10,19 +10,12 @@ Each case restarts the node, so a run takes a few minutes.
 usage: python tools/bus_pins_test.py [host]
 """
 import json, sys, time, urllib.request
+from testlib import Light, check, failures
 
 HOST = sys.argv[1] if len(sys.argv) > 1 else __import__("os").environ.get("PIXELBUS_HOST", "4.3.2.1")
-ok = True
 
 
-def check(name, cond, detail=""):
-    global ok
-    ok &= bool(cond)
-    print(("PASS " if cond else "FAIL ") + name + (": " + str(detail)[:300] if detail != "" else ""))
-
-
-def get(path):
-    return json.load(urllib.request.urlopen(f"http://{HOST}{path}", timeout=5))
+get = Light(HOST).get
 
 
 def pins_cfg():
@@ -107,6 +100,6 @@ check("usermods' settings untouched", get("/json/cfg").get("um") == cfg0.get("um
 time.sleep(2)
 i = get("/json/info")
 check("LEDs running", i["leds"]["fps"] > 30, i["leds"]["fps"])
-print("ALL PASSED" if ok else "SOME FAILED")
-sys.exit(0 if ok else 1)
+print("SOME FAILED" if failures() else "ALL PASSED")
+sys.exit(1 if failures() else 0)
 # AI: end

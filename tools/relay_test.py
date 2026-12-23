@@ -6,19 +6,13 @@ stream at the last brightness (realtimeLock) and so turns the relay on. Writes t
 
 usage: python tools/relay_test.py [COM port] [host]
 """
-import json, socket, sys, threading, time, urllib.request
+import socket, sys, threading, time
 import serial
+from testlib import Light, check, failures
 
 PORT = sys.argv[1] if len(sys.argv) > 1 else "COM3"
 HOST = sys.argv[2] if len(sys.argv) > 2 else __import__("os").environ.get("PIXELBUS_HOST", "4.3.2.1")
-ok = True
 log = []
-
-
-def check(name, cond, detail=""):
-    global ok
-    ok &= bool(cond)
-    print(("PASS " if cond else "FAIL ") + name + (": " + str(detail)[:300] if detail != "" else ""))
 
 
 def reader(s):
@@ -33,9 +27,7 @@ def reader(s):
             log.append((time.time(), line.decode("utf-8", "replace").strip()))
 
 
-def js(path, body=None):
-    data = None if body is None else json.dumps(body).encode()
-    return json.loads(urllib.request.urlopen(urllib.request.Request(f"http://{HOST}{path}", data, {"Content-Type": "application/json"}), timeout=8).read())
+js = Light(HOST).js
 
 
 def relay_events(since):
@@ -82,6 +74,6 @@ time.sleep(4)
 seg = state0["seg"][0]
 js("/json/state", {"on": state0["on"], "bri": state0["bri"], "seg": [{k: seg[k] for k in ("fx", "sx", "ix", "pal", "col") if k in seg}]})
 s.close()
-print("ALL PASS" if ok else "SOME FAILED")
-sys.exit(0 if ok else 1)
+print("SOME FAILED" if failures() else "ALL PASS")
+sys.exit(1 if failures() else 0)
 # AI: end

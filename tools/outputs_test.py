@@ -15,15 +15,9 @@ cfg.json, the state and the segments are put back at the end (cfg.json byte for 
 usage: python tools/outputs_test.py [host]
 """
 import json, socket, sys, threading, time, urllib.error, urllib.request
+from testlib import check, failures
 
 HOST = sys.argv[1] if len(sys.argv) > 1 else __import__("os").environ.get("PIXELBUS_HOST", "4.3.2.1")
-ok = True
-
-
-def check(name, cond, detail=""):
-    global ok
-    ok &= bool(cond)
-    print(("PASS " if cond else "FAIL ") + name + (": " + str(detail)[:300] if detail != "" else ""))
 
 
 def req(path, body=None, raw=None, ctype="application/json", timeout=20):
@@ -209,6 +203,6 @@ finally:
     js("/json/state", {"seg": [{"id": 1, "stop": 0}]})
     js("/json/state", {k: state0[k] for k in ("on", "bri", "transition", "seg")})
     check("cfg.json as before", req("/cfg.json")[1] == cfg_raw)
-print("ALL PASS" if ok else "SOME FAILED")
-sys.exit(0 if ok else 1)
+print("SOME FAILED" if failures() else "ALL PASS")
+sys.exit(1 if failures() else 0)
 # AI: end

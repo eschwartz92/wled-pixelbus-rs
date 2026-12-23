@@ -24,7 +24,7 @@ async function up(maxS) { for (let i = 0; i < maxS; i++) { try { const i2 = awai
     // ---- the time zone
     await post("/json/cfg", { if: { ntp: { tz: 0, offset: 0 } } }); await sleep(1000);
     await p.goto(H + "/#schedule");
-    await p.waitForFunction(() => !document.getElementById("p-clock").classList.contains("hidden"), null, { timeout: 15000 }).catch(() => 0);
+    await p.waitForFunction(() => document.getElementById("p-clock")?.classList.contains("hidden") === false, null, { timeout: 15000 }).catch(() => 0);
     check(await vis("#p-clock"), "light on UTC, browser in " + ZONE + ": Schedule shows the clock card");
     const txt = await p.textContent("#clocknote-sched span"), btn = await p.textContent("#clocknote-sched button");
     check(/time zone is not yours/.test(txt) && btn.includes(ZONE), `it says so: "${txt}" [${btn}]`);
@@ -39,17 +39,19 @@ async function up(maxS) { for (let i = 0; i < maxS; i++) { try { const i2 = awai
     await post("/json/state", { on: true, bri: 128, seg: [{ id: 0, fx: 142, fxdef: true }] }); await sleep(1000);
     await p.goto(H + "/#home"); await p.waitForTimeout(3000);
     check(/default look/.test(await p.textContent("#bootstat")), "no boot preset: " + (await p.textContent("#bootstat")));
-    await p.click("#bootkeep");
+    if (!(await p.isVisible("#p-look"))) await p.click("#nbopen"); await p.click("#lookextra summary"); await p.click("#bootkeep");
     await p.waitForFunction(() => !document.getElementById("bootclear").classList.contains("hidden"), null, { timeout: 15000 }).catch(() => 0);
     const info2 = await get("/json/info"), ps = info2.leds.bootps, pre = await get("/presets.json");
     check(ps > 0 && pre[ps] && pre[ps].n === "Startup look", `kept: boot preset ${ps} "${pre[ps] && pre[ps].n}"`);
     check(pre[ps] && pre[ps].seg && pre[ps].seg[0] && pre[ps].seg[0].fx === 142, "it holds the look (Outside)");
+    await p.waitForFunction(() => /kept for it/.test(document.getElementById("bootstat").textContent), null, { timeout: 15000 }).catch(() => 0);
     check(/kept for it/.test(await p.textContent("#bootstat")), "the page says so: " + (await p.textContent("#bootstat")));
     await p.screenshot({ path: OUT + "/boot_kept.png" });
     await post("/json/state", { seg: [{ id: 0, fx: 9 }] }); await sleep(500); // (another look before the restart)
     await post("/json/state", { rb: true }); await sleep(8000);
     const back = await up(40), st = await get("/json/state");
-    check(back && back.uptime < 60 && st.seg[0].fx === 142, `restarted (uptime ${back && back.uptime}): it starts with the kept look, fx ${st.seg[0].fx}`);
+    if (/^(127\.|localhost)/.test(HOST) && back && back.uptime >= 7) console.log("SKIP the restart: the simulator has none");
+    else check(back && back.uptime < 60 && st.seg[0].fx === 142, `restarted (uptime ${back && back.uptime}): it starts with the kept look, fx ${st.seg[0].fx}`);
     await p.goto(H + "/#home"); await p.waitForTimeout(3000);
     await p.click("#bootclear");
     await p.waitForFunction(() => document.getElementById("bootclear").classList.contains("hidden"), null, { timeout: 15000 }).catch(() => 0);
@@ -66,7 +68,7 @@ async function up(maxS) { for (let i = 0; i < maxS; i++) { try { const i2 = awai
     await post("/json/state", { on: state0.on, bri: state0.bri, seg });
     const same = (await (await fetch(H + "/presets.json")).text()) === presets0, c2 = await get("/json/cfg");
     check(same && c2.def.ps === boot0 && c2.if.ntp.tz === ntp0.tz && c2.if.ntp.offset === ntp0.offset, "put back: presets.json, boot preset, time zone");
-    console.log(ok ? "ALL PASSED" : "SOME FAILED");
+    console.log(ok ? "ALL PASSED" : "SOME FAILED"); process.exitCode = ok ? 0 : 1; // AI
   }
 })();
 // AI: end

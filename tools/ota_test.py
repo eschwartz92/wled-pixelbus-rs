@@ -9,17 +9,11 @@ node ends on the slot it started on. The node's serial log says which slot runs 
 usage: python tools/ota_test.py <node.bin> [WLED flash backup] [host]
 """
 import gzip, json, re, struct, sys, time, urllib.error, urllib.request, uuid
+from testlib import check, failures
 
 IMAGE = open(sys.argv[1], "rb").read()
 BACKUP = sys.argv[2] if len(sys.argv) > 2 else None
 HOST = sys.argv[3] if len(sys.argv) > 3 else __import__("os").environ.get("PIXELBUS_HOST", "4.3.2.1")
-ok = True
-
-
-def check(name, cond, detail=""):
-    global ok
-    ok &= bool(cond)
-    print(("PASS " if cond else "FAIL ") + name + (": " + str(detail)[:300] if detail != "" else ""))
 
 
 def fetch(path, data=None, headers={}, timeout=8):
@@ -136,7 +130,7 @@ for step in ("update", "revert", "update", "update"):
         code, msg, took = upload(IMAGE, name="node.bin")
         good = code == 200 and msg[0] == "Update successful!"
     else:
-        code, page = fetch("/update?revert")
+        code, page = fetch("/update?revert", headers={"Referer": f"http://{HOST}/"})
         msg, took = message(page), time.time() - t
         good = code == 200 and msg[0] == "Reverted to previous version!"
     i = wait_restart(up, t) if good else None
@@ -146,6 +140,6 @@ check("presets.json and cfg.json kept (files, outside the app slots)", fetch("/p
 time.sleep(2)  # (fps counts whole seconds)
 i = info()
 check("LEDs running", i["leds"]["fps"] > 30, i["leds"]["fps"])
-print("ALL PASS" if ok else "SOME FAILED")
-sys.exit(0 if ok else 1)
+print("SOME FAILED" if failures() else "ALL PASS")
+sys.exit(1 if failures() else 0)
 # AI: end

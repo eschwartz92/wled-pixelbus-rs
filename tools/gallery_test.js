@@ -27,7 +27,7 @@ const server = http.createServer((req, res) => {
   try {
     await page.goto(base); await page.waitForSelector("#list button"); await sleep(1200);
     const n = await page.locator("#list button").count();
-    check("the gallery lists the ten example effects", n === 10, n);
+    check("the gallery lists the example effects", n >= 15, n);
     await page.locator('#list button:has-text("Campfire")').click(); await sleep(900);
     const s1 = await sum(); await sleep(600); const s2 = await sum();
     check("the preview draws Campfire and it moves", s1 > 0 && s1 !== s2, `${s1} ${s2}`);
@@ -49,7 +49,7 @@ const server = http.createServer((req, res) => {
     check("the page raised no script errors", errors.length === 0, errors.join(" | "));
   } finally {
     await browser.close(); server.close();
-    for (let k = 0; k < 16; k++) { const r = await fetch("http://" + HOST + "/edit?func=download&path=/fx" + k + ".json"); if (r.ok && (await r.text()).includes("From a link")) { await fetch("http://" + HOST + "/edit?func=delete&path=/fx" + k + ".json"); await sleep(1200); } }
+    for (let k = 0; k < 16; k++) { const r = await fetch("http://" + HOST + "/edit?func=download&path=/fx" + k + ".json"); if (r.ok && (await r.text()).includes("From a link")) { await fetch("http://" + HOST + "/edit?func=delete&path=/fx" + k + ".json", { headers: { Referer: "http://" + HOST + "/" } }); await sleep(1200); } }
     check("the node is as before", (await api("/json/eff")).length === before);
   }
   console.log(failed ? failed + " FAILED" : "ALL PASSED"); process.exit(failed ? 1 : 0);

@@ -13,23 +13,15 @@ The MQTT and usermod settings and the state are put back at the end.
 
 usage: python tools/usermods_sevenseg_test.py [host]
 """
-import json, re, socket, struct, sys, threading, time, urllib.request
+import re, socket, struct, sys, threading, time
+from testlib import Light, check, failures
 
 HOST = sys.argv[1] if len(sys.argv) > 1 else __import__("os").environ.get("PIXELBUS_HOST", "4.3.2.1")
-ok = True
 MASKS = [0x77, 0x11, 0x6B, 0x3B, 0x1D, 0x3E, 0x7E, 0x13, 0x7F, 0x1F, 0x5F, 0x7C, 0x66, 0x79, 0x6E, 0x4E, 0x76, 0x5D, 0x44, 0x71, 0x5E, 0x64, 0x27, 0x58,
          0x77, 0x4F, 0x1F, 0x48, 0x3E, 0x6C, 0x75, 0x25, 0x7D, 0x2A, 0x3D, 0x6B]
 
 
-def check(name, cond, detail=""):
-    global ok
-    ok &= bool(cond)
-    print(("PASS " if cond else "FAIL ") + name + (": " + str(detail)[:300] if detail != "" else ""))
-
-
-def js(path, body=None):
-    r = urllib.request.Request(f"http://{HOST}{path}", None if body is None else json.dumps(body).encode(), {"Content-Type": "application/json"})
-    return json.load(urllib.request.urlopen(r, timeout=10))
+js = Light(HOST).js
 
 
 def lit():
@@ -205,6 +197,6 @@ finally:
     time.sleep(1)
     js("/json/state", {k: state0[k] for k in ("on", "bri", "transition", "seg")})
     check("the usermods' settings as before", js("/json/cfg")["um"] == um0, js("/json/cfg")["um"])
-print("ALL PASS" if ok else "SOME FAILED")
-sys.exit(0 if ok else 1)
+print("SOME FAILED" if failures() else "ALL PASS")
+sys.exit(1 if failures() else 0)
 # AI: end

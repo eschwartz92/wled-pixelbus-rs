@@ -41,6 +41,7 @@ SLOT = args.slot
 
 def http(path, body=None, ctype="application/json", timeout=15):
     r = urllib.request.Request(f"http://{HOST}{path}", data=body, method="POST" if body is not None else "GET", headers={"Content-Type": ctype})
+    r.add_header("Referer", f"http://{HOST}/")  # AI: (a delete by GET must say it comes from home)
     try:
         with urllib.request.urlopen(r, timeout=timeout) as resp:
             return resp.status, resp.read()
