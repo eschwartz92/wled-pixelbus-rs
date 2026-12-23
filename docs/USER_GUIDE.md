@@ -6,65 +6,158 @@ open the light's address in any browser, on a phone or a computer. Installing it
 
 ## Finding the light
 
-- **By address:** your router lists it. The light's page shows it too, on the Devices card under More.
+- **By address:** your router lists it. The light's page shows it too: Settings > This light > About this light.
 - **By name:** the light announces itself on the network (mDNS, as `_wled._tcp` and `_http._tcp`): `http://<name>.local/` works
   on Windows 10+, macOS, iOS and most Android phones.
 - **No Wi-Fi yet** (a new board, or the network changed): the light opens its own network, `WLED-AP`, password `wled1234`.
-  Join it, open `http://4.3.2.1/`, then More > Setup > 1 Wi-Fi.
+  Join it, open `http://4.3.2.1/`, then Settings > Wi-Fi and network > Join another Wi-Fi.
 
 ## The page
 
 <img src="images/home-phone.png" width="260" alt="Home on a phone"> <img src="images/adjust-phone.png" width="260" alt="A zone's panel, opened from its pencil: its power, brightness, colors and sliders"> <img src="images/zones-phone.png" width="260" alt="Zones on a phone">
 
-The bar at the bottom (on a computer, the rail on the left) has four places: **Home, Zones, Schedule, More**. The top bar is
-always there: power, the light's name (tap it to rename the light), what it shows, and a live picture of the strip.
+The bar at the bottom (on a computer, the rail on the left) has four places: **Home, Zones, Schedule, Settings**. On Home
+the top row is the whole light: power, then a bar with the light's name (its pencil renames it), what it shows and the brightness (drag along the
+bar), then the sliders button. With one zone the live picture of the strip is under it; with more, each zone's button shows its own part. The other
+places have only their name on top. After a change it says Applied there, on every page, and the **Undo** arrow puts the look before back.
 
-Tap the sliders button and a **panel slides down** with the whole light's settings: brightness, palette, colors, speed
-and the other sliders, for every zone at once. Each zone's **pencil** (above the looks, or a tap on that zone in the strip)
-opens the same panel for that zone only, with its own power and brightness. **Done** closes the panel. On a computer the
-brightness is in the bar, and Home shows the panel's settings beside the looks. After a change, a message with **Undo**
-shows for a few seconds. A slider moves only when you drag its dot: touching its bar does nothing, so scrolling past it
-is safe.
+Tap the sliders button and a **panel slides down** with the settings of every zone at once. Each zone's **pencil** (above the
+looks) opens the same panel for that zone only, with its own power and brightness; the names at
+its top switch between zones. **Save look** and **Done** stay in view. While it is open the live picture is above it, and the line under
+that marks the lights a change goes to. On a computer Home shows the panel beside the looks. A slider moves when you drag along it; a touch or a scroll past it does nothing.
 
 ### Home: the current look and the Looks library
 
-- **The current look** (in the panel on a phone) has its own settings: palette, colors, speed and the effect's other sliders, and six **effects on top**
-  that work with any look: blink, breathe, sparkle (in colors you choose), trail, color shift and strobe, each on a 1 to 100 scale.
-  **Save this look as a preset** keeps it.
-- **Looks** is the library. Every card is a live preview of what the strip will show; tap one to use it. Search finds looks and
-  effects by name. The tabs:
+- **The current look** (in the panel on a phone) has its own settings. **Save look** keeps it.
+  - **Colors** from a **Palette**, or **My colors**: one to eight of your own ("+ Add a color", "Remove"). Whether they **blend** into each other
+    or lie side by side as **bands** is a switch of its own.
+  - **This effect**: its own controls, each starting at that effect's own setting. **Speed** is on one scale for all effects: 100% is the effect's own speed,
+    50% half of it, 200% as fast as it goes, and 0 stops it. A stopped effect keeps its picture, and still takes other colors. "Back to its own settings" undoes your changes.
+    Effects led by sound have no speed. Only the colors and sliders that change something are shown: with a palette, most effects use none of the zone's own colors.
+  - **Works on every effect**: size (an eighth to eight times), soften, trail, move along; blink, breathe, strobe, sparkle (in colors you
+    choose); shift colors, cycle colors, pastel. Where an effect has a control of the same name, this one is called "Overall ...".
+- **Looks** is the library. Every card is a live preview of what the strip will show, simple effects in colors of their own; tap one to use it, in those colors. Search finds looks and
+  effects by name. The kinds (on a phone, behind the button beside the search):
   - **Today**: suggestions for the date (holidays a little ahead: Christmas, Easter, Halloween, Diwali, Thanksgiving, ...),
     the season and the time of day.
   - **Outside, Nature, Mood, Party, Festive, Sound, Wellbeing**: 218 ready-made looks, about 30 in each.
   - **Motion, Twinkle, Matrix, Particles, More**: every effect, by kind.
-  - **Presets**: the looks you saved. Rename, pin to Home, delete, or make a playlist.
-  - **Create**: effects of your own (below).
-  - **Draw**: paint colors on the lights with a finger.
+- **Saved**: the looks you kept (WLED calls them presets). Rename, pin to Home, delete, or make a playlist.
+- **Make**, under a heading each: **Draw** on the lights with a finger, **Palettes** and **Effects** of your own (below), and example effects to start from.
 
 <img src="images/looks-desktop.png" width="640" alt="Home on a computer: the current look beside the Nature looks">
+
+<!-- AI: (generated by an AI) -->
+**Hide what you do not use:** "Hide some" behind the "..." button, then tap the ones to hide; tap again to bring one back.
+Every phone then shows the same shorter list. A search still finds the hidden ones.
+
+<!-- AI: (generated by an AI) -->
+**Play a demo** (behind the same "..." button): the light walks through its effects by itself. "Stay on this effect" keeps the one that plays; any
+look you pick ends the demo.
 
 ### Zones
 
 Split the strip into zones, each with its own look and brightness: **Add a zone**, set the first and last LED, and **Edit look**.
-Every zone shows its own lights, live. On Home, a look, a preset of one zone or one of your own effects (Create) goes to
+Every zone shows its own lights, live. On Home, a look, a preset of one zone or one of your own effects goes to
 every zone; tap a zone above the looks first to send it to that zone alone (tap it again for every zone).
 Every LED belongs to a zone, so shrink one to make room for the next.
+**Several equal props on one zone**: in its Options set "Grouping" to how many there are and tick "Groups as copies": each
+shows the whole effect.
+
+<!-- AI: (generated by an AI) -->
+**Screen sync on a part of the lights**: under the zones, "A live picture goes to": pick a zone, and the others keep their effects.
+"Put an effect over the picture" lays a zone over it whose effect blends with the picture; its Options change how.
 
 ### Schedule
 
-A sleep timer, a wake-up light (a sunrise over 1 to 120 minutes, at a time and on the days you pick), weekly timers by the clock or by sunrise
-and sunset, a countdown, and the sleep trainer (dim red at night, amber before the wake time, green when it is time to get up).
+The strip at the top is the day, with what runs in it and what comes next. Under it, "Off in" fades the lights out, and "Timer on the
+strip" shows a time running out. "Runs by itself" lists all the rest; tap a line to change it, or use its switch. **+ Add** offers:
+
+- **At a time** or **Sunrise or sunset** (up to two hours before or after): lights off, lights on, or any look, on the days you pick.
+  Up to 64 of them. For sunrise and sunset the light needs to know its town; the page asks for it there.
+- **Wake-up light**: gets brighter over 1 to 60 minutes, as a sunrise or with any other look.
+- **Child's sleep light**: dim red at night, amber before the wake time, green when it is time to get up.
+- **Countdown** to a date, with a look at zero.
+
+What to play is picked from pictures of the looks running: your saved ones, the whole library and every effect, by kind or by name. A look that is not
+saved yet is kept under its name with ", scheduled"; the light goes on with what it plays. The list shows each entry's look too.
 If the light's clock is in another time zone than your phone, the page offers to fix it.
+<!-- AI: (generated by an AI) -->
+After a power cut the light can catch up: with "Catch up after a restart" (in Settings, Time and place) set to some minutes, it plays the
+preset a timer would have started in that time, once it knows the time again.
 
-### More
+### Settings
 
-- **Setup**: 1 Wi-Fi, 2 LEDs (type, count, pin, color order), 3 Test and name.
-- **Settings**: every setting of the light, with search.
-- **Devices** and **Link these lights**: the other lights on the network, and sync between them (below).
-- **Pins, backup and restore**: what each GPIO pin is used for, downloads of the settings (`cfg.json`) and presets
-  (`presets.json`), restoring them, and factory reset.
-- **Firmware**: install an update, or go back to the previous version ([INSTALL.md](INSTALL.md#updating)).
-- **Files on the light**: the files on the light (custom palettes, effects, LED maps, images); add or replace one.
+<img src="images/settings-phone.png" width="260" alt="Settings on a phone: ten groups, each with its present state">
+
+Ten groups, each with its present state. What is rarely needed waits behind "Show more"; the search looks through everything, the
+tools below too. Nothing changes until you press Save; the bar at the bottom lists your changes, and each can be put back.
+
+Every setting has a line that says what it does.
+
+- **Wi-Fi and network**: the light's name, and the Wi-Fi to join, with a search for networks. **LEDs and power**: each output's LED type, pin, count and color
+  order, with "Find the end of the strip", "How to wire it" and a color test beside them. A new light shows the three first steps at the top of Settings.
+- **Other lights and live video**: the other lights on the network, and sync between them (below).
+- **This light** > Update, Back up and restore (the settings `cfg.json`, the presets `presets.json`, factory reset), About this
+  light, Log, Files on the light, Restart.
+- **A password for the whole page**: Settings, search for "page password". Set one and tick "Ask for a password to open this
+  light's page". Your browser asks once and keeps it; any user name will do. Apps and scripts need it too. If it is lost, a
+  factory reset with the light's button opens the page again. It keeps guests out, not someone who listens on your network.
+- **Update** (This light): install an update, or go back to the previous version ([INSTALL.md](INSTALL.md#updating)).
+- **Files on the light** (This light): the files (custom palettes, effects, LED maps, images); add or replace one.
+<!-- AI: below section was generated by an AI -->
+- **Log** (This light): what the light printed lately (the same as its serial log), with the time since it started.
+- **All lights on one page** and **Map the LEDs with a camera** open inside their settings group, once their pages are on the light
+  (`python tools/pages_upload.py <address>`). The first turns every light on or off, sets brightness and plays a preset
+  by name on each light that has one, and says for each light whether the change was applied. The second takes about
+  ten photos with your phone held still while the light shows patterns, finds each LED, and saves a 2D LED map.
+  The first also copies this light's presets to the lights you pick (and can put theirs back) and installs a
+  firmware file on each of them. "Copy other files..." does the same for effects, palettes, LED maps and pictures.
+- **Draw the LED layout** (LEDs and power, "Draw how the LEDs lie": it opens there, once the page tools are on the light): pick a frame, rows, rings or a
+  spiral, or draw the line by hand. Save it, then "Restart the light": it takes the new size when it starts.
+- **How long is the strip?** LEDs and power, an output's "Find the end of the strip": one LED lights up; move it with the buttons
+  until it is the last one on the strip, then "This is the last LED".
+- **How do I wire it?** LEDs and power, "How to wire it" draws the wires for the LED type and pins you chose.
+- **An LED chip that is not in the list**: LEDs and power, an output's LED type, "Add a chip...": one line of text describes
+  it, as in WLED's `customledtypes.json`: the order of its colors and its timing, from its data sheet.
+- **After a crash**, This light, About this light says why ("Last crash"), until the power is cut.
+- **Palette the other way round**: Zones, a zone's Options, "Palette backwards".
+- **Back to the last look after a power cut**: Settings, "Start with the last look". The preset or playlist you last
+  used for 10 seconds or more comes back at the next start.
+- **Arrange the presets**: Presets, "Arrange": move them up, down or first, or sort them by name. "Compare two" shows only what
+  differs between two presets, or between one and the look now.
+- **Changed a preset's look?** Home shows "Save to <name>" once the look differs from the preset you put on; Undo puts
+  the old one back.
+- **A marker over the look** (an "on air" light): Home, "Marker...": pick the LEDs and a color, then Show. The look keeps
+  playing around it, and stays under it when you change looks or presets. "Hide the marker" takes it off.
+- **A night light when off**: Settings, "Night light when off" (0 is dark) and "Night light color". The light still
+  counts as off everywhere.
+- **On and off with a sweep**: Settings, "Sweep on and off": the light runs along the strip as it turns on and back as it
+  turns off, in the transition time.
+- **A temperature limit**: Settings, "Temperature limit": the lights dim while the controller is warmer than this. This light,
+  About this light shows its temperature now. It is the controller's, not the strip's, and only roughly right.
+- **Fireflies**: the effect "Firefly Species" flashes as real ones do; "Species" picks the kind (far left: a mix), and "Warmth
+  of the night" sets the pace.
+- **Effects that move through the room**: the eight looks under Home, "3D" (sweep, rain, water and more) go by where each LED hangs. The page tool
+  that draws the layout has shapes for it (tree, pole, ball, ceiling), and the camera tool finds the places from photos of the front and, for the
+  depth, the side. Without places they run along the strip. "Take the places away" is in the same tool.
+- **Music picks the look**: Settings, Sound. Choose a saved look each for quiet, talk, calm, lively and wild music; leave one empty and nothing changes
+  then. A look you pick yourself stays for ten minutes. It needs the light's microphone, or sound sent to it (next section).
+- **Behind a reverse proxy** the light's page also works at an address such as `https://home.example/lights/`. Keep the slash
+  at the end, and let the proxy pass WebSockets on.
+- **Less white in the mix**: Settings, Outputs, "White share": how much of the automatic white the white LEDs take. Lower
+  keeps more of it in the colored LEDs.
+- **Other Govee lights follow this one**: switch on "LAN Control" for them in the Govee Home app, then Settings, "Other
+  Govee lights follow". Every such light on your network then takes this light's power, brightness and main color; to
+  pick a single one, enter its address below.
+- **Health in Home Assistant**: with MQTT set up, Settings, "Send diagnostics".
+- **A page for guests**: put the page tools on the light (`python tools/pages_upload.py <light>`), then Settings,
+  "Passwords, locks and guests" shows its address and a QR code for guests to scan. They get on and off, brightness, and the presets you allow in big buttons, the last
+  picked first; not your settings. "Groups..." at its bottom
+  sorts the presets into groups such as Calm or Party.
+- **Firmware updates** take the update file, `pixelbus-node-update.bin`: it carries the light's page, which the light
+  keeps in its file system since 2026-12-21. A damaged or cut-off file changes nothing.
+<!-- AI: end -->
 
 ## Palettes of your own
 
@@ -80,17 +173,25 @@ Open the palette list on the current look and tap **+ Make a palette**:
 
 ## Effects of your own
 
-<img src="images/create-desktop.png" width="640" alt="Create: the effect examples">
+<img src="images/create-desktop.png" width="640" alt="Make: the effect examples">
 
-**Create** builds an effect from up to four layers of built-in effects, each with its own settings, colors and blend. The strip
+**Make**, New effect builds an effect from up to four layers, each a built-in effect or a **formula**, with its own colors and blend. The strip
 at the top of the editor previews it live. Start from one of the examples, from scratch, or from a file (Import); take one out
-with Export. **Describe it** in words and an AI model writes it for you: you need your own API key, which stays in your browser.
+with Export.
+
+A **formula** is one line that says what each LED shows, such as color `x + t` (a rainbow that moves) and brightness `sin(x*2 - t)`
+(two waves running along it). "What a formula can use" lists the names, and a mistake is shown with its place while you type. Two waves,
+Plasma clouds, Comets, Slow fireflies and Level with bass are examples to change.
+
+**Describe it** in words and an AI model writes it for you: you need your own API key, which stays in your browser.
 
 A custom effect is a small JSON file on the light (`/fx0.json` to `/fx15.json`; the format is in
 [specs/3-effect-format.md](specs/3-effect-format.md)). The WLED app lists your effects after the built-in ones.
 
 The **gallery** (`gallery/` in this repository: serve the folder with any web server, or GitHub Pages) shows the examples with
-live previews, offers Download, opens shared links (`#fx=...`) and **sends an effect to your light** by its address.
+live previews, offers Download, opens shared links (`#fx=...`) and **sends an effect to your light** by its address. Sending
+works from a page served on your own network or PC; from a public website the light refuses it: press Download there, and add
+the file on the light's page (Settings, This light, Files).
 
 ## Outside, and the other themes
 
@@ -122,33 +223,72 @@ Those routes are tested here (`brand: "WLED"`, the lists, a WebSocket that answe
    on the light, whatever the phone does.
 
 **Home Assistant** finds the light through the same announcement (the "WLED" integration). MQTT, Alexa and Hue work as in WLED
-(Settings, search for them).
+(Settings, search for them). With "Alexa: a device for each zone" on, Alexa finds each zone by its name too: name the zones
+first, then ask Alexa to discover devices.
+
+**An AI assistant** on your computer can play the lights through `tools/mcp_server.py` (it needs Python). For Claude Code:
+`claude mcp add wled -- python <path>/tools/mcp_server.py shelf=10.0.0.12`, with your light's name and address (several, if you
+like). It turns lights and zones on and off, changes looks and plays presets; it cannot save presets or change settings.
+
+**The light follows your Windows PC**: on when you sign in or the PC wakes, off when it sleeps or shuts down. Try it in
+PowerShell with `powershell -ExecutionPolicy Bypass -File tools\pc_light.ps1 -Light 10.0.0.12 -Test`; `-Install` in place of
+`-Test` starts it at every sign-in, `-Uninstall` ends that, `-Lock` turns the light off while the PC is locked too.
+
+**Show software** (TouchOSC, QLab and others that speak OSC): set "OSC port" in Settings (9000, say), then send to that port:
+`/wled/on`, `/wled/bri` (0.0 to 1.0), `/wled/col` (red, green, blue), `/wled/fx`, `/wled/ps` (a preset), or `/wled/seg/2/bri` for
+one zone.
 
 ## Sound from your phone
 
-`gallery/sound.html` listens to a phone's or computer's microphone and streams the loudness, the beat and sixteen bands to the
+The easy way is the [companion app](../crates/pixelbus-companion/README.md#sound): choose "A phone" under Sound there and scan the code. It works for all your lights at once.
+The same app also brings your lights into [Apple Home, Google Home and others](../crates/pixelbus-companion/README.md#smart-home), hangs one picture over all lights in a room, plays
+[films, pictures and shaders](../crates/pixelbus-companion/README.md#shows-pictures-and-shaders) and can put a film on a light, which then plays it alone.
+
+**Two claps** can switch the light, if it has a microphone or gets sound: Settings, "Two claps". Choose "Listen to my claps", clap three times, and save. They turn the light on and off, or show a saved look.
+
+Without it: `gallery/sound.html` listens to a phone's or computer's microphone and streams the loudness, the beat and sixteen bands to the
 light over its WebSocket, so the sound-reactive effects follow what the phone hears (the light's own microphone rests
-meanwhile). It needs Chrome or Edge, and the page from an https address (the gallery on GitHub Pages, say) or from localhost on
-a computer. Chrome asks whether the page may reach devices on the local network: allow it. iPhones and iPads cannot do this from
+meanwhile). It needs Chrome or Edge, and the page from an https address or from localhost on
+a computer. It finds the tempo of the music and can change the effect every 16, 32 or 64 beats. Chrome asks whether the page may reach devices on the local network: allow it. iPhones and iPads cannot do this from
 a browser. Other ways: `tools/sound_sync_send.py` on a PC, another WLED light with a microphone (sound sync), or Home Assistant.
+
+<!-- AI: below section was generated by an AI -->
+## Music Assistant
+
+Settings, Sound, "Play along with Music Assistant". Music Assistant then finds the light by itself as a player you can group with your speakers, and the
+sound effects move to what it plays, in time with them and without a microphone (the light makes no sound). "Take the album's colors" gives the light the colors
+of the cover while the music plays. Under the switch you see who is playing. Turn "Any Music Assistant at home may play here" off to let only one in that
+was given the light's pairing code ("Pairing code", there too; "New code" ends every pairing). Made for the Sendspin of Music Assistant 2.11; older versions may not connect.
+<!-- AI: end -->
 
 ## Several lights, and the screen
 
-- **Link them** (More > Link these lights): the lights speak WLED's sync, so they link with each other and with real WLED
-  lights. On the light whose changes should spread, turn on "Send my changes" and pick a group number; on the others pick the
-  same group under "Receive" and choose what they take over (brightness, colors, effects, palettes, zones). Lights find each
-  other by themselves and are listed on the Devices card (power, brightness, All on, All off, a link to each one's page). Custom
+- **Link them** (Settings > Other lights and live video): the lights speak WLED's sync, so they link with each other and with real WLED
+  lights. On the light whose changes should spread, turn on "Send changes to other lights" and pick a group number; on the others pick the
+  same group under "Groups it listens to". What they take over (brightness, colors, effects, palettes, zones) is under "Show more". Lights find each
+  other by themselves and are listed there (power, brightness, All on, All off, a link to each one's page). Custom
   effects are files on each light: send the same file to each (the gallery's "Send to my light").
 - **Screen sync** (Windows): `python tools/screen_sync_send.py <address> --leds 30 --edge bottom` sends the colors along that
   edge of your screen to the light (`--edge all`, `--depth`, `--fps`, `--gain`, `--reverse`); stop it with Ctrl+C and the light
   returns to its look. Hyperion, LedFx and other DDP, E1.31 or Art-Net senders also work.
+<!-- AI: below section was generated by an AI -->
+- **Smoother screen sync**: Settings, "Smooth realtime frames" (0 off, up to 240) softens flicker and jumps, and
+  "Soft start and stop" fades from the light's look into the screen's colors and back again over the time you set.
+  "Jitter buffer" (ms) holds frames for that long and shows them evenly, so Wi-Fi hiccups stop showing as stutter;
+  the picture is that much later. This light, About this light shows how the link is doing while it runs.
+- **Lights that lost power**: Settings, "Send again every" (seconds) repeats the last change, so a light that was off
+  at the wall joins its group again by itself.
+- **An alert, then back**: a state request with `"alert":{"col":...,"dur":10}` (or `"alert":5` for preset 5) shows that
+  for the time given, then the light goes back to what it played, so a doorbell or a notification can flash it.
+<!-- AI: end -->
 
 ## Keeping it safe and up to date
 
-- **Backup:** More > Pins, backup and restore: download `cfg.json` (settings) and `presets.json`. Restoring `cfg.json` restarts
+- **Backup:** Settings > This light > Back up and restore: download `cfg.json` (settings) and `presets.json`. Restoring `cfg.json` restarts
   the light.
-- **Update:** More > Firmware ([INSTALL.md](INSTALL.md#updating)).
-- **If the light will not start:** after five crashes in a row it restores the previous copy of its settings by itself. If it
+- **Update:** Settings > This light > Update ([INSTALL.md](INSTALL.md#updating)).
+- **If the light will not start:** after five crashes in a row it goes back to the firmware before the last update, if that was new,
+  and otherwise restores the previous copy of its settings, by itself. If it
   cannot be reached at all, install over USB ([INSTALL.md](INSTALL.md#3b-install-over-usb)) and read the serial log at 115200 baud.
 - **Sound and sensors:** sound-reactive effects use the board's PDM microphone, or sound sent from another light, a phone or a
   PC. WLED's usermods (temperature, PIR, relays, rotary encoders, ...) are build options ([INSTALL.md](INSTALL.md#build-it-yourself)).

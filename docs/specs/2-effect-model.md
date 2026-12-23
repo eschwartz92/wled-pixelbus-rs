@@ -54,6 +54,8 @@ An effect a segment runs is three things:
    - `hue shift` (rotate the output's hue over time; turns any effect into its "rainbow" variant),
    - `strobe` (a 25 ms flash per cycle, the cycle from the amount as Strobe's from its speed; added 2026-11-21 as its own
      modifier, JSON key `"strobe"`, so Strobe is Solid + strobe),
+   - `travel` (the whole picture moves along the zone and around again, once through in 60 s to 1.5 s; on a matrix along its rows; first
+     in the order, so a trail follows it; added 2026-12-22),
    - `mirror`, `reverse`, `grouping` stay segment options, as now.
 
 ## Families (each becomes one base with options)

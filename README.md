@@ -5,49 +5,79 @@
 **A drop-in replacement firmware for WLED lights on the ESP32, written in Rust.** It does what WLED does, the same way: the same
 effects, palettes, presets, JSON API and sync. The WLED phone app, Home Assistant and your other WLED lights work with it unchanged.
 On top of that it has a new phone-first web page with ready-made looks, effects you build yourself, a palette maker, a live sky
-theme, and sound from your phone.
+theme, sound from your phone, and a [companion app](#the-companion-app) that spreads one picture over every light in the room.
 
 It is an independent project, not made or endorsed by the WLED project. It runs on the classic **ESP32 with 4 MB of flash**. The
 ESP32-S2, S3, C3 and ESP8266 are not supported.
 
 <p>
-  <img src="docs/images/home-phone.png" width="220" alt="Home on a phone: power, the light's name, the live strip, the Looks library">
-  <img src="docs/images/palette-phone.png" width="220" alt="The palette maker after a press of Random colors">
-  <img src="docs/images/zones-phone.png" width="220" alt="Zones: the strip split into parts, each with its own look">
+  <img src="docs/images/home-phone.png" width="200" alt="Home on a phone: power, the light's name, the live strip, the Looks library">
+  <img src="docs/images/effects-phone.png" width="200" alt="The Motion effects, each card a moving picture in that effect's own colors">
+  <img src="docs/images/adjust-phone.png" width="200" alt="A look's panel: palette, speed from 0 to 200%, and controls that work on every effect">
+  <img src="docs/images/zones-phone.png" width="200" alt="Zones: the strip split into parts, each with its own look">
 </p>
 <img src="docs/images/looks-desktop.png" width="680" alt="The page on a computer: the current look's sliders beside the Nature looks, each card a live preview">
 
 ## Why use it instead of WLED?
 
+For the phone page, the looks and the effects you make yourself, not for speed: at the normal 42 frames a second both look the same, and
+with no limit set vanilla WLED is the faster one ([measured](#compared-with-vanilla-wled)). Feature by feature, with who should stay with
+WLED: **[docs/VS_WLED.md](docs/VS_WLED.md)**.
+
 | You get | What it means |
 |---|---|
-| **A page made for phones** | Home, Zones, Schedule and More, with big controls. Every look card is a live preview of what the strip will do. Undo after every change. Search across everything. |
+| **A page made for phones** | Home, Zones, Schedule and Settings, with big controls. Every look card is a live preview of what the strip will do. Undo after every change. Search across everything. |
 | **218 ready-made looks** | Sorted into Outside, Nature, Mood, Party, Festive, Sound and Wellbeing, about 30 each, plus every effect by group. **Today** suggests looks for the date (holidays, season, time of day). |
-| **Effects of your own** | **Create** layers up to four built-in effects, each with its own colors, speed and blend. Start from an example, or describe the effect in words and let an AI model write it (with your own API key). Share an effect as a file or a link. |
+| **Effects of your own** | **Make** layers up to four effects, each a built-in one or a one-line formula such as `sin(x*2 - t)`, with its own colors and blend. Start from an example, or describe the effect in words and let an AI model write it (with your own API key). Share an effect as a file or a link. |
 | **More palettes** | WLED's 73 palettes plus 50 more, and a palette maker with drag-to-place colors and a **Random colors** button that makes a new mix on each press. |
-| **Effects on top of any effect** | Blink, breathe, sparkle (in your own colors), trail, color shift and strobe, on one 1 to 100 scale. |
+| **Controls that mean the same everywhere** | Speed is one scale for all effects: 0 stops it, 100% is its own speed, 200% the fastest. Only the colors and sliders the effect really uses are shown. |
+| **Effects on top of any effect** | Size, soften, trail, blink, breathe, strobe, sparkle (in your own colors), echo, move along, shift colors, on one 1 to 100 scale. |
 | **Outside** | The sky as it is now where you live: the sun's colors through the day, stars at night, and the live weather (clouds that move with the wind, rain, snow, fog, lightning). |
 | **Wellbeing** | A breathing coach, a focus timer, a sleep trainer (red at night, green when it is time to get up), tonight's moon. |
-| **Sound from your phone** | Sound-reactive effects follow your phone's microphone, so no microphone is needed on the light. |
-| **Faster** | Same frame rate as WLED, with 19-38% less CPU per frame, 21-38% quicker API answers, and the web page up 5 s sooner after a restart (table below). |
-| **Safer** | Memory-safe Rust on bare metal. A watchdog, and after five crashes in a row the light restores its previous settings by itself. |
+| **Sound from your phone** | Sound-reactive effects follow your phone's microphone, or what your computer plays, through the [companion app](crates/pixelbus-companion/README.md). No microphone is needed on the light. |
+| **Smart home apps** | Matter for Apple Home, Google Home, Alexa, SmartThings and Home Assistant, through the [companion app](crates/pixelbus-companion/README.md#smart-home) on a computer that stays on. Tested with another Matter program, not yet with those apps. |
+| **More than a light can hold** | The [companion app](crates/pixelbus-companion/README.md) hangs one picture over all lights in a room, plays films, pictures and shaders, follows Ableton Link and MIDI, and puts a film on a light that then plays it alone. Several lights at once were tried with pretend ones only. |
+| **No flicker from two senders** | When a screen sync and another program send to the same light, it can take one of them only. The companion asks for that by itself. |
+| **Steady under load** | With four clients asking at once it answered 100 of 100 requests, vanilla WLED 84 to 92. The LED signal is sent by a core that does nothing for Wi-Fi. |
+| **Built to recover** | Memory-safe Rust, a watchdog, and after five crashes in a row the light goes back to its settings or firmware from before by itself (WLED does that too). |
 
 What stays the same: your LEDs and wiring, your settings and presets (it reads WLED's files when you switch), the WLED app, Home
 Assistant, Alexa, Hue, MQTT, IR remotes, buttons, sync with other WLED lights, and screen-sync tools (E1.31, Art-Net, DDP, tpm2.net,
 Adalight). Check [what is not there yet](#limits) before you switch.
 
+## The companion app
+
+A small Windows program for your computer. It draws the effects there and sends them to your lights, **vanilla WLED lights too**.
+
+<img src="docs/images/companion.png" width="680" alt="The companion: three lights switched on at the left, the picture's effects and sliders at the right">
+
+- **Across all, the same on each, or in a room**: one picture over all your lights, each showing the part where it hangs.
+- **Sound for lights without a microphone**: from a phone, from what the computer plays, or the beat from Ableton Link and MIDI.
+- **Films, pictures and shaders**, recording what a light shows, and putting a film on a light that then plays it without the computer.
+- **Smart home**: a Matter bridge for Apple Home, Google Home, Alexa, SmartThings and Home Assistant.
+
+<p>
+  <img src="docs/images/companion-room.png" width="430" alt="In a room: three lights as lines over a moving picture of colored ink">
+  <img src="docs/images/companion-shows.png" width="430" alt="Shows, pictures and shaders: a shader being edited">
+</p>
+
+It has to be built from this repository for now; how, and how to use it: [its README](crates/pixelbus-companion/README.md). It was tried
+with one real light, and with pretend ones for everything that takes several; the smart home part not yet with a real app.
+
 ## Install
 
 The short version (full steps, Wi-Fi setup and going back to WLED in **[docs/INSTALL.md](docs/INSTALL.md)**):
 
-1. **Get the firmware file.** Download `pixelbus-node.bin` from the [latest release](https://github.com/eschwartz92/wled-pixelbus-rs/releases/latest)
-   (or [build it yourself](docs/INSTALL.md#build-it-yourself)).
+1. **Get the firmware file.** Download `pixelbus-node-update.bin` (the firmware with the light's page) from the
+   [latest release](https://github.com/eschwartz92/wled-pixelbus-rs/releases/latest) (or [build it yourself](docs/INSTALL.md#build-it-yourself)).
+   The release is of 2026-12-15: what was made since then (the companion's features, the new speed scale, colors per effect, one sender
+   only) is in this repository and needs a build.
 2. **Back up your light.** On WLED's page, Config > Security & Updates: download the backup of your presets and of your settings.
 3. **Install it over WLED.** Open `http://<your light>/update`, choose the file, tick **Ignore firmware validation** (newer WLED
    versions ask for it because the file is not WLED's), and press Update. The light restarts on the new firmware with your Wi-Fi,
    LEDs and presets.
 4. **Open the light's address** in a browser. That is the new page. The WLED app keeps working as before.
-5. **Turn on the moving previews:** download `fxprev.wasm.gz` from the same release and add it under More > Files on the light.
+5. **Turn on the moving previews:** download `fxprev.wasm.gz` from the same release and add it under Settings > This light > Files on the light.
 
 A board that has never run WLED: install WLED first with WLED's web installer (install.wled.me), then do step 3. To go back to
 WLED later, see [Going back to WLED](docs/INSTALL.md#going-back-to-wled).
@@ -55,46 +85,43 @@ WLED later, see [Going back to WLED](docs/INSTALL.md#going-back-to-wled).
 **Using it:** [docs/USER_GUIDE.md](docs/USER_GUIDE.md) covers the page, the WLED app, your own effects and palettes, Outside, and
 the phone microphone.
 
-## Compared with WLED (C++)
+## Compared with vanilla WLED
 
-Measured on the same board, with the same 30 LEDs, the same way for both firmwares. The full tables, the methods and what each number
-includes are in [RESULTS.md, "Rust and C++ WLED side by side"](RESULTS.md#rust-and-c-wled-side-by-side).
+Both measured on 2026-12-23 on the same board (SP803E, classic ESP32), one after the other over the same Wi-Fi. "Vanilla" is WLED's
+main branch of 2026-12-07 (`c4602b8`), its standard `esp32dev` build. The method, all numbers, and the older comparison with a Govee fork of
+WLED are in [RESULTS.md, "Rust and C++ WLED side by side"](RESULTS.md#rust-and-c-wled-side-by-side).
 
 <!-- COMPARISON:BEGIN -->
-| | Rust (this firmware) | C++ WLED | |
+| | Rust (this firmware) | Vanilla WLED | |
 |---|---:|---:|---|
-| Frame rate, 30 LEDs | 43 fps | 43 fps | same: both limited by the 3.68 ms the strip takes |
-| All built-in effects at full rate | yes (all 223 at 43 fps, 2026-11-17) | yes | |
-| Effects, Solid / Pacifica / Aurora | **0.05 / 0.42 / 0.32 ms** | 0.21 / 0.96 / 0.35 ms | Rust 10-78% less time |
-| Output stage (pixels to LED data, hand-over) | **0.33-0.37 ms** | 0.65-0.80 ms | Rust about 55% less time |
-| CPU per frame, both cores, Solid / Pacifica | **0.64 / 1.05 ms** | 1.00 / 1.71 ms | Rust 19-38% less on all six effects measured |
-| JSON API, median: GET state / GET info / POST state | **24 / 27 / 28 ms** | 32 / 44 / 36 ms | Rust 21-38% less time |
-| Four clients at once (100 requests) | **100 answered, 1.5 s** | 88 answered, 3.1 s | |
-| WebSocket clients (12 tried) | 12 | 12 | |
-| Reset to first HTTP answer | **9.7 s** (LEDs lit at 0.4 s) | 14.7 s | |
-| Free heap at idle (Ethernet, 300 LEDs, 2026-12-08) | **117.7 KB** | 105.6-107.2 KB | Rust ahead (see Memory) |
-| Lowest free heap, 12 WebSockets plus load (same) | **93.3 KB** | 91.8 KB | about even |
-| Firmware image (2026-12-14) | 1.51 MB | 1.36 MB | Rust has more in it (new UI, looks, themes, custom effects, weather) |
-| Same output as the C++ | yes: effects, transitions, realtime and LED encoding compared frame by frame (`crates/difftest`) | | |
+| Frame rate as delivered (42 fps target, 30 LEDs) | 43 fps | 43 fps | same |
+| No limit, 30 LEDs, ten effects | 182-208 fps | **333-374 fps** | vanilla faster |
+| No limit, 300 LEDs, ten effects | 80-106 fps | **105-108 fps** | vanilla up to a third faster; the wire allows about 110 |
+| No limit, 300 LEDs, eight layers: Solid / Colorwaves / Noise Pal / Plasma | 85 / 58 / 62 / 54 fps | **107 / 107 / 107 / 78 fps** | vanilla faster |
+| The same with Pacifica, the heaviest | **31 fps** | 18 fps | Rust faster |
+| JSON API over Wi-Fi, median: GET state / GET info / POST state | 55-60 / 60-64 / 48-55 ms | **44-47 / 50-55 / 42-55 ms** | vanilla about 10 ms quicker |
+| Four clients at once (100 requests) | **100 answered**, 3.6-4.0 s | 84-92 answered, 2.6-3.2 s | Rust answers all |
+| WebSocket clients (12 tried) | 12 | 12 | same |
+| Free heap at idle, 30 / 300 LEDs | 126 / 115 KB | **134 / 132 KB** | vanilla has more free |
+| Lowest free heap under load, 30 / 300 LEDs | 105 / 96 KB | **121 / 116 KB** | vanilla has more free |
+| Firmware | 1.48 MB, and its page (0.12 MB) in the file system | **1.33 MB**, its page in it | Rust has more in it |
 <!-- COMPARISON:END -->
 
-## Verification (2026-12-14)
+## Verification (2026-12-23)
 
 | Check | Result |
 |---|---|
-| Every host test, the comparisons against WLED's C++ included (`cargo test --release --workspace`, in Docker) | **577 passed**, 0 failed, 1 ignored (114 test files) |
-| Host tests: API, simulator, effect engine | **377 passed**, 0 failed |
-| The same with themes and WLED's user_fx effects built in | **329** (API) and **44** (effects) passed |
-| LED output and file system (`pixelbus-core`, `pixelbus-lfs`) | **83 passed**, 1 ignored |
-| Page logic (`tools/ui_runtime_test.js`) | passed |
-| WLED features tracked (`tools/parity_scan.py`) | 1,155 identifiers, all classified: of the 794 that are not settings-page fields, **720 done**, 20 partial, 17 missing, 37 not applicable. All **216 WLED effects** done. |
+| Every host test, the comparisons against WLED's C++ included (`cargo test --release --workspace`, in Docker) | **738 passed**, 0 failed, 1 ignored (111 test programs) |
+| The page in a browser, on the simulator (`tools/ui_*_test.js`) | **26 tests passed**; 3 more need a real light or are not pass or fail, and were not run for this version |
+| Every effect stops at speed 0 and still takes other colors (`crates/pixelbus-fx/tests/stop.rs`) | all 260 (with the optional ones built in) |
+| WLED features tracked (`tools/parity_scan.py`) | 1,155 identifiers, all classified: of those that are not settings-page fields, **721 done**, 19 partial, 17 missing. All **216 WLED effects** done. |
 | WLED usermods | 72: **37 done**, 16 partial, 15 missing, 4 not applicable ([docs/PARITY.md](docs/PARITY.md)) |
-| Firmware image, no Wi-Fi built in | **1,514,064 bytes**, 96.3% of the 1,572,864-byte update slot; 16,488-byte main stack |
-| Light 1: Gledopto GL-C-619WL, 136 Govee G1151 LEDs, in daily use | running, 100 fps under PC screen sync, 86.0 KB free |
-| Light 2: SP803E, 30 WS2812 LEDs, installed from stock WLED 0.15.3 | running, 43 fps, 131.7 KB free |
+| Firmware image, no Wi-Fi built in | **1,466,176 bytes**, 93.2% of the 1,572,864-byte update slot (the page, 124 KB, is kept in the file system); 18,520-byte main stack |
+| Light 1: Gledopto GL-C-619WL, 136 Govee G1151 LEDs, in daily use | the version before this one: about 99 fps under PC screen sync, 59 KB free |
+| Light 2: SP803E, 30 Govee G1151 LEDs | this version: 43 fps, 126 KB free |
 
-The page screenshots above come from the PC simulator (`crates/pixelbus-sim`), which serves the firmware's own page with a simulated
-60-LED strip.
+The pictures above come from the PC simulator (`crates/pixelbus-sim`), which serves the firmware's own page with a simulated
+60-LED strip, and from the companion with pretend lights (`tools/doc_screenshots.js`).
 
 ## Limits
 
@@ -121,12 +148,13 @@ The page screenshots above come from the PC simulator (`crates/pixelbus-sim`), w
 | `crates/pixelbus-lfs` | LittleFS v2 in Rust: reads WLED's file system as it is |
 | `crates/pixelbus-wasm` | the effect engine as WebAssembly, for the page's live previews and the gallery |
 | `crates/pixelbus-sim` | the light on a PC: the engine and the API behind a small server that serves the firmware's page ([README](crates/pixelbus-sim/README.md)) |
+| `crates/pixelbus-companion` | the companion app: draws effects on the computer and sends them to the lights ([README](crates/pixelbus-companion/README.md)) |
 | `crates/difftest` | the comparison against WLED's C++ |
 | `ui-prototype/` | the web page (one HTML file, packed into the firmware) ([README](ui-prototype/README.md)) |
 | `gallery/` | custom effect examples with live previews, and `sound.html` (the phone microphone) |
 | `data/scenes.json` | the looks library |
 
-More documentation: [docs/INSTALL.md](docs/INSTALL.md) (install, Wi-Fi, going back), [docs/USER_GUIDE.md](docs/USER_GUIDE.md) (using
+More documentation: [docs/VS_WLED.md](docs/VS_WLED.md) (feature by feature beside vanilla WLED), [docs/INSTALL.md](docs/INSTALL.md) (install, Wi-Fi, going back), [docs/USER_GUIDE.md](docs/USER_GUIDE.md) (using
 it), [docs/specs/3-effect-format.md](docs/specs/3-effect-format.md) (the custom effect file), [docs/API_CHANGES.md](docs/API_CHANGES.md)
 (what the API adds to WLED's), [docs/PARITY.md](docs/PARITY.md) (WLED feature by feature), [RESULTS.md](RESULTS.md) (what was built,
 measured and checked, newest first), [AGENTS.md](AGENTS.md) (rules for contributors).
@@ -139,6 +167,7 @@ Short form; the details and the image without Wi-Fi are in [docs/INSTALL.md](doc
 # the firmware (in crates/pixelbus-node), with the looks library and themes
 PIXELBUS_NO_BUILTIN_WIFI=1 cargo +esp build --release --features scenes
 espflash save-image --chip esp32 target/xtensa-esp32-none-elf/release/pixelbus-node pixelbus-node.bin
+python ../../tools/fw_bundle.py pixelbus-node.bin   # the update file: the firmware with the page after it
 
 # host tests (on Windows the full workspace runs in Docker: tools/docker_cargo.ps1 test --release --workspace)
 cargo test --release -p pixelbus-api -p pixelbus-fx -p pixelbus-sim
@@ -148,8 +177,8 @@ cargo run --release -p pixelbus-sim -- --leds 30        # --matrix 16x16, --dir 
 ```
 
 Build options: `scenes` (the looks library, themes, weather and WLED's user_fx effects; the normal build), `ethernet-primary` (boards
-with a LAN8720 Ethernet port), `wled-tools` (WLED's palette editor, PixelForge and pixel art pages built in), `ui-from-fs` (the page
-read from the file system, 50 KB smaller image), `mem-info` (memory figures in /json/info), and one option per usermod (`um-...`, listed in
+with a LAN8720 Ethernet port), `wled-tools` (WLED's palette editor, PixelForge and pixel art pages built in), `ui-from-fs` (on by default:
+the page kept in the file system, 79 KB out of the image; `--no-default-features` builds it in), `mem-info` (memory figures in /json/info), and one option per usermod (`um-...`, listed in
 `crates/pixelbus-node/Cargo.toml`). `python tools/feature_matrix.py` checks that every option still compiles. Board tests
 (`tools/*_test.py`, `tools/ui_test.js`) take the light's address from `PIXELBUS_HOST`.
 

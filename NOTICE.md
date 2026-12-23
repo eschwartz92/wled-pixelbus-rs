@@ -10,6 +10,9 @@ WLED app, Home Assistant and other clients work), but it is a separate firmware.
 | Part | Origin | License |
 |---|---|---|
 | The firmware's behavior: effects, palettes, transitions, JSON/HTTP/WebSocket API, sync, realtime, usermods, settings | WLED (`wled00/`, `usermods/`), Christian Schwinne and the WLED contributors, ported function by function | EUPL-1.2 |
+| Effects from open WLED pull requests (`pixelbus-fx/src/community_fx.rs`): VU Meter (Daniel Weigl, wled/WLED#5992), Pendulum (Bob Loeffler, #5939), Elastic Collisions (NPAssoc, #6075), Slit Diffraction (djbacklund, #6096), Liquid (rremigius, #5900), Snakes (Hampus Adolfsson, #5916), Firefly Garden (sudo-kk, #5974) | their authors' contributions to WLED, rewritten in Rust | EUPL-1.2 |
+| Effects from WLED-MM (same file): Multi Comet audio, Popcorn audio, Starburst audio, Fireworks audio (Frank Möhle), Party Jerk (@tonyxforce), Snow Fall (Brandon Butler) | MoonModules/WLED-MM, rewritten in Rust; its effects under GPL-3 (GEQ 3D, Paintbrush) are not used | EUPL-1.2 |
+| 3D Equalizer and Brush Strokes (`pixelbus-fx/src/own_fx.rs`) | written here from what such effects look like, in place of the two above, whose code was not used | EUPL-1.2 |
 | `pixelbus-core` (LED output encoding, bus color math, ABL) | WLEDpixelBus, Damian Schneider (@DedeHai), part of the WLED tree | EUPL-1.2 |
 | Color math in `pixelbus-fx` (`hsv2rgb_rainbow`, `nblend`, the 8/16-bit math) and the FastLED palettes | FastLED (via WLED's `fastled_slim`), Daniel Garcia, Mark Kriegsman and contributors | MIT |
 | Gradient palettes | cpt-city collections, as listed with their authors in WLED's `palettes.cpp` | as given there |
@@ -17,7 +20,9 @@ WLED app, Home Assistant and other clients work), but it is a separate firmware.
 | `pixelbus-lfs` | a Rust implementation of the littlefs v2 on-disk format, checked against littlefs v2.11.3 (Arm Limited and contributors) | littlefs is BSD-3-Clause |
 | WLED's web pages served by the firmware (with `wled-tools`: the palette editor, PixelForge, PixArt, PixelMagic; the usermod page; the DMX map) | as WLED's build generates them, one file per page in `crates/pixelbus-node/wled-ui/` (`tools/patch_wled_ui.py`) | EUPL-1.2; iro.js (James Daniel) MPL-2.0 |
 | The new UI (`ui-prototype/`), the theme effects, the custom-effect format, the gallery, the weather client | this project | EUPL-1.2 |
-| Rust crates the firmware links (esp-hal, esp-wifi/esp-radio, embassy, smoltcp, ...) | their authors, see `Cargo.lock` | MIT or Apache-2.0 |
+| The Sendspin client (`pixelbus-api/src/sendspin`) | written here from the Sendspin specification (Open Home Foundation, Community Specification License); tested against its library aiosendspin (Apache-2.0, not included) | EUPL-1.2 |
+| x25519-dalek and curve25519-dalek; chacha20poly1305, sha2 (RustCrypto) | their authors, see `Cargo.lock` | BSD-3-Clause; MIT or Apache-2.0 |
+| Rust crates the firmware links (esp-hal, esp-wifi/esp-radio, embassy, smoltcp, ...) | their authors, see `Cargo.lock` | MIT or Apache-2.0; smoltcp 0BSD. Changed copies of embassy-net and smoltcp are in `crates/pixelbus-node/vendor` |
 
 ## Services the firmware or its pages may contact
 

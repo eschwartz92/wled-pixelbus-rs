@@ -5,10 +5,49 @@ Status: **format v1 built, 2026-11-16** (loader, engine, files, API names, and t
 way: a layer names a **built-in effect** (`"fx": "Fire 2012"`), not a base and style, because spec 2's base/style dispatch was not built (it saves no flash). Files are `/fx0.json` ... `/fx15.json`
 (a flat file system, as the custom palettes), at most 2 KB; up to four layers; the name inside is what the UI shows. Layers: `fx`, `params` (speed, intensity, c1, c2, c3 as a number, `"@slider"` or
 `{"from":"@slider","range":[lo,hi]}`), `palette` (a number or `"segment"`), `colors` (up to three `[r,g,b]` or `"segment"`), `blend` (top, bottom, add, subtract, difference, average, multiply, divide,
-lighten, darken, screen, overlay, hardlight, softlight, dodge, burn, overlap), `opacity`, `checks`; the file's `sliders` (label and default per slider), `palette.default`, `mods` (the five modifiers).
+lighten, darken, screen, overlay, hardlight, softlight, dodge, burn, overlap), `opacity`, `checks`; the file's `sliders` (label and default per slider), `palette.default`, `mods` (the seven modifiers).
 The effects take ids after the built-in ones in file order; the state writes `"fxn"` with the name and a request takes a name in `"fx"` or `"fxn"`, so presets survive renumbering.
 `docs/specs/effect.schema.json` is the contract (`tools/fx_schema_check.py`), the loader `pixelbus-api/src/custom_fx.rs` the reference, `tools/custom_fx_test.py` the board check.
 Builds on spec 2's modifiers. Below: the original proposal.
+
+## Formulas: `"expr"` (built 2026-12-22)
+
+A layer draws a formula instead of a built-in effect when it has `"expr"` in place of `"fx"`:
+
+```json
+{"expr": {"color": "x + t", "light": "sin(x*2 - t)"}}
+```
+
+`color` is the place in the palette (0 to 255, around again), `light` the brightness (held in 0 to 255; left out: full). Both are worked
+out for every LED of every frame. A formula is one line of whole numbers:
+
+| Can use | What it is |
+|---|---|
+| `x`, `y` | the place along the zone, and its row on a matrix, 0 to 255 |
+| `px`, `py`, `pz` | the place in the room: left to right, from the floor up, front to back, 0 to 255 (below) |
+| `dist`, `angle` | from the middle of the room: how far, and around it seen from the front, 0 to 255 |
+| `i`, `n` | the LED's number, and how many there are |
+| `t` | time: 256 a second with the speed slider at 128, still at 0 |
+| `r` | a random number that stays with the LED |
+| `speed`, `intensity`, `c1`, `c2`, `c3` | the effect's sliders, 0 to 255 |
+| `vol`, `bass`, `mid`, `treble` | the sound, 0 to 255 |
+| `+ - * / %`, `< > <= >= == !=`, `& ^ \|`, `<< >>`, `a ? b : c` | as in C; a division by 0 is 0, `%` is never negative |
+| `sin cos tri` | a wave from 0 to 255; one is 256 long |
+| `noise(a, b)`, `rand(a)`, `min max abs` | soft clouds; a random number for each `a` |
+
+There are no loops, jumps or memory: at most 200 characters, 64 steps and 12 brackets inside each other, so a formula from anywhere
+always ends and can only draw. A wrong one is refused with the place: `at character 3: "foo" is not known`. A formula layer blends, takes a
+palette and an opacity like any other, and may stand beside built-in effects. The compiler is `pixelbus-fx/src/formula.rs`; five of the
+examples are formulas (waves, plasma, comets, fireflies, level).
+
+### Places in the room (2026-12-22)
+
+`/pos.json` tells where each LED hangs: `{"v":1,"xyz":"<six hex digits for each LED>"}`, two digits each for x (left to right), y (from the
+floor up) and z (front to back), in the strip's order; other keys are ignored. One scale for all three, so that a ball stays round.
+`pages/layout.htm` writes it from a shape (a frame, rows, a tree, a pole, a ball, the edge of the ceiling, or drawn by hand),
+`pages/map.htm` from photos, with a second set from the right side for the depth. It is read when it is uploaded, without a restart; `/json/info` then
+has `"places"`, their number. The effects whose names start with 3D and the variables above use it. Without the file a strip is the
+room's diagonal and a matrix a picture on the wall. The light's size and its 2D map stay as they are.
 
 ## What exists that this reuses
 
@@ -23,12 +62,12 @@ Builds on spec 2's modifiers. Below: the original proposal.
 
 A custom effect is **data, not code**: up to four layers, each a base from spec 2 with its style, color source and
 parameters, blended in order, then the modifiers. Parameters are constants or bound to the segment's sliders. No
-loops, no user expressions in version 1: every frame costs at most (layers x the base's cost), which the firmware
+loops (and at first no user expressions; since 2026-12-22 a layer may be a formula, above): every frame costs at most (layers x the base's cost), which the firmware
 knows, and a malformed or hostile file can do nothing but be refused.
 
 Why not a scripting language now: an interpreter that is safe against shared files, bounded in time per pixel at
 120 fps, and small in flash is a project of its own. Version 1 covers what Govee's DIY mode and most "new effect"
-requests are (combinations and re-colorings). The schema reserves `"expr"` for a later version.
+requests are (combinations and re-colorings). `"expr"`, reserved here, became the formulas above, not a language.
 
 ## The file (`/fx/<slug>.json`, at most 2 KB)
 

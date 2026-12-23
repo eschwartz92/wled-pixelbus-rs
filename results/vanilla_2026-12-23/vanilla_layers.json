@@ -1,0 +1,12 @@
+{
+ "name": "vanilla",
+ "version": "17.0.0-devV5",
+ "fps": {},
+ "layers8": {
+  "Solid": 107,
+  "Colorwaves": 107,
+  "Noise Pal": 107,
+  "Pacifica": 18,
+  "Plasma": 78
+ }
+}

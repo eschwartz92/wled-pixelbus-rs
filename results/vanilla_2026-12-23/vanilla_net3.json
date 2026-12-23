@@ -1,0 +1,38 @@
+{
+ "name": "vanilla",
+ "version": "17.0.0-devV5",
+ "leds": 300,
+ "idle_heap": [
+  131744,
+  131472,
+  131744,
+  131756,
+  131736
+ ],
+ "get_state": {
+  "median_ms": 43.7,
+  "p95_ms": 71.7,
+  "fails": 0,
+  "n": 50
+ },
+ "get_info": {
+  "median_ms": 50.1,
+  "p95_ms": 72.1,
+  "fails": 0,
+  "n": 50
+ },
+ "post_state": {
+  "median_ms": 42.1,
+  "p95_ms": 70.5,
+  "fails": 0,
+  "n": 30
+ },
+ "parallel_4x25": {
+  "ok": 92,
+  "fail": 8,
+  "seconds": 2.72
+ },
+ "websocket_clients": 12,
+ "heap_low_under_load": 117720,
+ "heap_after": 131500
+}

@@ -1,0 +1,1 @@
+{"v":1,"name":"Comets","tags":["formula","motion"],"sliders":{"speed":{"label":"Speed","default":90},"intensity":{"label":"Tail","default":180},"c3":{"label":"Comets","default":1}},"palette":{"default":11},"layers":[{"expr":{"color":"x+t/8","light":"255-(t-x*(c3+1)&255)*(264-intensity)/32"}}]}

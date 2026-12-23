@@ -28,9 +28,11 @@ is an upload, not a rebuild of your setup.
 
 ## 1. Get the firmware file
 
-Download **`pixelbus-node.bin`** (about 1.5 MB) from the [latest release](https://github.com/eschwartz92/wled-pixelbus-rs/releases/latest).
-Download **`fxprev.wasm.gz`** too: it makes the look cards move ([after the install](#updating)). The release page gives the
-SHA-256 of both, if you want to check them. The firmware is the normal build, for Wi-Fi controllers. It has no
+Download **`pixelbus-node-update.bin`** (about 1.5 MB) from the [latest release](https://github.com/eschwartz92/wled-pixelbus-rs/releases/latest):
+the firmware with the light's page after it. <!-- AI: --> (Since 2026-12-21 the light keeps its page in its file system, not
+in the firmware; this file brings both.) For a USB install take **`pixelbus-node.bin`**, the firmware alone. Download
+**`fxprev.wasm.gz`** too: it makes the look cards move ([after the install](#updating)). The release page gives the
+SHA-256 of each, if you want to check them. The firmware is the normal build, for Wi-Fi controllers. It has no
 Wi-Fi network in it: the light gets its network from WLED's saved settings, from its setup page, or over USB.
 
 For Ethernet, WLED's usermods or other options, [build it yourself](#build-it-yourself). Build without your Wi-Fi password in the
@@ -46,11 +48,12 @@ The install keeps these files; the backup is for the day you go back to WLED, or
 ## 3a. Install over WLED from the browser
 
 1. Open `http://<your light's address>/update` (WLED's page: Config > Security & Updates > Manual OTA update).
-2. Choose `pixelbus-node.bin`.
+2. Choose `pixelbus-node-update.bin`.
 3. On WLED 0.16 and newer, tick **Ignore firmware validation**. WLED checks that the file is a WLED build, and this one is not.
    WLED 0.15 has no such box and needs nothing.
 4. Press **Update** and wait for the light to restart (about 20 to 70 seconds).
-5. Open the light's address again. You now see the new page. The light kept its Wi-Fi, LED setup, presets and settings.
+5. Open the light's address again. You now see the new page: at its first start the light copies it from the update file into
+   its file system. The light kept its Wi-Fi, LED setup, presets and settings.
 
 Tested this way from stock WLED 0.15.3 on the SP803E: it read WLED's settings (30 LEDs on one output, its push button, the Wi-Fi)
 and ran every effect at full rate.
@@ -74,7 +77,11 @@ python -m esptool --chip esp32 --port COM3 erase_region 0xe000 0x2000
 python -m esptool --chip esp32 --port COM3 --baud 460800 write_flash 0x10000 pixelbus-node.bin
 ```
 
-Never write anything at 0x310000 or above: that is the file system with your settings and presets.
+Never write anything at 0x310000 or above: that is the file system with your settings and presets. Write the plain
+`pixelbus-node.bin` here, not the update file: a long file would reach into the second slot.
+
+The firmware alone has no page: once it runs, open the light's address. It shows **Install this light's page**: choose
+`pixelbus-node-update.bin` (or the page itself, `ui.html.gz`) there. Or from a computer: `python tools/ui_install.py <light>`.
 
 ## 3c. A board that has never run WLED
 
@@ -86,7 +93,7 @@ and the flash layout this firmware needs. Then install this firmware as in [3a](
 - **The light knew your Wi-Fi** (it ran WLED): open its address. Your router lists it, or use `http://<name>.local/` (the
   light's name, `pixelbus-node` at first). The WLED app also finds it by itself.
 - **It has no Wi-Fi yet**: it opens its own network, **`WLED-AP`**, password **`wled1234`**. Join it and open
-  `http://4.3.2.1/`. Then go to **More > Setup**:
+  `http://4.3.2.1/`. Then go to **Settings > Wi-Fi and network > Join another Wi-Fi**:
   1. **Wi-Fi**: scan, pick your network, type the password, **Save and connect**. The light restarts and joins it. If it
      cannot, it opens `WLED-AP` again so you can retry.
   2. **LEDs**: LED type, count, data pin and color order. Saving restarts the light.
@@ -98,15 +105,18 @@ How to use the page and the apps: [USER_GUIDE.md](USER_GUIDE.md).
 
 ## Updating
 
-**More > Firmware**: choose the new `pixelbus-node.bin` and press **Install**. The light writes it to its other slot and
-restarts on it. **Go back to the previous version...** starts the firmware in the other slot again. Settings, presets and your
-own effects stay.
+**Settings > This light > Update**: choose the new `pixelbus-node-update.bin` and press **Install**. The light writes the firmware to its
+other slot and the new page to its file system, checks both, and restarts on them. If anything is wrong with the file, or it is cut
+off, the light keeps the firmware it has. **Go back to the
+previous version...** starts the firmware in the other slot again; its page is still there too (the light keeps the page of
+the firmware before an update). Settings, presets and your own effects stay. The plain `pixelbus-node.bin` installs too,
+but the light then asks for its page after the restart.
 
 The moving previews on the look cards and in Create use the effect engine file `/fxprev.wasm.gz` on the light. Without it the
 cards show the look's colors and the editor says "No preview".
 
 To add it: download `fxprev.wasm.gz` from the [latest release](https://github.com/eschwartz92/wled-pixelbus-rs/releases/latest),
-open **More > Files on the light**, and choose it under "Add or replace a file" (keep its name). When it says "Stored", reload
+open **Settings > This light > Files on the light**, and choose it under "Add or replace a file" (keep its name). When it says "Stored", reload
 the page. Do the same after a firmware update that brings new effects or palettes.
 
 Or build it and put it on the light from a computer:
@@ -121,15 +131,15 @@ python tools/ui_prototype_upload.py <light> --wasm
 Download your backups first. WLED cannot read this firmware's file system: its LittleFS is older than the version this firmware
 writes. In the tests here, WLED formatted the file system on its first start.
 
-1. **More > Pins, backup and restore**: download the settings (`cfg.json`) and the presets (`presets.json`). Save custom
-   palettes (`palette0.json` ...) and effects (`fx0.json` ...) from **More > Files on the light**.
+1. **Settings > This light > Back up and restore**: download the settings (`cfg.json`) and the presets (`presets.json`). Save custom
+   palettes (`palette0.json` ...) and effects (`fx0.json` ...) from **Settings > This light > Files on the light**.
 2. Download WLED's firmware for your board from WLED's releases (for most controllers, the `ESP32` `.bin`).
-3. **More > Firmware**: choose WLED's file, tick **Install even if the file is not made for this firmware**, press **Install**.
+3. **Settings > This light > Update**: choose WLED's file, tick **Install even if the file is not made for this firmware**, press **Install**.
    (Or over USB: `erase_region 0xe000 0x2000`, then `write_flash 0x10000 WLED_..._ESP32.bin`, as in [3b](#3b-install-over-usb).)
 4. WLED starts with an empty file system and opens `WLED-AP` (`wled1234`, `http://4.3.2.1`). Set the Wi-Fi, then
    **Config > Security & Updates > Restore configuration** and **Restore presets** with your files.
 
-The way back over USB has been done on the main test board. The way back through More > Firmware has not been tried yet. It
+The way back over USB has been done on the main test board. The way back through the page has not been tried yet. It
 uses the same update check WLED's own update page uses, with "Ignore firmware validation".
 
 ## Build it yourself
@@ -154,10 +164,13 @@ cd wled-pixelbus-rs/crates/pixelbus-node
 # a file to install or share: no Wi-Fi network in it
 PIXELBUS_NO_BUILTIN_WIFI=1 cargo +esp build --release --features scenes
 espflash save-image --chip esp32 target/xtensa-esp32-none-elf/release/pixelbus-node pixelbus-node.bin
+# the update file: the firmware with the page (crates/pixelbus-node/ui.html.gz) after it
+python ../../tools/fw_bundle.py pixelbus-node.bin
 ```
 
-The first build downloads the crates and builds the standard library, which takes a while; later builds take a minute or two. The file must stay under 1,572,864 bytes
-(the update slot); the normal build is about 1,514,000.
+The first build downloads the crates and builds the standard library, which takes a while; later builds take a minute or two. The firmware must stay under 1,572,864 bytes
+(the update slot); the normal build is about 1,444,000. The page (about 79 KB) is not in it: it is kept in the light's file
+system, and the update file brings it.
 
 For your own lights only, you can build your network in as a fallback when no saved network answers. **That file holds your
 Wi-Fi password: never share or publish it.**
@@ -174,7 +187,7 @@ Build options (add to `--features`, comma-separated):
 | `scenes` | the looks library, the themes, the weather and WLED's user_fx effects (the normal build) |
 | `ethernet-primary` | Ethernet, for controllers with a LAN8720 Ethernet port (set the Ethernet type in Settings) |
 | `wled-tools` | WLED's palette editor, PixelForge and pixel art pages in the firmware (+36 KB). Without it, `python tools/wled_tools_upload.py <light>` puts them on the file system |
-| `ui-from-fs` | the page read from the file system (50 KB smaller firmware; install the page with `tools/ui_install.py`) |
+| `ui-from-fs` | on by default since 2026-12-21: the page (and the scene library, effect groups and settings schema it reads, 79 KB) kept in the file system as `/ui-<hash>.htm.gz`, read when a browser asks for it. `--no-default-features` builds the page into the firmware instead; since 2026-12-23 that fits only without `scenes` |
 | `um-...` | one of WLED's usermods (temperature, PIR, multi-relay, rotary encoder, ...): see `crates/pixelbus-node/Cargo.toml` and the usermod table in [PARITY.md](PARITY.md) |
 
 Every option together does not fit in the slot. `python tools/feature_matrix.py --build` builds the common combinations and checks
@@ -191,6 +204,6 @@ http://localhost:8080/ with a simulated strip ([crates/pixelbus-sim/README.md](.
   itself.
 - **It cannot be reached at all:** install over USB ([3b](#3b-install-over-usb)) and read the serial log at 115200 baud
   (`python -m serial.tools.miniterm COM3 115200`).
-- **Colors are wrong:** More > Setup > LEDs: the LED type and color order; the test step shows red, green and blue.
+- **Colors are wrong:** Settings > LEDs and power > Set up the LEDs step by step: the LED type and color order; the test step shows red, green and blue.
 - **The look cards show plain colors instead of moving previews:** the effect engine file is missing; see [Updating](#updating).
 <!-- AI: end -->

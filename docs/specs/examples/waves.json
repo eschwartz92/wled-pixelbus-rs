@@ -1,0 +1,1 @@
+{"v":1,"name":"Two waves","tags":["formula","calm"],"sliders":{"speed":{"label":"Speed","default":80},"intensity":{"label":"Waves","default":64}},"palette":{"default":51},"layers":[{"expr":{"color":"x/2+t/4","light":"max(sin(x*intensity/32-t),sin(x*intensity/48+t/2)/2)"}}]}

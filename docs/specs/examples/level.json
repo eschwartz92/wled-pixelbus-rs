@@ -1,0 +1,1 @@
+{"v":1,"name":"Level with bass","tags":["formula","sound"],"sliders":{"intensity":{"label":"Bass glow","default":128}},"palette":{"default":11},"layers":[{"expr":{"color":"96-x*3/8","light":"x<vol?255:bass*intensity/512"}}]}

@@ -183,6 +183,16 @@
      "type": "integer",
      "minimum": 0,
      "maximum": 255
+    },
+    "strobe": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 255
+    },
+    "travel": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 255
     }
    }
   },
@@ -193,13 +203,32 @@
    "items": {
     "type": "object",
     "additionalProperties": false,
-    "required": [
-     "fx"
-    ],
     "properties": {
      "fx": {
       "type": "string",
       "description": "a built-in effect's name as /json/eff lists it"
+     },
+     "expr": {
+      "type": "object",
+      "description": "a formula in place of a built-in effect (docs/specs/3-effect-format.md): the place in the palette and the brightness of each LED",
+      "additionalProperties": false,
+      "required": [
+       "color"
+      ],
+      "properties": {
+       "color": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200,
+        "pattern": "^[ -~]+$"
+       },
+       "light": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200,
+        "pattern": "^[ -~]+$"
+       }
+      }
      },
      "params": {
       "type": "object",
@@ -458,7 +487,19 @@
       },
       "maxItems": 3
      }
-    }
+    },
+    "oneOf": [
+     {
+      "required": [
+       "fx"
+      ]
+     },
+     {
+      "required": [
+       "expr"
+      ]
+     }
+    ]
    }
   }
  }

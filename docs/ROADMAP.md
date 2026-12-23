@@ -243,10 +243,9 @@ Open pull requests (checked 2026-12-06; diffs pinned in `tools/upstream_open/`, 
   gamma-only POST keeps the rest). Its I2C part does not apply: the port only reserves the pins and starts no Wire bus;
 - #6016 one-shot transition not kept: the port matched already (board check passes);
 - #5889 1D ledmap default mapping: not applicable, the port sets its matrix at start only (no runtime 1D/2D switch);
-- #5967 realtime following the target refresh rate: the pushed-DDP part matches; WLED's 16 ms gate for un-pushed
-  realtime data (`millis()-getLastShow()>15`) is missing in the port, which shows on every packet. Needs deferred
-  shows in the realtime loop;
+- #5967 realtime following the target refresh rate: ported 2026-12-21 (`pixelbus_rt::frame_gate_ms`, the node defers
+  a show until the gate opens; not with "main segment only"); merged upstream 2026-12-18 unchanged;
 - waiting until they merge: #6002 ABL estimate reported after render, #5997 8-bit overflows in effects (WIP), #6022
-  JSON-defined LED types (Pixel Bus), and the effect PRs #5928/#5901 (Xmas Twinkle, Elastic Collisions), #5916
+  JSON-defined LED types (Pixel Bus), and the effect PRs #5928 (Xmas Twinkle: merged, ported 2026-12-22, as #6067, #5947, #5948, #6055 and #6063)/#5901 (Elastic Collisions), #5916
   Snakes, #5992 VU meter, #5939 Pendulum.
 <!-- AI: end -->
