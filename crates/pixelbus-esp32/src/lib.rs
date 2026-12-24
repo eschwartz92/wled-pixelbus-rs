@@ -56,6 +56,7 @@ impl Codes {
   }
   // AI: end
 
+  #[inline(always)]
   fn required(&self, frame_bytes: usize) -> Option<usize> {
     frame_bytes.checked_mul(8)?.checked_add(self.reset_count)?.checked_add(1)
   }
@@ -85,31 +86,77 @@ impl Codes {
 const RMT_RAM: usize = 0x3FF5_6800;
 const RMT_BLOCK: usize = 64;
 
-/// The pulse codes of a frame as [`Codes::expand`] lays them out (the bits MSB first, the reset gap, the end marker),
-/// worked out one at a time while the RMT memory is filled
-struct Encoder<'a> {
-  codes: &'a Codes,
-  frame: &'a [u8],
+/// One output of a [`Sender`]: its RMT channel (configured by esp-hal) and how far its frame is
+struct Lane {
+  ch: u8,
+  codes: Codes,
+  frame: *const u8,
   bits: usize,
-  /// the codes written so far, of `end`
+  /// the codes written so far, of `end` (the bits MSB first, the reset gap, the end marker, as [`Codes::expand`])
   at: usize,
   end: usize,
+  /// half of the channel's memory in codes, and which half is refilled next (0 or `half`)
+  half: usize,
+  offset: usize,
 }
 
-impl<'a> Encoder<'a> {
-  /// None for an impossible length or reset gap (as [`Codes::expand`] refuses them)
-  fn new(codes: &'a Codes, frame: &'a [u8]) -> Option<Self> {
-    let end = codes.required(frame.len())?;
-    for i in 1..codes.reset_count {
-      pixelbus_core::timing::rmt_reset_code(codes.reset_us, i)?;
-    }
-    Some(Self { codes, frame, bits: frame.len() * 8, at: 0, end })
+impl Lane {
+  #[inline(always)]
+  fn ram(&self) -> *mut PulseCode { (RMT_RAM + self.ch as usize * RMT_BLOCK * 4) as *mut PulseCode }
+
+  /// The channel's interrupt bits (an end, an error, half of the memory sent), and all three cleared with a plain write.
+  /// (Through esp-hal's register closures the compiler, at opt-level "z", put the write into flash: a refill then waited
+  /// for the flash cache, and with two outputs the first frame after a start slipped, 2026-12-23.)
+  #[inline(always)]
+  fn events(&self) -> (u32, u32, u32) { (1 << (3 * self.ch), 1 << (3 * self.ch + 2), 1 << (24 + self.ch)) }
+  #[inline(always)]
+  fn clear(&self) {
+    let (end, err, half) = self.events();
+    // SAFETY: a register that only clears the bits written as 1
+    unsafe { esp_hal::peripherals::RMT::regs().int_clr().as_ptr().write_volatile(end | err | half) };
   }
 
+  /// Ends the frame at the code being sent: an end marker everywhere, and nothing more to write
   #[inline(always)]
-  fn code(&self, i: usize) -> PulseCode {
+  fn cut(&mut self) {
+    for i in 0..self.half * 2 {
+      // SAFETY: the channel's own memory
+      unsafe { self.ram().add(i).write_volatile(PulseCode::end_marker()) };
+    }
+    self.end = self.at;
+  }
+
+  /// Writes the next codes, `n` at most, from `ram` on
+  #[inline(always)]
+  fn fill(&mut self, ram: *mut PulseCode, n: usize) {
+    let k = n.min(self.end - self.at);
+    let mut j = 0;
+    // SAFETY: `ram` points into the channel's RMT memory with room for `n` codes; `frame` holds `bits` bits until the
+    // frame is out ([`Sender::start`])
+    unsafe {
+      // (whole bytes: every piece but the last starts on one)
+      while j + 8 <= k && self.at + j + 8 <= self.bits {
+        let mut byte = *self.frame.add((self.at + j) >> 3);
+        for _ in 0..8 {
+          ram.add(j).write_volatile(if byte & 0x80 != 0 { self.codes.bit1 } else { self.codes.bit0 });
+          byte <<= 1;
+          j += 1;
+        }
+      }
+      while j < k {
+        ram.add(j).write_volatile(self.tail(self.at + j));
+        j += 1;
+      }
+    }
+    self.at += k;
+  }
+
+  /// Code `i` one at a time: the last bits, the reset gap and the end marker
+  #[inline(always)]
+  fn tail(&self, i: usize) -> PulseCode {
     if i < self.bits {
-      if self.frame[i >> 3] & (0x80 >> (i & 7)) != 0 { self.codes.bit1 } else { self.codes.bit0 }
+      // SAFETY: as in `fill`
+      if unsafe { *self.frame.add(i >> 3) } & (0x80 >> (i & 7)) != 0 { self.codes.bit1 } else { self.codes.bit0 }
     } else if i == self.bits {
       self.codes.reset
     } else if i + 1 < self.end {
@@ -119,79 +166,149 @@ impl<'a> Encoder<'a> {
       PulseCode::end_marker()
     }
   }
-
-  /// Writes the next codes, `n` at most, from `ram` on
-  #[inline(always)]
-  fn fill(&mut self, ram: *mut PulseCode, n: usize) {
-    let k = n.min(self.end - self.at);
-    for j in 0..k {
-      // SAFETY: `ram` points into the channel's RMT memory with room for `n` codes
-      unsafe { ram.add(j).write_volatile(self.code(self.at + j)) };
-    }
-    self.at += k;
-  }
-
-  fn done(&self) -> bool { self.at >= self.end }
 }
 
-/// Sends `enc` on RMT channel `ch` (configured by esp-hal, idle): esp-hal's `transmit()` and `poll()` register for
-/// register (`start_send(None, memsize)`, the refill at each threshold event), with the codes from `enc`. `probe` is
-/// called once, its cycles into the transmission, or at the end if it is shorter.
-fn send_encoded<F: FnOnce()>(ch: u8, mut enc: Encoder, probe: &mut Option<(u32, F)>) -> Result<(), Error> {
-  let rmt = esp_hal::peripherals::RMT::regs();
-  let c = ch as usize;
-  let blocks = rmt.chconf0(c).read().mem_size().bits() as usize;
-  let memsize = blocks * RMT_BLOCK;
-  let half = memsize / 2;
-  // SAFETY: the channel's blocks, from its own
-  let ram = unsafe { (RMT_RAM as *mut PulseCode).add(c * RMT_BLOCK) };
-  enc.fill(ram, memsize);
-  let clear = || rmt.int_clr().write(|w| w.ch_tx_end(ch).set_bit().ch_err(ch).set_bit().ch_tx_thr_event(ch).set_bit());
-  clear();
-  rmt.ch_tx_lim(c).modify(|_, w| unsafe { w.tx_lim().bits(half as u16) });
-  rmt.chconf1(c).modify(|_, w| w.tx_conti_mode().clear_bit());
-  rmt.apb_conf().modify(|_, w| w.mem_tx_wrap_en().set_bit());
-  for i in 1..blocks {
-    rmt.chconf1(c + i).modify(|_, w| w.mem_owner().clear_bit());
+/// Up to [`MAX_PARALLEL`] outputs sent at once without anyone waiting for them: [`Sender::start`] fills the RMT memory and
+/// starts the channels, [`Sender::service`] refills a half whenever one has gone out, from the RMT interrupt
+/// ([`Sender::listen`]) or in a loop. The codes are made from the frame's bits as they are needed, so no code buffer (32 bytes
+/// per frame byte) is kept, as WLED's RMT driver does with its translator. Register for register esp-hal's `transmit()`
+/// and `poll()`.
+pub struct Sender {
+  lanes: heapless::Vec<Lane, MAX_PARALLEL>,
+  /// a bit for each lane still sending
+  busy: u8,
+  ok: bool,
+  /// halves refilled after the output had already begun to read them: old codes may have gone out
+  pub late: u32,
+  /// halves refilled for lane 0 in this frame (the wire check starts its window at one)
+  pub refills: u32,
+}
+
+impl Sender {
+  /// The outputs' channels stay as esp-hal configured them, for good
+  pub fn new(outs: impl IntoIterator<Item = RmtOutput<'static>>) -> Self {
+    let rmt = esp_hal::peripherals::RMT::regs();
+    let mut lanes = heapless::Vec::new();
+    for out in outs {
+      core::mem::forget(out.channel);
+      let half = rmt.chconf0(out.index as usize).read().mem_size().bits() as usize * RMT_BLOCK / 2;
+      let _ = lanes.push(Lane { ch: out.index, codes: out.codes, frame: core::ptr::null(), bits: 0, at: 0, end: 0, half, offset: 0 });
+    }
+    Self { lanes, busy: 0, ok: true, late: 0, refills: 0 }
   }
-  rmt.chconf1(c).modify(|_, w| w.mem_owner().clear_bit().mem_rd_rst().set_bit().apb_mem_rst().set_bit().tx_start().set_bit());
-  let t0 = cycles();
-  let mut offset = 0;
-  let r = loop {
-    if probe.as_ref().is_some_and(|(after, _)| cycles().wrapping_sub(t0) >= *after) {
-      if let Some((_, f)) = probe.take() {
-        f();
+
+  pub fn outputs(&self) -> usize { self.lanes.len() }
+
+  /// Codes in half of the first output's memory: the time between two refills
+  pub fn half(&self) -> usize { self.lanes.first().map_or(RMT_BLOCK, |l| l.half) }
+
+  /// Lets the RMT interrupt fire for the outputs' events
+  pub fn listen(&self) {
+    for l in &self.lanes {
+      esp_hal::peripherals::RMT::regs().int_ena().modify(|_, w| w.ch_tx_end(l.ch).set_bit().ch_err(l.ch).set_bit().ch_tx_thr_event(l.ch).set_bit());
+    }
+  }
+
+  /// The longest reset gap of the outputs in CPU cycles: how long the wires rest after a frame that was cut short, so
+  /// the LEDs do not take the next one for the rest of it
+  #[inline(always)]
+  pub fn rest(&self) -> u32 { self.lanes.iter().fold(0, |t, l| t.max(l.codes.reset_us)).saturating_mul(240 * 2) }
+
+  /// Starts a frame: the outputs' parts one after the other, `lens` bytes each. The CPU cycles until it is out, None
+  /// when nothing was started (a wrong length).
+  ///
+  /// # Safety
+  /// `frame` holds all the parts and stays unchanged until [`Sender::service`] says the frame is out; nothing else runs
+  /// `service` meanwhile.
+  #[inline(always)]
+  pub unsafe fn start(&mut self, frame: *const u8, lens: &[usize]) -> Option<u32> {
+    let rmt = esp_hal::peripherals::RMT::regs();
+    let mut at = 0;
+    let mut ticks = 0usize;
+    if lens.len() != self.lanes.len() {
+      return None;
+    }
+    for (l, &len) in self.lanes.iter_mut().zip(lens) {
+      l.end = l.codes.required(len)?;
+      l.bits = len * 8;
+      l.frame = unsafe { frame.add(at) };
+      (l.at, l.offset) = (0, 0);
+      at += len;
+      let bit = |c: PulseCode| (c.length1() + c.length2()) as usize;
+      ticks = ticks.max(l.bits * bit(l.codes.bit0).max(bit(l.codes.bit1)) + l.codes.reset_us as usize * 80);
+      l.fill(l.ram(), l.half * 2);
+    }
+    (self.busy, self.ok, self.refills) = ((1u8 << self.lanes.len()) - 1, true, 0);
+    rmt.apb_conf().modify(|_, w| w.mem_tx_wrap_en().set_bit());
+    for l in &self.lanes {
+      let c = l.ch as usize;
+      l.clear();
+      rmt.ch_tx_lim(c).modify(|_, w| unsafe { w.tx_lim().bits(l.half as u16) });
+      for i in 1..l.half * 2 / RMT_BLOCK {
+        rmt.chconf1(c + i).modify(|_, w| w.mem_owner().clear_bit());
+      }
+      rmt.chconf1(c).modify(|_, w| w.tx_conti_mode().clear_bit());
+    }
+    for l in &self.lanes {
+      // (mem_owner off, mem_rd_rst, apb_mem_rst and tx_start on)
+      let conf = rmt.chconf1(l.ch as usize).as_ptr();
+      // SAFETY: the channel is this output's
+      unsafe { conf.write_volatile(conf.read_volatile() & !(1 << 5) | 1 << 3 | 1 << 4 | 1) };
+    }
+    Some((ticks * 3) as u32) // (240 MHz to the RMT's 80)
+  }
+
+  /// Refills what has gone out. None while the frame is still going out, then once whether it went out whole.
+  #[inline(always)]
+  pub fn service(&mut self) -> Option<bool> {
+    let rmt = esp_hal::peripherals::RMT::regs();
+    let st = rmt.int_raw().read().bits();
+    for (k, l) in self.lanes.iter_mut().enumerate() {
+      if self.busy & (1 << k) == 0 {
+        continue;
+      }
+      let (end, err, half) = l.events();
+      if st & (end | err) != 0 {
+        l.clear();
+        // (an end before the last code was written: the memory ran out under the transmission)
+        self.ok &= st & err == 0 && l.at >= l.end;
+        self.busy &= !(1 << k);
+      } else if st & half != 0 {
+        // SAFETY: as in `clear`
+        unsafe { rmt.int_clr().as_ptr().write_volatile(half) };
+        if l.at < l.end {
+          l.fill(l.ram().wrapping_add(l.offset), l.half);
+          // (the output reads the other half now; if it is in this one, it may have sent codes of the piece before)
+          let read = (rmt.chstatus(l.ch as usize).read().bits() as usize >> 12 & 0x3FF).wrapping_sub(l.ch as usize * RMT_BLOCK);
+          if read.wrapping_sub(l.offset) < l.half {
+            self.late = self.late.wrapping_add(1);
+            self.ok = false;
+            // (every refill after it would be late too, and the LEDs would show old codes to the end of the frame)
+            l.cut();
+          }
+          l.offset = l.half - l.offset;
+          self.refills += (k == 0) as u32;
+        }
       }
     }
-    let st = rmt.int_raw().read();
-    if st.ch_tx_end(ch).bit() {
-      // (an end before the last code was written: the memory ran out under the transmission)
-      break if enc.done() { Ok(()) } else { Err(Error::TransmissionError) };
-    }
-    if st.ch_err(ch).bit() {
-      break Err(Error::TransmissionError);
-    }
-    if st.ch_tx_thr_event(ch).bit() {
-      rmt.int_clr().write(|w| w.ch_tx_thr_event(ch).set_bit());
-      if !enc.done() {
-        // SAFETY: offset is 0 or half: one half of the channel's memory
-        enc.fill(unsafe { ram.add(offset) }, half);
-        offset = half - offset;
-      }
-    }
-  };
-  if let Some((_, f)) = probe.take() {
-    f();
+    (self.busy == 0).then_some(self.ok)
   }
-  clear();
-  r
+
+  /// Gives a frame up that never ended (its interrupt lost, a stuck channel)
+  pub fn abort(&mut self) {
+    for l in &mut self.lanes {
+      l.cut();
+      l.clear();
+    }
+    self.busy = 0;
+  }
 }
 // AI: end
 
 pub struct RmtOutput<'ch> {
   channel: Option<Channel<'ch, Blocking, Tx>>,
   codes: Codes,
-  /// the RMT channel number (for [`RmtOutput::show_direct`])
+  /// the RMT channel number (for [`Sender`])
   index: u8,
 }
 
@@ -200,30 +317,10 @@ impl<'ch> RmtOutput<'ch> {
   pub fn new(channel: Channel<'ch, Blocking, Tx>, timing: &LedTiming) -> Self { Self { channel: Some(channel), codes: Codes::new(timing), index: 0 } }
 
   // AI: below section was generated by an AI
-  /// The RMT channel number `channel` was created from (0 unless set; [`RmtOutput::show_direct`] drives its registers)
+  /// The RMT channel number `channel` was created from (0 unless set; [`Sender`] drives its registers)
   pub fn with_index(mut self, index: u8) -> Self {
     self.index = index;
     self
-  }
-
-  /// [`RmtOutput::show`] without the frame's pulse codes in memory: the RMT memory is filled straight from the frame's
-  /// bits, the first time whole and then half at a time at each threshold, as esp-hal's `TxTransaction::poll()` refills
-  /// it from a slice (WLED's RMT driver does the same with its translator). The pulse-code buffer, 32 bytes per frame
-  /// byte, is not needed. Blocks until the reset gap is out.
-  pub fn show_direct(&mut self, frame: &[u8]) -> Result<(), Error> { self.send_direct(frame, None::<(u32, fn())>) }
-
-  /// [`RmtOutput::show_probe`] without the pulse codes in memory (see [`RmtOutput::show_direct`])
-  pub fn show_probe_direct(&mut self, frame: &[u8], after_cycles: u32, probe: impl FnOnce()) -> Result<(), Error> {
-    self.send_direct(frame, Some((after_cycles, probe)))
-  }
-
-  fn send_direct<F: FnOnce()>(&mut self, frame: &[u8], mut probe: Option<(u32, F)>) -> Result<(), Error> {
-    // (the channel is held for the transmission; its configuration is esp-hal's)
-    if self.channel.is_none() {
-      return Err(Error::InvalidArgument);
-    }
-    let enc = Encoder::new(&self.codes, frame).ok_or(Error::InvalidArgument)?;
-    send_encoded(self.index, enc, &mut probe)
   }
   // AI: end
 
@@ -260,78 +357,13 @@ impl<'ch> RmtOutput<'ch> {
     }
   }
 }
-/// Most outputs [`show_many`] sends at once
+/// Most outputs a [`Sender`] sends at once
 pub const MAX_PARALLEL: usize = 4;
 
 /// The TX configuration for one of `n` outputs sent together: the 4 memory blocks shared out (2 each for two
 /// outputs, on channels 0 and 2; 1 each for three or four, on channels 0..3)
 pub fn tx_config_shared(n: usize) -> TxChannelConfig { tx_config().with_memsize(if n <= 1 { 4 } else if n == 2 { 2 } else { 1 }) }
 
-// AI: below section was generated by an AI
-/// Several outputs at once (their RMT channels run in parallel, as WLED's buses do): each frame expanded into its
-/// codes, every transmission started, then all refilled until the last one ends. At most [`MAX_PARALLEL`].
-pub fn show_many(outs: &mut [RmtOutput<'_>], frames: &[&[u8]], codes: &mut [&mut [PulseCode]]) -> Result<(), Error> {
-  if !pixelbus_core::timing::rmt_batch_lengths_match(outs.len(), frames.len(), codes.len(), MAX_PARALLEL) {
-    return Err(Error::InvalidArgument);
-  }
-  if outs.iter().any(|out| out.channel.is_none()) { return Err(Error::InvalidArgument); }
-  // validate every frame before starting a channel, so invalid inputs cannot send a partial batch.
-  for ((output, frame), buffer) in outs.iter().zip(frames).zip(codes.iter()) {
-    if output.codes.required(frame.len()).is_none_or(|n| n > buffer.len()) {
-      return Err(Error::InvalidArgument);
-    }
-  }
-  let n = outs.len();
-  let mut lens = [0usize; MAX_PARALLEL];
-  for i in 0..n {
-    lens[i] = outs[i].codes.expand(frames[i], codes[i])?;
-  }
-  let codes: &[&mut [PulseCode]] = codes;
-  let mut res = Ok(());
-  let mut txs: [Option<esp_hal::rmt::TxTransaction<'_, '_>>; MAX_PARALLEL] = core::array::from_fn(|_| None);
-  for i in 0..n {
-    let Some(ch) = outs[i].channel.take() else {
-      res = Err(Error::InvalidArgument);
-      continue;
-    };
-    match ch.transmit(&codes[i][..lens[i]]) {
-      Ok(tx) => txs[i] = Some(tx),
-      Err((e, ch)) => {
-        outs[i].channel = Some(ch);
-        res = Err(e);
-      }
-    }
-  }
-  let mut done = [false; MAX_PARALLEL];
-  loop {
-    let mut all = true;
-    for i in 0..n {
-      if let (Some(tx), false) = (&mut txs[i], done[i]) {
-        if tx.poll() {
-          done[i] = true;
-        } else {
-          all = false;
-        }
-      }
-    }
-    if all {
-      break;
-    }
-  }
-  for i in 0..n {
-    if let Some(tx) = txs[i].take() {
-      match tx.wait() {
-        Ok(ch) => outs[i].channel = Some(ch),
-        Err((e, ch)) => {
-          outs[i].channel = Some(ch);
-          res = Err(e);
-        }
-      }
-    }
-  }
-  res
-}
-// AI: end
 
 impl<'ch> RmtOutput<'ch> {
   /// [`RmtOutput::show`] that calls `probe` once, `after_cycles` CPU cycles into the transmission, while keeping the

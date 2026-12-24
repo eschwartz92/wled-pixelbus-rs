@@ -99,6 +99,8 @@ pub(crate) struct Stage<'a> {
   off_network: pixelbus_rt::broadcast::OffNetworkState,
   /// asynchronous physical output failures can arrive after the off frame was queued.
   off_physical: pixelbus_core::bus::OffOutputState,
+  /// the last effect frame was drawn on the second core // AI
+  core1_frame: bool,
 
   pub counts: Counts,
   second: Instant,
@@ -155,6 +157,7 @@ impl<'a> Stage<'a> {
       off_frame_sent: false,
       off_network: Default::default(),
       off_physical: Default::default(),
+      core1_frame: false,
       counts: Counts::default(),
       second: now,
       only: (None, now),
@@ -178,7 +181,7 @@ impl<'a> Stage<'a> {
     let send_err = ledcore::take_errors();
     if crate::WIRE_CHECK {
       let [w, b, bad, wrong] = ledcore::take_wire_stats();
-      println!("wire: {} windows, {} bits, {} with wrong bits ({} bits)", w, b, bad, wrong);
+      println!("wire: {} windows, {} bits, {} with wrong bits ({} bits), {} late refills since the start", w, b, bad, wrong, ledcore::late());
     }
     // (under the realtime override the effects are shown, not the realtime frames: their own count stands)
     let realtime = c.frames > 0 || (self.live() && !overridden());
@@ -383,7 +386,12 @@ impl<'a> Stage<'a> {
     let now = Instant::now();
     // WLED continues serving network input while off, but avoids repeatedly rendering/sending a black digital frame.
     let off_idle = light(|l| l.bri == 0) && !self.off_refresh && !self.live();
-    let wait = if off_idle { Duration::from_millis(25) } else { self.due().saturating_duration_since(now).max(MIN_FRAME_DELAY) };
+    let wait = if off_idle || ledcore::held() { Duration::from_millis(25) } else {
+      // AI: (after a frame drawn on the second core, during which the network ran, no more than what is left of the period,
+      // itself 2 ms at least)
+      let left = self.due().saturating_duration_since(now);
+      if self.core1_frame { left } else { left.max(MIN_FRAME_DELAY) }
+    };
     let wait = self.smooth.due_in(now_ms()).map_or(wait, |ms| wait.min(Duration::from_millis(ms as u64)));
     self.pending.map_or(wait, |at| wait.min(at.saturating_duration_since(now)))
   }
@@ -477,7 +485,15 @@ impl<'a> Stage<'a> {
 
   /// A frame of the effects into the outputs. `realtime_main`: around the main segment, which realtime data fills.
   async fn effects(&mut self, realtime_main: bool) {
-    let Self { bus, gl, gamma, gamma_use, smooth, map, frame: frame_px, show, relay, custom, images, random_palette, target, abl, off_network, off_physical, .. } = self;
+    // (while an update is written the LEDs stand still, and the first core belongs to the upload)
+    if ledcore::held() {
+      self.frame_start = Instant::now();
+      return;
+    }
+    let t_room = Instant::now();
+    ledcore::room().await; // AI: (the frame before still waits for the wire)
+    if TEST_HOOKS { perf::part(16, t_room); }
+    let Self { bus, gl, gamma, gamma_use, smooth, map, frame: frame_px, show, relay, custom, images, random_palette, target, abl, off_network, off_physical, core1_frame, .. } = self;
     let (map, custom) = (&map.0, &custom.0);
     let frame_time = self.frame_time;
     let rng = esp_hal::rng::Rng::new();
@@ -569,6 +585,7 @@ impl<'a> Stage<'a> {
     if let Some(l) = &links { l.set(&mut show.segs, &target.0); }
     // the effects on the second core (as the C++ runs its loop there), unless a segment reads files
     let core1_output = !show.uses_files();
+    *core1_frame = core1_output; // AI
     let bri_t16 = if !core1_output {
       show.frame_without_transitions(&frame, &gamma.inv, &mut || rng.random(), frame_px)
     } else {
@@ -928,7 +945,9 @@ pub(crate) fn show_bus<'a>(
 ) -> &'a [u8] {
   if TEST_HOOKS {
     // (/test/leds: each LED's color as set, for the board checks of the LED maps)
-    critical_section::with(|cs| *TEST_LEDS.borrow_ref_mut(cs) = (0..leds().count as u32).map(|i| bus.get_pixel_color(gamma, i)).collect());
+    // AI: (gathered outside the lock, which holds up the LED refill)
+    let now: Vec<u32> = (0..leds().count as u32).map(|i| bus.get_pixel_color(gamma, i)).collect();
+    let _before = critical_section::with(|cs| core::mem::replace(&mut *TEST_LEDS.borrow_ref_mut(cs), now));
   }
   let (frame, ma) = bus.show(gl, pwm_gamma, use_abl, abl_max, outputs::network_ip() != 0, painted.map(|f| (f, &*gamma)));
   PWR_MA.store((ma as u32 + pixelbus_core::bus::MA_FOR_ESP).min(u16::MAX as u32) as u16, Ordering::Relaxed);

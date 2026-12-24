@@ -1510,7 +1510,7 @@ async fn route(method: &[u8], target: &[u8], etag: Option<&[u8]>, body: &[u8], o
         let from = arg(query, "from").and_then(|f| f.parse::<usize>().ok()).unwrap_or(0).min(v.len());
         let v = &v[from..(from + 256).min(v.len())];
         let c = &crate::audio::MIC_COUNTS;
-        let _ = write!(w, "{{\"batches\":{},\"full\":{},\"stalled\":{},\"fft_us\":{},\"core1_stack\":{},\"samples\":[", c[0].load(Ordering::Relaxed), c[1].load(Ordering::Relaxed), c[2].load(Ordering::Relaxed), c[3].swap(0, Ordering::Relaxed), crate::ledcore::stack_used());
+        let _ = write!(w, "{{\"batches\":{},\"full\":{},\"stalled\":{},\"fft_us\":{},\"core1_stack\":{},\"rmt_late\":{},\"samples\":[", c[0].load(Ordering::Relaxed), c[1].load(Ordering::Relaxed), c[2].load(Ordering::Relaxed), c[3].swap(0, Ordering::Relaxed), crate::ledcore::stack_used(), crate::ledcore::late());
         for (i, x) in v.iter().enumerate() {
           let _ = write!(w, "{}{}", if i > 0 { "," } else { "" }, x);
         }

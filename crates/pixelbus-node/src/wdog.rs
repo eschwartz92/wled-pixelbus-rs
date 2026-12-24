@@ -26,8 +26,14 @@ static RWDT: Mutex<RefCell<Option<Rwdt>>> = Mutex::new(RefCell::new(None));
 
 /// Arms the watchdog (from the first core, before `task` is spawned)
 pub fn start(rtc: &mut Rtc<'static>) {
-  rtc.set_interrupt_handler(timed_out);
   let mut w = core::mem::replace(&mut rtc.rwdt, unsafe { core::mem::zeroed() });
+  // (Its flag first: the RTC part keeps it over a software restart. Left by a crash that also ran the watchdog out, it
+  // set the handler off right here, at every start, in either firmware slot, until the power was cut: a boot loop that
+  // going back to the firmware before could not end. SP803E, 2026-12-23.)
+  w.disable();
+  w.feed();
+  w.clear_interrupt();
+  rtc.set_interrupt_handler(timed_out);
   w.set_timeout(RwdtStage::Stage0, esp_hal::time::Duration::from_secs(TIMEOUT_S));
   w.set_timeout(RwdtStage::Stage1, esp_hal::time::Duration::from_secs(2));
   w.enable();

@@ -35,7 +35,7 @@ pub static PALETTE_SUM: core::sync::atomic::AtomicU32 = core::sync::atomic::Atom
 pub static COMPOSE_SUM: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);
 /// the encode and submit stages in parts (microseconds summed over the frames): brightness, the live copy and color
 /// settings, the pixel loop, the relay, show_bus, the hand-over to the second core
-pub static PARTS: [core::sync::atomic::AtomicU32; 14] = [const { core::sync::atomic::AtomicU32::new(0) }; 14];
+pub static PARTS: [core::sync::atomic::AtomicU32; 18] = [const { core::sync::atomic::AtomicU32::new(0) }; 18];
 pub fn part(k: usize, since: embassy_time::Instant) -> embassy_time::Instant {
   let now = embassy_time::Instant::now();
   PARTS[k].fetch_add((now - since).as_micros() as u32, core::sync::atomic::Ordering::Relaxed);
@@ -134,6 +134,10 @@ pub fn write_json(w: &mut dyn Write, reset: bool, raw: bool, wire_us: u32, targe
         }
         w.write_str("]")?;
       }
+      // AI: (between the frames: the loop's own turn, the wait for a packet, the wait for the wire; and the refill interrupt)
+      let l = |k: usize| PARTS[k].load(core::sync::atomic::Ordering::Relaxed) / n;
+      let (calls, cycles, worst) = crate::ledcore::take_isr();
+      write!(w, r#","between":[{},{},{}],"isr":[{calls},{},{}]"#, l(14), l(15), l(16), cycles / calls.max(1), worst)?;
       write!(w, r#","parts_mean":[{},{},{},{},{},{}]"#, PARTS[0].load(core::sync::atomic::Ordering::Relaxed) / n, PARTS[1].load(core::sync::atomic::Ordering::Relaxed) / n, PARTS[2].load(core::sync::atomic::Ordering::Relaxed) / n, PARTS[3].load(core::sync::atomic::Ordering::Relaxed) / n, PARTS[4].load(core::sync::atomic::Ordering::Relaxed) / n, PARTS[5].load(core::sync::atomic::Ordering::Relaxed) / n)?;
       // the jobs on the second core: the effects' own time and from posting to the end, the output's the same
       let l = |k: usize| PARTS[k].load(core::sync::atomic::Ordering::Relaxed) / n;

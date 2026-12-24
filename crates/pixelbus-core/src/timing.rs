@@ -67,13 +67,9 @@ pub const fn rmt_codes_required_with_reset(frame_bytes: usize, reset_us: u32) ->
   }
 }
 
-/// pixel storage, staging frame, two handoff frames, and RMT pulse-code storage.
-pub const fn rmt_output_memory(frame_bytes: usize, reset_us: u32, code_bytes: usize) -> Option<usize> {
-  let Some(codes) = rmt_codes_required_with_reset(frame_bytes, reset_us) else { return None };
-  let Some(frames) = frame_bytes.checked_mul(4) else { return None };
-  let Some(code_storage) = codes.checked_mul(code_bytes) else { return None };
-  frames.checked_add(code_storage)
-}
+/// pixel storage, staging frame and two handoff frames. (No pulse codes: they are made while the frame goes out, straight
+/// into the RMT's own memory.)
+pub const fn rmt_output_memory(frame_bytes: usize) -> Option<usize> { frame_bytes.checked_mul(4) }
 // AI: end
 
 /// Checks the minimum capacity for a one-code reset; longer gaps require `rmt_codes_required_with_reset`.
@@ -225,11 +221,10 @@ mod tests {
   }
 
   #[test]
-  fn rmt_output_memory_accounts_for_staging_and_long_reset_codes() {
-    assert_eq!(rmt_output_memory(338, 300, 4), Some(338 * 4 + (338 * 8 + 2) * 4));
-    assert_eq!(rmt_output_memory(0, 820, 4), Some(12));
-    assert_eq!(rmt_output_memory(usize::MAX, 300, 4), None);
-    assert_eq!(rmt_output_memory(1, 300, usize::MAX), None);
+  fn rmt_output_memory_accounts_for_staging_and_handoff_frames() {
+    assert_eq!(rmt_output_memory(338), Some(338 * 4));
+    assert_eq!(rmt_output_memory(0), Some(0));
+    assert_eq!(rmt_output_memory(usize::MAX), None);
   }
 
   #[test]

@@ -22,6 +22,7 @@ pixelbus-core = { path = "../pixelbus-core" }
 esp-hal = { version = "1.2.2", default-features = false, features = ["esp32", "unstable", "rt", "float-save-restore"] } # AI: (pixelbus-node has its own exception handler)
 esp-bootloader-esp-idf = { version = "0.6.0", features = ["esp32"] }
 esp-println = { version = "0.18.0", features = ["esp32"] }
+heapless = "0.9.3" # AI: (a Sender's outputs; already in the tree)
 esp-backtrace = { version = "0.20.0", features = ["esp32", "println"] }
 
 [profile.release]

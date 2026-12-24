@@ -2,14 +2,18 @@
 # Patched crates
 
 `embassy-net/` is [embassy-net](https://github.com/embassy-rs/embassy) 0.9.1, as published on crates.io, under its own
-licence (MIT or Apache-2.0, at your choice), used through `[patch.crates-io]` in `../Cargo.toml`. One change, marked
-`// AI:` in `src/lib.rs` (`new`):
+licence (MIT or Apache-2.0, at your choice), used through `[patch.crates-io]` in `../Cargo.toml`. Two changes, marked
+`// AI:`, in `src/lib.rs` (`new`) and `src/udp.rs` (`with_quiet`):
 
 - The socket table is built in place in `StackResources`. The published code writes `[SocketStorage::EMPTY; SOCK]`,
   an array it first builds on the stack: 352 bytes a socket, 9 KB for the node's 26. `new` is generic, so the copy that
   runs is compiled in the node at opt-level "z", which keeps that temporary. It was the deepest point of the node's start
   (`new_stack`'s frame: 11,920 bytes) and left only a few hundred bytes of the 16.7 KB main stack; on 2026-12-21 a
   688-byte larger `main` overflowed it at every start ("Detected a write to the stack guard value", RESULTS.md).
+- Asking a UDP socket whether a packet is there (`poll_recv_ready`) no longer wakes the stack's runner. The published code
+  wakes it on every look, so the node's main loop, which looks at its ports once a frame, ran the whole network stack
+  once a frame too, about 0.5 ms (2026-12-23: 30 LEDs from 272 to 398 frames a second with this change alone). A look takes nothing
+  out of the socket, so there is nothing for the runner to do.
 
 `smoltcp/` is [smoltcp](https://github.com/smoltcp-rs/smoltcp) 0.13.1, as published on crates.io, under its own licence (0BSD), without its
 examples, benches and network simulation. One change, in `src/iface/interface/tcp.rs` (`process_tcp`), with its test in `tests/ipv4.rs`:
