@@ -494,6 +494,7 @@ impl<'a> Stage<'a> {
       self.frame_start = Instant::now();
       return;
     }
+    let due = self.due(); // AI
     let t_room = Instant::now();
     ledcore::room().await; // AI: (the frame before still waits for the wire)
     if TEST_HOOKS { perf::part(16, t_room); }
@@ -516,7 +517,10 @@ impl<'a> Stage<'a> {
       return;
     }
     let frame_start = Instant::now();
-    self.frame_start = frame_start;
+    // AI: (a frame a little late, as a timer wakes this task 0.2 to 0.5 ms after its time, counts as begun when it was due: the
+    // next one is not late by that too. Two frames are half a period apart at least)
+    let late = frame_start.saturating_duration_since(due);
+    self.frame_start = if frame_start >= due && late < Duration::from_micros(self.frame_time as u64 * 500) { due } else { frame_start };
     let now_ms = frame_start.as_millis() as u32;
     // (the frame loop's own code in IRAM, see `in_iram`)
     in_iram(|| {
