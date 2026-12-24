@@ -191,7 +191,7 @@ async fn main(spawner: Spawner) -> ! {
       loop { Timer::after(Duration::from_secs(60)).await; }
     }
     codes.resize(code_len, PulseCode::end_marker());
-    let Some([_staging, first, second]) = pixelbus_api::leds::allocate_rmt_frames(len) else {
+    let Some([first, second]) = pixelbus_api::leds::allocate_rmt_frames(len) else {
       println!("ethernet probe: RMT handoff allocation failed");
       loop { Timer::after(Duration::from_secs(60)).await; }
     };

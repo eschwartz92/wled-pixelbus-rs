@@ -781,7 +781,7 @@ impl<'a> Stage<'a> {
       if TEST_HOOKS {
         perf::part(2, t);
       } // AI: (the paint alone: the pixels into the buses' buffers)
-      let _ = ledcore::submit(show_bus(bus, gl, gamma, gamma_use.pwm(), abl.0, abl.1, whole.then_some(&frame_px[..])));
+      let _ = show_bus(bus, gl, gamma, gamma_use.pwm(), abl.0, abl.1, whole.then_some(&frame_px[..]));
       if TEST_HOOKS { perf::part(6, t); }
       #[cfg(feature = "paint-selfcheck")]
       if whole {
@@ -999,24 +999,24 @@ fn in_iram<R>(f: impl FnOnce() -> R) -> R { f() }
 // (in IRAM: run every frame, so it never waits for the flash cache)
 /// `painted`: the frame [`Buses::paint_gamma`] painted (a brightness limit paints it again)
 #[esp_hal::ram]
-pub(crate) fn show_bus<'a>(
-  bus: &'a mut Buses,
+pub(crate) fn show_bus(
+  bus: &mut Buses,
   gl: &BusGlobals,
   gamma: &pixelbus_core::color::Gamma,
   pwm_gamma: Option<f32>,
   use_abl: bool,
   abl_max: u16,
   painted: Option<&[u32]>,
-) -> &'a [u8] {
+) -> Option<u32> {
   if TEST_HOOKS {
     // (/test/leds: each LED's color as set, for the board checks of the LED maps)
     // AI: (gathered outside the lock, which holds up the LED refill)
     let now: Vec<u32> = (0..leds().count as u32).map(|i| bus.get_pixel_color(gamma, i)).collect();
     let _before = critical_section::with(|cs| core::mem::replace(&mut *TEST_LEDS.borrow_ref_mut(cs), now));
   }
-  let (frame, ma) = bus.show(gl, pwm_gamma, use_abl, abl_max, outputs::network_ip() != 0, painted.map(|f| (f, &*gamma)));
+  let ma = bus.show(gl, pwm_gamma, use_abl, abl_max, outputs::network_ip() != 0, painted.map(|f| (f, &*gamma)));
   PWR_MA.store((ma as u32 + pixelbus_core::bus::MA_FOR_ESP).min(u16::MAX as u32) as u16, Ordering::Relaxed);
-  frame
+  ledcore::submit(bus.rmt_frames())
 }
 
 /// `getMappedPixelIndex()`: the LED of a frame position by the LED map in use (ledmap.rs; beyond it, the position)
@@ -1051,7 +1051,7 @@ fn paint_realtime(bus: &mut Buses, gl: &BusGlobals, gamma: &Gamma, pwm: Option<f
   LIVE_GEN.fetch_add(1, Ordering::Relaxed);
   #[cfg(feature = "dmx-output")]
   dmx_serial::render(frame, map);
-  let shown = ledcore::submit(show_bus(bus, gl, gamma, pwm, abl.0, abl.1, whole.then_some(frame)));
+  let shown = show_bus(bus, gl, gamma, pwm, abl.0, abl.1, whole.then_some(frame));
   #[cfg(feature = "paint-selfcheck")]
   if whole {
     crate::paint_self_check(bus, gl, gamma, frame);
