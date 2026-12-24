@@ -389,6 +389,7 @@ impl Buses {
   // AI: end
 
   /// The one-wire buses' encoded frames' first bytes into `info` (made by [`Buses::info`])
+  #[esp_hal::ram] // AI: (each frame, under the lock)
   pub fn refresh_info(&self, info: &mut [pixelbus_api::BusInfo]) {
     for (&(_, _, slot), b) in self.slots.iter().zip(info) {
       if let (Slot::Digital(k), Some(o)) = (slot, &mut b.one_wire) {
@@ -615,6 +616,16 @@ impl Buses {
     }
     // (info's "leds.bus[].hex": the encoded frames as they go out)
     critical_section::with(|cs| self.refresh_info(&mut BUS_INFO.borrow_ref_mut(cs)));
+    if !(self.pwm.is_empty() && self.onoff.is_empty() && self.net.is_empty()) {
+      self.show_slow(gl, pwm_gamma, network_up);
+    }
+    (&self.rmt_frame, ma)
+  }
+
+  /// AI: [`Self::show`]'s analog, on/off and network buses (out of IRAM: few lights have one, and the first two are quick
+  /// against the float gamma and the third against the network)
+  #[inline(never)]
+  fn show_slow(&mut self, gl: &BusGlobals, pwm_gamma: Option<f32>, network_up: bool) {
     for (p, first) in &self.pwm {
       let mut regs = p.show(gl, &mut self.kelvin, pwm_gamma);
       if p.reversed() {
@@ -664,7 +675,6 @@ impl Buses {
       }
       if any_pressure { self.network_start = (self.network_start + 1) % self.net.len(); }
     }
-    (&self.rmt_frame, ma)
   }
   // AI: end
 }

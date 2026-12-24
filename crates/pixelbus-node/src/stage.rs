@@ -136,6 +136,7 @@ struct Now {
 }
 
 impl Now {
+  #[esp_hal::ram]
   fn read() -> Self {
     critical_section::with(|cs| {
       let (l, c) = (LIGHT.borrow_ref(cs), CONFIG.borrow_ref(cs));
@@ -590,7 +591,7 @@ impl<'a> Stage<'a> {
             Some(ms) => Global { transition_ms: ms, ..t.1 },
             None => t.1,
           };
-          show.apply(&t.0, &global, now_ms, &random_palette.current, pixelbus_fx::Palettes { custom, usermod: audio::palettes().get() });
+          apply(show, &t, &global, now_ms, &random_palette.current, custom);
           if global.transition_ms == 0 && (!realtime_main || !config(|c| c.realtime.force_max_bri)) {
             self.direct = false;
             self.bri = show.bri.bri_t;
@@ -677,26 +678,7 @@ impl<'a> Stage<'a> {
       // AI: (the marker over the look, "mk": over the usermods', under WLED's clock)
       marker.draw(frame_px);
       timer.draw(frame_px, now_ms); // AI: (the timer's time over all of it, "tmr")
-      if overlay.current == 1 {
-        let (secondary, overlay_solid_black) = light(|l| {
-          (
-            l.segs[l.first_selected()].seg.colors[1],
-            l.segs().iter().filter(|s| s.is_active()).all(|s| s.seg.mode == 0 && s.seg.colors[0] == 0),
-          )
-        });
-        let (overlay_time, countdown) = critical_section::with(|cs| {
-          let c = CONFIG.borrow_ref(cs);
-          let mut clock = CLOCK.borrow_ref_mut(cs);
-          let now = clock.toki.second(now_ms);
-          let t = c.countdown.display_time(now_ms, &mut clock).unwrap_or(show.local_time);
-          (t, c.countdown.mode.then_some((now, c.countdown.time)))
-        });
-        if let Some((now, target)) = countdown {
-          pixelbus_api::overlay::draw_countdown(frame_px, overlay, now, target, secondary, overlay_solid_black);
-        } else {
-          pixelbus_api::overlay::draw(frame_px, overlay, overlay_time, bri_t, overlay_solid_black);
-        }
-      }
+      if overlay.current == 1 { clock_overlay(overlay, frame_px, now_ms, show.local_time, bri_t); }
       SHOWN_BRI.store(bri_t, Ordering::Relaxed);
       OLD_BRI.store(show.bri.bri_old, Ordering::Relaxed);
       let t_sg = if TEST_HOOKS { perf::part(4, t_ov) } else { frame_start };
@@ -819,6 +801,37 @@ impl<'a> Stage<'a> {
     self.counts.effects += 1;
     FX_START.store(show.main_step(), Ordering::Relaxed); // AI
   }
+}
+
+/// AI: WLED's own overlay, its clock or countdown (out of `in_iram`: on few lights)
+#[cold]
+#[inline(never)]
+fn clock_overlay(overlay: pixelbus_api::overlay::Overlay, frame_px: &mut [u32], now_ms: u32, local_time: u32, bri_t: u8) {
+  let (secondary, overlay_solid_black) = light(|l| {
+    (
+      l.segs[l.first_selected()].seg.colors[1],
+      l.segs().iter().filter(|s| s.is_active()).all(|s| s.seg.mode == 0 && s.seg.colors[0] == 0),
+    )
+  });
+  let (overlay_time, countdown) = critical_section::with(|cs| {
+    let c = CONFIG.borrow_ref(cs);
+    let mut clock = CLOCK.borrow_ref_mut(cs);
+    let now = clock.toki.second(now_ms);
+    let t = c.countdown.display_time(now_ms, &mut clock).unwrap_or(local_time);
+    (t, c.countdown.mode.then_some((now, c.countdown.time)))
+  });
+  if let Some((now, target)) = countdown {
+    pixelbus_api::overlay::draw_countdown(frame_px, overlay, now, target, secondary, overlay_solid_black);
+  } else {
+    pixelbus_api::overlay::draw(frame_px, overlay, overlay_time, bri_t, overlay_solid_black);
+  }
+}
+
+/// AI: `Show::apply`, out of `in_iram`: it runs only when the API changed something
+#[cold]
+#[inline(never)]
+fn apply(show: &mut Show, target: &Target, global: &Global, now_ms: u32, random: &pixelbus_fx::Palette16, custom: &[pixelbus_fx::Palette16]) {
+  show.apply(&target.0, global, now_ms, random, pixelbus_fx::Palettes { custom, usermod: audio::palettes().get() });
 }
 
 /// realtime state requests can change freeze flags while the effect renderer remains active.
