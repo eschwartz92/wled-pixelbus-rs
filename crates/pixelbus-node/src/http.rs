@@ -507,6 +507,7 @@ fn ui_files() -> String {
 }
 
 /// The tag of /json/ui's unchanging parts (`pixelbus_api::ui_version`), with the effect groups and the scenes
+#[inline(never)] // (in the router's state machine it cost 2 KB)
 fn ui_version() -> u32 {
   // (the page's file holds the effect groups and the scenes: its hash changes with them)
   pixelbus_api::ui_version(&[env!("UI_GZ_FNV").as_bytes()])
@@ -610,9 +611,9 @@ enum Doc {
   StateInfo(Snap, i16, Info<'static>),
   All(Snap, i16, Info<'static>),
   /// `/json/ui`: what the new UI needs at start in one answer (state, info, effect names, palette names, effect data);
-  /// AI: the last field is false when the page holds the unchanging parts already (`?have=` the tag `ui_version` gives)
+  /// AI: the tag of the unchanging parts the page holds already (`?have=`): they are left out while it is `ui_version`'s
   /// AI: the last field: "files", the root directory with the tags of the user's effect and palette files
-  Ui(Snap, i16, Info<'static>, bool, String),
+  Ui(Snap, i16, Info<'static>, Option<u32>, String),
   /// `/json/fxerrors`: why the last load of the custom effect files refused some (one text each)
   FxErrors,
   Nodes,
@@ -633,7 +634,9 @@ enum Doc {
 }
 
 impl Doc {
-  fn write(&self, w: &mut impl Write, lc: u8) -> fmt::Result {
+  // AI: (`dyn`: one copy of it for both writers, 4 KB of the image)
+  fn write(&self, w: &mut dyn Write, lc: u8) -> fmt::Result {
+    let w = &mut &mut *w; // AI
     match self {
       Doc::State(l, pl) => write_state_um(w, l, *pl, lc, &l.1),
       Doc::Info(i) => write_info(w, i),
@@ -655,14 +658,15 @@ impl Doc {
         }
         w.write_char(']')
       }
-      Doc::Ui(l, pl, i, full, files) => {
+      Doc::Ui(l, pl, i, have, files) => {
+        let uiv = ui_version(); // AI: (once: it reads through all the names)
         w.write_str("{\"state\":")?;
         write_state_um(w, l, *pl, i.lc, &l.1)?;
         w.write_str(",\"info\":")?;
         write_info(w, i)?;
         // AI: (the tag of the unchanging parts; a page that holds them with this tag gets state and info only)
-        write!(w, ",\"uiv\":\"{:08x}\"", ui_version())?;
-        if *full {
+        write!(w, ",\"uiv\":\"{uiv:08x}\"")?;
+        if *have != Some(uiv) {
         w.write_str(",\"effects\":")?;
         write_effects(w)?;
         w.write_str(",\"palettes\":")?;
@@ -1847,8 +1851,8 @@ async fn route(method: &[u8], target: &[u8], etag: Option<&[u8]>, body: &[u8], o
   }
   if path.ends_with(b"/ui") || path.ends_with(b"json/ui") {
     // AI: (`?have=<tag>`: the page keeps the unchanging parts, 15 of the 18 KB; they go out only when its tag is old)
-    let full = arg(query, "have").and_then(|h| u32::from_str_radix(&h, 16).ok()) != Some(ui_version());
-    return Resp::Doc(Doc::Ui(light_now!(), pl, i(), full, ui_files()));
+    let have = arg(query, "have").and_then(|h| u32::from_str_radix(&h, 16).ok());
+    return Resp::Doc(Doc::Ui(light_now!(), pl, i(), have, ui_files()));
   }
   #[cfg(feature = "scenes")]
   if contains(path, "schema") {
@@ -2504,13 +2508,32 @@ async fn serve(s: &mut TcpSocket<'_>, mut mem: Vec<u8>, stack: Stack<'static>, m
       }
     }
     Resp::Doc(doc) => {
-      // rendered behind the room for its header, in one go when it is a short one; the long ones, and what outgrew that:
-      // the length first, then into one block of just that size (a growing one needs its old and new memory at once).
-      // With too little memory for it, rendered again for each chunk
-      let long = matches!(doc, Doc::All(..) | Doc::Ui(..) | Doc::Effects | Doc::Palettes | Doc::Palx(..) | Doc::FxData | Doc::Config);
+      // rendered behind the room for its header, in one go: a short one growing as it needs, a long one into one block of
+      // the size it had last time and a little more (a growing one needs its old and new memory at once). What outgrew
+      // that, and a long one's first time: the length first, then a block of just that size. With too little memory for
+      // it, rendered again for each chunk
+      static LAST: [core::sync::atomic::AtomicU16; 7] = [const { core::sync::atomic::AtomicU16::new(0) }; 7];
+      let last = match doc {
+        Doc::All(..) => Some(&LAST[0]),
+        Doc::Ui(_, _, _, have, ..) => Some(&LAST[1 + have.is_none() as usize]),
+        Doc::Effects => Some(&LAST[3]),
+        Doc::Palettes => Some(&LAST[4]),
+        Doc::FxData => Some(&LAST[5]),
+        Doc::Config => Some(&LAST[6]),
+        _ => None,
+      };
       out.truncate(HEAD_ROOM);
       let mut v = VecWrite(core::mem::take(&mut out), 8 * 1024);
-      if long || doc.write(&mut v, lc).is_err() {
+      let mut fits = !matches!(doc, Doc::Palx(..));
+      if let Some(n) = last.map(|l| l.load(Ordering::Relaxed) as usize) {
+        let block = (n > 0).then(|| bytes((HEAD_ROOM + n + 128).max(OUT), DOC_MARGIN)).flatten();
+        fits = block.is_some();
+        if let Some(b) = block {
+          v = VecWrite(b, 0);
+          v.0.truncate(HEAD_ROOM);
+        }
+      }
+      if !fits || doc.write(&mut v, lc).is_err() {
         let mut count = Window { b: &mut [], skip: 0, n: 0, total: 0 };
         let _ = doc.write(&mut count, lc);
         size = count.total;
@@ -2524,6 +2547,9 @@ async fn serve(s: &mut TcpSocket<'_>, mut mem: Vec<u8>, stack: Stack<'static>, m
           }
           None => source = Source::Doc(doc),
         }
+      }
+      if let (Some(l), Source::None) = (last, &source) {
+        l.store((v.0.len() - HEAD_ROOM) as u16, Ordering::Relaxed);
       }
       out = v.0;
       if matches!(source, Source::None) {
