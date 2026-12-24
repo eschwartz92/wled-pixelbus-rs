@@ -235,6 +235,7 @@ impl Ps2d {
     (d[14], d[15], d[16], d[17], d[18]) = (s.flags, s.var as u8, s.vx as u8, s.vy as u8, s.size);
   }
   /// advanced properties: size, force counter
+  #[cfg_attr(feature = "iram", link_section = ".rwtext")] // AI: (in IRAM, as the 1D particle engine)
   fn adv_size(&self, c: &Ctx, i: u32) -> u8 { c.rt.data[self.a_at(i)] }
   fn set_adv_size(&self, c: &mut Ctx, i: u32, v: u8) { c.rt.data[self.a_at(i)] = v; }
   fn has(&self, s: u8) -> bool { self.settings & s != 0 }
@@ -281,6 +282,7 @@ impl Ps2d {
   fn update_system(&mut self, c: &Ctx) { self.set_matrix_size(c.v_w as u32, c.v_h as u32); }
 
   /// `sprayEmit()`: a dead particle comes alive at the source, with the speed varied; its index, or -1
+  #[cfg_attr(feature = "iram", link_section = ".rwtext")] // AI: (in IRAM, as the 1D particle engine)
   fn spray_emit(&mut self, c: &mut Ctx, e: &Src) -> i32 {
     for _ in 0..self.used_particles {
       self.emit_index += 1;
@@ -334,6 +336,7 @@ impl Ps2d {
 
   /// `particleMoveUpdate()`: the particle ages and moves, bounces or wraps or dies at the edges; `options` other
   /// settings than the system's, `adv_size` the particle's size if it has advanced properties
+  #[cfg_attr(feature = "iram", link_section = ".rwtext")] // AI: (in IRAM, as the 1D particle engine)
   fn move_update(&mut self, c: &mut Ctx, part: &mut P2, flags: &mut u8, options: Option<u8>, adv_size: Option<u8>) {
     let o = options.unwrap_or(self.settings);
     if part.ttl == 0 {
@@ -384,6 +387,7 @@ impl Ps2d {
     part.y = new_y as i16;
   }
   /// `particleMoveUpdate()` on particle `i` of the system
+  #[cfg_attr(feature = "iram", link_section = ".rwtext")] // AI: (in IRAM, as the 1D particle engine)
   fn move_particle(&mut self, c: &mut Ctx, i: u32, with_adv: bool) {
     let (mut p, mut f) = (self.part(c, i), self.flags(c, i));
     let adv = (with_adv && self.advanced).then(|| self.adv_size(c, i));
@@ -623,6 +627,7 @@ impl Ps2d {
   }
 
   /// `update()`: gravity, sizes, collisions, moves, then the frame
+  #[cfg_attr(feature = "iram", link_section = ".rwtext")] // AI: (in IRAM, as the 1D particle engine)
   fn update(&mut self, c: &mut Ctx) {
     if self.has(set::GRAVITY) {
       self.apply_gravity_all(c);
@@ -652,6 +657,7 @@ impl Ps2d {
   }
 
   /// `render()`: the particles into the segment's buffer (faded by the motion blur or cleared first), smeared
+  #[cfg_attr(feature = "iram", link_section = ".rwtext")] // AI: (in IRAM, as the 1D particle engine)
   fn render(&mut self, c: &mut Ctx) {
     let blend = if self.has(set::COLOR_BY_AGE) { Blend::LinearNoWrap } else { Blend::Linear };
     let n = ((self.max_x_pixel + 1) * (self.max_y_pixel + 1)) as usize;

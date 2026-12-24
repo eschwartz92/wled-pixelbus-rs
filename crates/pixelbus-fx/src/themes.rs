@@ -130,6 +130,7 @@ pub mod sky {
   pub fn take_wanted() -> bool { WANTED.swap(false, Relaxed) }
 }
 
+#[cfg_attr(feature = "iram", link_section = ".rwtext")] // AI: (called for every LED: in IRAM)
 fn rgb(r: f32, g: f32, b: f32) -> u32 {
   let q = |v: f32| if v <= 0.0 { 0 } else if v >= 255.0 { 255 } else { v as u8 };
   rgbw32(q(r), q(g), q(b), 0)
