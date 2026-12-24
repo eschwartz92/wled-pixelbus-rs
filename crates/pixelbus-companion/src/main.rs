@@ -3,7 +3,7 @@
 //! firmware's own (pixelbus-sim); each frame goes to the lights over DDP, which any WLED light takes. When it stops, a light goes back
 //! to its own look by itself. docs/specs/8-companion.md
 //!
-//! usage: pixelbus-companion [--quiet] [--port N] [--dir FOLDER] [--fps N] [--bind ADDR] [--phone-bind ADDR] [--headless] [--share]
+//! usage: pixelbus-companion [--quiet] [--port N] [--dir FOLDER] [--fps N] [--bind ADDR] [--phone-bind ADDR] [--headless] [--share] [--replace]
 //!   --quiet does not open the page (how it starts by itself); --headless has no icon beside the clock (a server)
 //!   --share lets other devices at home open the page, with the secret in the address it prints (as the switch on the page does)
 //!   --bind: for whom the page without a secret is (default 127.0.0.1: this computer only; anything else lets everybody there in)
@@ -27,18 +27,39 @@ mod tempo;
 mod twinkly;
 
 use pixelbus_sim::{serve, Options, Other, Sim};
-use std::net::TcpListener;
+use std::net::{Ipv4Addr, SocketAddrV4, TcpListener};
 use std::path::PathBuf;
 use std::sync::atomic::Ordering::Relaxed;
 use std::sync::Arc;
+use std::time::Duration;
 
 fn folder() -> Option<PathBuf> {
   let (base, name) = if cfg!(windows) { (std::env::var_os("APPDATA")?, "PixelBus Companion") } else { (std::env::var_os("HOME")?, ".config/pixelbus-companion") };
   Some(PathBuf::from(base).join(name))
 }
 
+/// The port of a copy that runs already, if it is another build: what somebody starts is what shall run, not the page of an
+/// older one. That one gives its lights back and ends; this one goes on with the same settings.
+fn instead(bind: &str, port: u16, build: &str) -> Option<TcpListener> {
+  let ip = bind.parse().ok().filter(|i: &Ipv4Addr| !i.is_unspecified()).unwrap_or(Ipv4Addr::LOCALHOST);
+  let at = SocketAddrV4::new(ip, port);
+  let status = net::companion(at, None).ok()?;
+  if !lights::older(&status, build) {
+    return None;
+  }
+  net::companion(at, Some(r#"{"quit":true}"#)).ok()?;
+  // (each light it plays on may take a while to answer)
+  for _ in 0..80 {
+    std::thread::sleep(Duration::from_millis(250));
+    if let Ok(l) = TcpListener::bind((bind, port)) {
+      return Some(l);
+    }
+  }
+  None
+}
+
 fn main() {
-  let mut share = false;
+  let (mut share, mut replace) = (false, false);
   let (mut quiet, mut headless, mut port, mut dir, mut fps, mut bind) = (false, false, sys::URL_PORT, folder(), 60u16, String::from("127.0.0.1"));
   let mut phone_bind = String::from("0.0.0.0");
   let mut args = std::env::args().skip(1);
@@ -48,19 +69,21 @@ fn main() {
       "--quiet" => quiet = true,
       "--headless" => headless = true,
       "--share" => share = true,
+      "--replace" => replace = true,
       "--port" => port = val().parse().unwrap_or(port),
       "--dir" => dir = Some(PathBuf::from(val())),
       "--fps" => fps = val().parse().unwrap_or(fps).clamp(10, 120),
       "--bind" => bind = val(),
       "--phone-bind" => phone_bind = val(),
       _ => {
-        eprintln!("usage: pixelbus-companion [--quiet] [--port N] [--dir FOLDER] [--fps N] [--bind ADDR] [--phone-bind ADDR] [--headless] [--share]");
+        eprintln!("usage: pixelbus-companion [--quiet] [--port N] [--dir FOLDER] [--fps N] [--bind ADDR] [--phone-bind ADDR] [--headless] [--share] [--replace]");
         std::process::exit(2)
       }
     }
   }
   let url = format!("http://localhost:{port}/");
-  let Ok(listener) = TcpListener::bind((bind.as_str(), port)) else {
+  let build = sys::build();
+  let Some(listener) = TcpListener::bind((bind.as_str(), port)).ok().or_else(|| if quiet && !replace { None } else { instead(&bind, port, &build) }) else {
     // (it runs already: its page)
     if !quiet {
       sys::open(&url);
@@ -73,6 +96,7 @@ fn main() {
   let app = Arc::new(app::App::new(dir.clone()));
   let _ = app.sound.at.set((phone_bind.clone(), port.saturating_add(1)));
   let _ = app.others.at.set((phone_bind, port.saturating_add(2)));
+  let _ = app.build.set(build);
   app.no_icon.store(headless || !sys::ICON, Relaxed);
   let pages = app.clone();
   // (the previews' engine: beside the program, where this repository builds it, or inside the program)
@@ -86,10 +110,12 @@ fn main() {
   std::thread::spawn(move || d.watch_midi());
   std::thread::spawn(move || a.run(fps));
   std::thread::spawn(move || {
-    b.load();
+    b.start();
     if share {
       b.share(true);
     }
+    let k = b.clone();
+    std::thread::spawn(move || k.keep_look());
     b.watch()
   });
   std::thread::spawn(move || serve(sim, listener));

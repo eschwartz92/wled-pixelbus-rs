@@ -128,6 +128,12 @@ pub fn string(o: &[u8], k: &str) -> Option<String> {
   }
 }
 
+/// Whether a companion's status is that of another build than `build`, and of one that can be asked to end
+pub fn older(status: &[u8], build: &str) -> bool {
+  let Some(Val::Obj(o)) = json::parse(status) else { return false };
+  flag(o, "quit").is_some() && json::get(o, "lights").is_some() && !build.is_empty() && string(o, "build").as_deref() != Some(build)
+}
+
 impl Facts {
   /// from GET /json/si and /json/cfg
   pub fn read(si: &[u8], cfg: &[u8]) -> Option<Self> {
@@ -279,6 +285,10 @@ mod tests {
     let f = Facts::read(si, br#"{"light":{"gc":{"col":2.8}},"if":{"live":{"no-gc":false}}}"#).unwrap();
     assert_eq!(f.gamma, None);
     assert!(Facts::read(b"<html>", b"{}").is_none());
+    // (a copy that runs already: this build, another, one from before builds had names, one that cannot be asked to end, something else)
+    let is = |s: &str| older(s.as_bytes(), "ab12");
+    assert!(!is(r#"{"build":"ab12","quit":false,"lights":[]}"#) && is(r#"{"build":"cd34","quit":true,"lights":[]}"#) && is(r#"{"quit":false,"lights":[]}"#));
+    assert!(!is(r#"{"lights":[]}"#) && !is(r#"{"quit":true}"#) && !is("<html>") && !older(br#"{"quit":false,"lights":[]}"#, ""));
     assert_eq!(text(quoted("a\"b\\c\nd").trim_matches('"').as_bytes()), "a\"b\\c\nd");
   }
 }

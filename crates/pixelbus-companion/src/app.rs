@@ -21,6 +21,10 @@ pub struct App {
   busy: Mutex<()>,
   /// every light shows the whole picture (else they share it, one after the other)
   same: AtomicBool,
+  /// the lights of the last time are being taken over: the picture has their size already
+  starting: AtomicBool,
+  /// what look.json holds
+  look: Mutex<String>,
   /// the lights hang in a room, each where it was put (room.rs)
   room: AtomicBool,
   /// what the lights were given last, before the brightness
@@ -36,6 +40,8 @@ pub struct App {
   pub others: crate::others::Others,
   /// no icon to end the program with: the page has a button
   pub no_icon: AtomicBool,
+  /// which build this is (sys::build)
+  pub build: OnceLock<String>,
   file: Option<PathBuf>,
   /// what the pictures are sent from
   out: OnceLock<UdpSocket>,
@@ -64,8 +70,57 @@ impl App {
 
   // ---- kept over a restart ----
 
+  /// The picture of the last time, then its lights: they never show another one in between
+  pub fn start(self: &Arc<Self>) {
+    self.starting.store(true, Relaxed);
+    self.look_back();
+    self.load();
+    self.starting.store(false, Relaxed);
+    self.fit();
+  }
+
+  fn look_file(&self) -> Option<PathBuf> { Some(self.file.as_ref()?.with_file_name("look.json")) }
+
+  fn look_back(&self) {
+    let (Some(sim), Some(d)) = (self.sim.get(), self.look_file().and_then(|f| std::fs::read(f).ok())) else { return };
+    let Some(Val::Obj(o)) = json::parse(&d) else { return };
+    let (Some(size), Some(Val::Obj(look))) = (string(o, "size"), json::get(o, "look")) else { return };
+    if size == format!("{}x{}", ROOM.w, ROOM.h) {
+      sim.reshape(ROOM.count() as u16, Some((ROOM.w as u16, ROOM.h as u16)));
+    } else if let Some(n) = size.parse().ok().filter(|n| (1..=MOST).contains(n)) {
+      sim.resize(n as u16);
+    }
+    // (at once: no fade into it from the orange every picture begins with)
+    let _ = sim.apply(&[br#"{"tt":0,"#, look.strip_prefix(b"{").unwrap_or_default()].concat());
+  }
+
+  /// Keeps what plays, a second after it changed: the next start goes on with it, however this one ends
+  pub fn keep_look(&self) {
+    let mut seen = None;
+    loop {
+      std::thread::sleep(Duration::from_secs(1));
+      let now = self.sim.get().map(|s| s.generation());
+      if now != seen {
+        seen = now;
+        self.save_look();
+      }
+    }
+  }
+
+  fn save_look(&self) {
+    let (Some(sim), Some(f)) = (self.sim.get(), self.look_file()) else { return };
+    let mut kept = self.look.lock().unwrap_or_else(|e| e.into_inner());
+    let (size, look) = sim.look();
+    let s = format!("{{\"size\":\"{size}\",\"look\":{look}}}");
+    // (written beside it first: a computer that goes off meanwhile leaves the old one whole)
+    let new = f.with_extension("new");
+    if *kept != s && std::fs::write(&new, &s).and_then(|()| std::fs::rename(&new, &f)).is_ok() {
+      *kept = s;
+    }
+  }
+
   /// The lights of the last time, those that played play again
-  pub fn load(self: &Arc<Self>) {
+  fn load(self: &Arc<Self>) {
     self.sound.set_key("");
     self.others.set_key("");
     let Some(d) = self.file.as_ref().and_then(|f| std::fs::read(f).ok()) else { return };
@@ -147,7 +202,7 @@ impl App {
       for (ip, f) in all {
         self.refresh(ip, if round % 12 == 0 { Facts::ask(ip) } else { f.again(ip) });
         self.hold_twinkly(ip);
-        self.hold_light(ip);
+        self.hold_light(ip, round % 12 == 0);
         if round % 12 == 0 && self.room.load(Relaxed) {
           self.learn_shape(ip);
         }
@@ -258,6 +313,9 @@ impl App {
     let on = all.iter().filter(|l| l.on).map(|l| l.facts.leds);
     let n = if self.same.load(Relaxed) { on.max().unwrap_or(0) } else { on.sum() };
     drop(all);
+    if self.starting.load(Relaxed) {
+      return; // (its zones would go with each light that comes)
+    }
     if let (Some(sim), 1..) = (self.sim.get(), n) {
       sim.resize(n.min(MOST) as u16);
     }
@@ -334,9 +392,18 @@ impl App {
   fn out(&self) -> &UdpSocket { self.out.get_or_init(|| UdpSocket::bind("0.0.0.0:0").expect("a UDP socket")) }
 
   /// A light that listened to us alone and no longer does (it restarted, or did not hear us for a while): asked again, unless
-  /// another computer has it now
-  fn hold_light(&self, ip: Ipv4Addr) {
+  /// another computer has it now. `again`: one that could not listen to one sender alone when it was switched on may have
+  /// newer firmware since, or that other computer let go of it
+  fn hold_light(&self, ip: Ipv4Addr, again: bool) {
     if self.paused.load(Relaxed) {
+      return;
+    }
+    let open = |l: &&Light| l.ip == ip && l.on && !l.alone && l.error.is_empty() && l.facts.ours && l.facts.only.is_empty() && l.facts.lor == 0;
+    if again && self.lights().iter().any(|l| open(&l)) {
+      let _one = self.busy.lock().unwrap_or_else(|e| e.into_inner());
+      if self.lights().iter().any(|l| open(&l)) && !self.paused.load(Relaxed) {
+        let _ = self.take(ip);
+      }
       return;
     }
     let Some(only) = self.lights().iter().find(|l| l.ip == ip && l.on && l.alone && l.error.is_empty()).map(|l| l.facts.only.clone()) else { return };
@@ -396,6 +463,9 @@ impl App {
 
   /// All lights back to their own looks, on the way out; they play again at the next start
   pub fn leave(&self) {
+    if !self.starting.load(Relaxed) {
+      self.save_look();
+    }
     let _one = self.busy.lock().unwrap_or_else(|e| e.into_inner());
     self.paused.store(true, Relaxed);
     std::thread::sleep(Duration::from_millis(50));
@@ -475,7 +545,7 @@ impl App {
   /// `away`: for a page on another device
   pub fn status(&self, away: bool) -> String {
     let mut s = format!(
-      "{{\"same\":{},\"room\":{},\"paused\":{},\"looking\":{},\"fps\":{},\"autostart\":{},\"sound\":{},\"shows\":{},\"matter\":{},\"tempo\":{},\"midi\":{},\"away\":{away},\"os\":\"{}\",\"quit\":{},\"others\":{},\"lights\":[",
+      "{{\"same\":{},\"room\":{},\"paused\":{},\"looking\":{},\"fps\":{},\"autostart\":{},\"sound\":{},\"shows\":{},\"matter\":{},\"tempo\":{},\"midi\":{},\"away\":{away},\"os\":\"{}\",\"build\":\"{}\",\"quit\":{},\"others\":{},\"lights\":[",
       self.same.load(Relaxed),
       self.room.load(Relaxed),
       self.paused.load(Relaxed),
@@ -488,6 +558,7 @@ impl App {
       self.tempo.status(),
       self.midi.status(),
       std::env::consts::OS,
+      self.build.get().map_or("", |b| b),
       !away && self.no_icon.load(Relaxed),
       self.others.status(away)
     );
@@ -496,10 +567,11 @@ impl App {
     for (i, l) in self.lights().iter().enumerate() {
       let at = l.ends.unwrap_or(room::usual(hung));
       hung += l.on as usize;
-      // (while ours plays the light names now one, now the other: one seen a moment ago is still there)
+      // (while ours plays the light names now one, now the other: one seen a moment ago is still there. A screen sync with nothing
+      // to show sends a picture a second, black, and is met in one look of twenty)
       let other = match &l.rival {
         _ if !l.on => if l.facts.live_from == own { "" } else { &l.facts.live_from },
-        Some((r, at)) if !l.alone && at.elapsed() < Duration::from_secs(30) => r,
+        Some((r, at)) if !l.alone && at.elapsed() < Duration::from_secs(120) => r,
         _ => "",
       };
       let taken = l.on && !l.alone && !l.facts.only.is_empty();

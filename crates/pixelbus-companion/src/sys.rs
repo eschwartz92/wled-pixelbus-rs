@@ -5,6 +5,15 @@ use std::sync::Arc;
 
 pub const URL_PORT: u16 = 8377;
 
+/// Which build this is: a sum over the program's own file (FNV-1a), "" if it cannot be read
+pub fn build() -> String {
+  let d = std::env::current_exe().and_then(std::fs::read).unwrap_or_default();
+  if d.is_empty() {
+    return String::new();
+  }
+  format!("{:016x}", d.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, &b| (h ^ b as u64).wrapping_mul(0x100_0000_01b3)))
+}
+
 /// A file that starts the program when its owner logs in: there while the switch on the page is on
 #[cfg(not(windows))]
 fn start_file(file: Option<std::path::PathBuf>, on: bool, text: impl FnOnce(&str) -> String) -> Result<(), String> {

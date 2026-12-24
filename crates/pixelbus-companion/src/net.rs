@@ -25,15 +25,21 @@ pub fn upload(ip: Ipv4Addr, name: &str, d: &[u8]) -> Result<(), String> {
   ask(ip, "/upload", &format!("multipart/form-data; boundary={EDGE}"), Some(&b), "", 60).map(|_| ())
 }
 
-fn ask(ip: Ipv4Addr, path: &str, ctype: &str, body: Option<&[u8]>, more: &str, secs: u64) -> Result<Vec<u8>, String> {
+/// Another copy of this program on this computer
+pub fn companion(at: SocketAddrV4, body: Option<&str>) -> Result<Vec<u8>, String> { ask_at(at, "/companion", "application/json", body.map(str::as_bytes), "", 4) }
+
+fn ask(ip: Ipv4Addr, path: &str, ctype: &str, body: Option<&[u8]>, more: &str, secs: u64) -> Result<Vec<u8>, String> { ask_at(SocketAddrV4::new(ip, 80), path, ctype, body, more, secs) }
+
+fn ask_at(at: SocketAddrV4, path: &str, ctype: &str, body: Option<&[u8]>, more: &str, secs: u64) -> Result<Vec<u8>, String> {
   let wait = Duration::from_secs(secs);
-  let mut s = TcpStream::connect_timeout(&SocketAddr::V4(SocketAddrV4::new(ip, 80)), Duration::from_secs(4)).map_err(|_| "does not answer".to_string())?;
+  let host = if at.port() == 80 { at.ip().to_string() } else { at.to_string() };
+  let mut s = TcpStream::connect_timeout(&SocketAddr::V4(at), Duration::from_secs(4)).map_err(|_| "does not answer".to_string())?;
   let run = |s: &mut TcpStream| -> std::io::Result<Vec<u8>> {
     s.set_read_timeout(Some(wait))?;
     s.set_write_timeout(Some(wait))?;
     let b = body.unwrap_or(b"");
     let method = if body.is_some() { "POST" } else { "GET" };
-    write!(s, "{method} {path} HTTP/1.0\r\nHost: {ip}\r\nContent-Type: {ctype}\r\nContent-Length: {}\r\n{more}Connection: close\r\n\r\n", b.len())?;
+    write!(s, "{method} {path} HTTP/1.0\r\nHost: {host}\r\nContent-Type: {ctype}\r\nContent-Length: {}\r\n{more}Connection: close\r\n\r\n", b.len())?;
     s.write_all(b)?;
     let mut out = Vec::new();
     s.take(1 << 20).read_to_end(&mut out)?;

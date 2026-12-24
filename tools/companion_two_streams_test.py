@@ -48,7 +48,7 @@ def rival(stop, leds, rate):
 
 was = js(f"http://{IP}/json/state")
 leds = js(f"http://{IP}/json/info")["leds"]["count"]
-app = subprocess.Popen([EXE, "--quiet", "--headless", "--port", "8395", "--dir", tempfile.mkdtemp()])
+app = subprocess.Popen([EXE, "--quiet", "--headless", "--port", "8395", "--phone-bind", "127.0.0.1", "--dir", tempfile.mkdtemp()])
 stop = threading.Event()
 try:
     time.sleep(2)

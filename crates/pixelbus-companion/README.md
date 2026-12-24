@@ -153,7 +153,10 @@ What to know:
 - **Brightness**: each light keeps its own brightness setting.
 - **A light flickers about once a second**: another device sends to it too, such as a screen sync on another computer, and the two pictures alternate. With this repository's firmware from 2026-12-23 the app asks the light to take only its picture, and
   gives it back when you switch the light off. Other lights, vanilla WLED among them, cannot choose: the list says that another device sends, and you have to stop one of the two.
-- **After a restart**: the app remembers which lights were on. "Start with Windows" (elsewhere "Start when you log in") is off until you switch it on.
+  - A black blink once a second is the usual sign: a screen sync with nothing to show, HyperHDR for example, still sends a black picture every second.
+  - If it flickers although the light has that firmware, an older copy of the app may still be running, because closing the page does not stop it. Quit it with its icon beside the clock, then start the new one.
+- **A newer version**: just start it. It asks the copy that runs to end, takes its place and goes on with the same lights, settings and picture. Copies built before the release of 2026-12-23 cannot do that: quit those yourself.
+- **After a restart**: the app remembers which lights were on and what played on them (the effect with its zones, colors and brightness, or the playlist). A recorded show or a film does not start again by itself. "Start with Windows" (elsewhere "Start when you log in") is off until you switch it on.
 - **Tested so far** with one real 30-LED light, and with pretend ones for everything that takes several. Not tried: long strips, several real lights at once, running for days, the sound page on a real phone,
   a file from xLights, a real MIDI keyboard, a real Twinkly string, music programs themselves (the beat was tested against Ableton's own Link library), and the smart home part with a real app
   (another Matter program played that part).
@@ -178,6 +181,7 @@ Only needed for special cases, added after the program's name:
 | Option | What it does |
 |---|---|
 | `--quiet` | Starts without opening the page |
+| `--replace` | With `--quiet`: takes the place of another version that runs already, as a start by hand does |
 | `--headless` | Runs without the icon, for a server |
 | `--port N` | Uses another port than 8377 |
 | `--share` | Lets other devices in, with the code in the address it prints (the switch under "Other devices") |
