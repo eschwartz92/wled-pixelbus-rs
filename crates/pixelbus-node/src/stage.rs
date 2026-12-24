@@ -5,7 +5,7 @@
 //! [`Stage::effects`]. (WLED: `WS2812FX` with udp.cpp's `realtimeLock()`, `setRealtimePixel()`, `exitRealtime()`.)
 
 use alloc::vec::Vec;
-use core::sync::atomic::Ordering;
+use core::sync::atomic::{AtomicU32, Ordering};
 use embassy_time::{Duration, Instant};
 use esp_hal::gpio::{Level, Output};
 use pixelbus_api::{Light, LightSeg, RawPixels};
@@ -107,6 +107,10 @@ pub(crate) struct Stage<'a> {
   /// the sender that has the light to itself ("only"), and when it was last heard
   only: (Option<pixelbus_api::Sender>, Instant),
 }
+
+/// AI: how long the second core took for the last effects and the last output (`ledcore::on_core1`)
+static FX_JOB: AtomicU32 = AtomicU32::new(u32::MAX);
+static OUT_JOB: AtomicU32 = AtomicU32::new(u32::MAX);
 
 /// A sender that has the light to itself loses it when it is not heard for so long
 const ONLY: Duration = Duration::from_secs(3);
@@ -591,7 +595,7 @@ impl<'a> Stage<'a> {
     } else {
       let mut r = 0u16;
       let posted = Instant::now();
-      ledcore::on_core1(|| {
+      ledcore::on_core1(&FX_JOB, || {
         let t = Instant::now();
         r = show.frame_without_transitions(&frame, &gamma.inv, &mut || rng.random(), frame_px);
         if TEST_HOOKS { perf::part(8, t); }
@@ -754,7 +758,7 @@ impl<'a> Stage<'a> {
         crate::paint_self_check(bus, gl, gamma, frame_px); // (not timed)
       }
     };
-    if core1_output { ledcore::on_core1(&mut output).await } else { output() }
+    if core1_output { ledcore::on_core1(&OUT_JOB, &mut output).await } else { output() }
     if TEST_HOOKS { perf::part(7, t_enc); }
     if TEST_HOOKS { perf::record(frame_start, t_pre, t_trans, t_fx, t_post, t_enc, Instant::now()); }
     self.off_frame_sent = bri == 0;

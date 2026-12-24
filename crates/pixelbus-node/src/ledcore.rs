@@ -74,6 +74,8 @@ static STACK: AtomicPtr<u8> = AtomicPtr::new(core::ptr::null_mut());
 static JOB_FN: AtomicUsize = AtomicUsize::new(0);
 static JOB_ARG: AtomicPtr<()> = AtomicPtr::new(core::ptr::null_mut());
 static JOB_DONE: AtomicBool = AtomicBool::new(false);
+/// AI: how long the last job ran, in cycles
+static JOB_CYCLES: AtomicU32 = AtomicU32::new(0);
 static mut RX_PROBE: [PulseCode; 256] = [PulseCode::end_marker(); 256];
 
 /// Starts the second core with the LED outputs, their frame lengths and, for the wire check (one
@@ -307,7 +309,9 @@ fn run() -> ! {
     let f = if JOB_FN.load(Relaxed) != 0 { JOB_FN.swap(0, Acquire) } else { 0 };
     if f != 0 {
       // SAFETY: `on_core1` stored a `trampoline::<F>` and its closure, and waits for JOB_DONE before the closure goes
+      let t = cycles();
       unsafe { core::mem::transmute::<usize, unsafe fn(*mut ())>(f)(JOB_ARG.load(Acquire)) };
+      JOB_CYCLES.store(cycles().wrapping_sub(t), Relaxed);
       JOB_DONE.store(true, Release);
       continue;
     }
@@ -564,13 +568,18 @@ fn window_check(frame: &[u8], rx: &[PulseCode], expect_bit: usize) -> (usize, us
   (n, best, best_err)
 }
 
+/// A job [`on_core1`] waits for in place: up to 150 us
+const SHORT_JOB: u32 = 150 * 240;
+
 unsafe fn trampoline<F: FnMut()>(p: *mut ()) { unsafe { (*(p as *mut F))() } }
 
 /// Runs `f` on the second core and waits for it (yielding, so the first core's other tasks run meanwhile): the effects of a
 /// frame, away from Wi-Fi's interrupts and with the second core's own instruction cache (the C++ runs its loop there).
 /// Runs it here instead before the second core is up, while it is parked for flash access, or when it does not take the job
-/// before a park. `f` must not touch the flash (see `fs::with`).
-pub async fn on_core1<F: FnMut()>(mut f: F) {
+/// before a park. `f` must not touch the flash (see `fs::with`). `last`: how long this kind of job ran the last time, in
+/// cycles: the end of a short one is waited for in place. (A turn of the other tasks takes 0.1 to 0.2 ms, mostly to load
+/// their code from the flash, so a job of 30 us was seen to be done after 160.)
+pub async fn on_core1<F: FnMut()>(last: &AtomicU32, mut f: F) {
   if !STARTED.load(Acquire) || PAUSE.load(Acquire) || HOLD.load(Acquire) > 0 {
     return f();
   }
@@ -578,8 +587,15 @@ pub async fn on_core1<F: FnMut()>(mut f: F) {
   JOB_ARG.store(&mut f as *mut F as *mut (), Release);
   JOB_DONE.store(false, Release);
   JOB_FN.store(me, Release);
+  if last.load(Relaxed) < SHORT_JOB {
+    let t = cycles();
+    while !JOB_DONE.load(Acquire) && cycles().wrapping_sub(t) < SHORT_JOB + SHORT_JOB / 4 {
+      spin_loop();
+    }
+  }
   loop {
     if JOB_DONE.load(Acquire) {
+      last.store(JOB_CYCLES.load(Relaxed), Relaxed);
       return;
     }
     // a park came first: take the job back if the second core has not started it
