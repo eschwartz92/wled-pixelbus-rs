@@ -126,6 +126,8 @@ const DDP_REPLY: bool = env_i32(option_env!("PIXELBUS_DDP_REPLY")) != 0;
 /// The main loop's watchdog, seconds (WLED_WATCHDOG_TIMEOUT): a loop stuck this long restarts the node.
 /// PIXELBUS_WATCHDOG_S when building; 0 (off) by default, as WLED's.
 const WATCHDOG_S: u64 = env_i32(option_env!("PIXELBUS_WATCHDOG_S")) as u64;
+/// AI: how often the main loop looks at what the settings, the API and the clock ask of it while no realtime data comes
+const CHORES: Duration = Duration::from_millis(10);
 /// PIXELBUS_PAD_KB when building: that many KB of constant data in the image (0 by default), for a check of an image
 /// that fills app1 (an update of a full-size image)
 const PAD_KB: usize = env_i32(option_env!("PIXELBUS_PAD_KB")) as usize;
@@ -2115,6 +2117,9 @@ async fn main(spawner: Spawner) -> ! {
     wdt.set_timeout(esp_hal::timer::timg::MwdtStage::Stage0, esp_hal::time::Duration::from_secs(WATCHDOG_S));
     wdt.enable();
   }
+  // AI: when what is due by the clock or was set is looked at next ([`CHORES`])
+  let mut chores_at = Instant::now();
+  let mut was_live = false;
   // Every pass: what is due by the clock, then one packet of the network's, or an effect frame when none came in time
   loop {
     if WATCHDOG_S > 0 {
@@ -2122,28 +2127,33 @@ async fn main(spawner: Spawner) -> ! {
     }
     while TEST_HOOKS && TEST_HANG.load(Ordering::Relaxed) {}
     let t_turn = Instant::now(); // AI
-    stage.count_second();
-    // `if (configNeedsWrite) serializeConfigToFS();` in WLED's loop
-    if config::CONFIG_NEEDS_WRITE.swap(false, Ordering::Relaxed) {
-      config::save();
-    }
-    ports.recover();
-    stage.follow_settings();
-    if let Some(on) = critical_section::with(|cs| LIVE_REQ.borrow(cs).take()) {
-      stage.live_request(on).await;
-    }
-    notifier.turn(&ports).await;
-    stage.show_due().await;
-    if stage.service_now() {
-      stage.idle().await;
-      continue;
-    }
-    let timeout_ms = config(|c| c.realtime_timeout_ms);
-    let whole_frame = take_serial_frame().map(|f| (f, pixelbus_rt::mode::ADALIGHT, "Adalight"))
-      .or_else(|| critical_section::with(|cs| USERMOD_FRAME.borrow_ref_mut(cs).take()).map(|f| (f, pixelbus_rt::mode::GENERIC, "Generic")));
-    if let Some((frame, mode, name)) = whole_frame {
-      stage.show_frame(frame, mode, name, timeout_ms).await;
-      continue;
+    // AI: (each of these is a few microseconds of work and up to 100 of loading it from the flash: with realtime data, and
+    // once after it, on every pass, else every 10 ms)
+    let live = stage.live();
+    if live || was_live || t_turn >= chores_at {
+      (chores_at, was_live) = (t_turn + CHORES, live);
+      stage.count_second();
+      // `if (configNeedsWrite) serializeConfigToFS();` in WLED's loop
+      if config::CONFIG_NEEDS_WRITE.swap(false, Ordering::Relaxed) {
+        config::save();
+      }
+      ports.recover();
+      stage.follow_settings();
+      if let Some(on) = critical_section::with(|cs| LIVE_REQ.borrow(cs).take()) {
+        stage.live_request(on).await;
+      }
+      notifier.turn(&ports).await;
+      stage.show_due().await;
+      if stage.service_now() {
+        stage.idle().await;
+        continue;
+      }
+      let whole_frame = take_serial_frame().map(|f| (f, pixelbus_rt::mode::ADALIGHT, "Adalight"))
+        .or_else(|| critical_section::with(|cs| USERMOD_FRAME.borrow_ref_mut(cs).take()).map(|f| (f, pixelbus_rt::mode::GENERIC, "Generic")));
+      if let Some((frame, mode, name)) = whole_frame {
+        stage.show_frame(frame, mode, name, config(|c| c.realtime_timeout_ms)).await;
+        continue;
+      }
     }
     // (a WebSocket packet is looked for every 2 ms)
     let ws_packet = async {
@@ -2174,6 +2184,7 @@ async fn main(spawner: Spawner) -> ! {
     // AI: end
     if TEST_HOOKS { perf::part(15, t_wait); }
     let t0 = Instant::now();
+    let timeout_ms = if got.is_some() { config(|c| c.realtime_timeout_ms) } else { 0 };
     // the protocol, the packet's length, its sender, the socket to answer on (none over WebSocket)
     let (proto, n, src_ip, answer) = match got {
       None => {

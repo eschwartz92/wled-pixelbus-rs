@@ -168,7 +168,7 @@ impl<'a> Stage<'a> {
     }
   }
 
-  fn live(&self) -> bool { self.mode != mode::INACTIVE }
+  pub fn live(&self) -> bool { self.mode != mode::INACTIVE }
 
   /// Once a second: the frames of the last one, realtime's (whichever input showed them) and the effects', to the log and
   /// /json/info. WLED's fps counts every show.
