@@ -15,6 +15,7 @@
 //! blink and strobe dim their dark part by the amount (at 255: off): a small amount is a small change, not a full
 //! blackout at a slow rate (2026-12-14: at amount 1 strobe was dark 99.5% of the time, the most of any amount).
 
+use crate::transition::{blend_run, mix};
 use crate::{color_blend, sin8_t};
 use alloc::vec::Vec;
 
@@ -171,7 +172,8 @@ impl Echo {
     let slot = |k: u32| &self.kept[(k as usize % slots) * n..][..n];
     let (a, b, part) = (slot(k.wrapping_sub(back)), slot(k.wrapping_sub(back - 1)), (now % every * 256 / every) as u8);
     out.clear();
-    out.extend(a.iter().zip(b).map(|(&a, &b)| color_blend(a, b, part)));
+    out.extend_from_slice(a);
+    blend_run(0, part, out, b);
     true
   }
 }
@@ -191,35 +193,51 @@ fn turn(raw: &[u32], out: &mut [u32], (w, h): (usize, usize), angle: u32) {
   }
 }
 
-/// the picture `raw` larger or smaller by `zoom`, from the start of a strip and the middle of a matrix; a smaller one repeats
-fn resize(raw: &[u32], out: &mut [u32], (w, h): (usize, usize), zoom: f32) {
-  let step = (65536.0 / zoom) as i64;
+/// the picture `raw` larger or smaller by `amount` ([`SIZE`]), from the start of a strip and the middle of a matrix; a smaller one repeats
+fn resize(raw: &[u32], out: &mut [u32], (w, h): (usize, usize), amount: u8) {
+  let step = (65536.0 / around(amount, 8.0)) as i64;
   let two_d = h > 1;
-  // (the place in `raw` of pixel k of n: the first of the two LEDs it lies between, the second, and how far)
-  let place = |k: usize, n: usize| {
+  // (the place in `raw` of pixel 0 of n, in 65536ths, and how far on the next one is: around and around)
+  let first = |n: usize| {
     let mid = if two_d { (n as i64 - 1) << 15 } else { 0 };
-    let at = ((((k as i64) << 16) - mid) * step >> 16) + mid;
-    let i = (at >> 16).rem_euclid(n as i64) as usize;
-    (i, if i + 1 == n { 0 } else { i + 1 }, (at >> 8 & 255) as u8)
+    ((-mid * step >> 16) + mid).rem_euclid((n as i64) << 16) as u64
   };
+  let next = |at: &mut u64, n: usize, step: u64| {
+    *at += step;
+    if *at >= (n as u64) << 16 {
+      *at -= (n as u64) << 16;
+    }
+  };
+  // (the first of the two LEDs it lies between, the second, and how far)
+  let place = |at: u64, n: usize| {
+    let i = (at >> 16) as usize;
+    (i, if i + 1 == n { 0 } else { i + 1 }, (at >> 8) as u8)
+  };
+  let (step_x, step_y) = (step.rem_euclid((w as i64) << 16) as u64, step.rem_euclid((h as i64) << 16) as u64);
+  let mut at_y = if two_d { first(h) } else { 0 };
   for y in 0..h {
-    let (y0, y1, fy) = if two_d { place(y, h) } else { (0, 0, 0) };
+    let (y0, y1, fy) = if two_d { place(at_y, h) } else { (0, 0, 0) };
+    let mut at_x = first(w);
     for x in 0..w {
-      let (x0, x1, fx) = place(x, w);
+      let (x0, x1, fx) = place(at_x, w);
       let row = |r: usize| color_blend(raw[r * w + x0], raw[r * w + x1], fx);
       out[y * w + x] = if fy == 0 { row(y0) } else { color_blend(row(y0), row(y1), fy) };
+      next(&mut at_x, w, step_x);
     }
+    next(&mut at_y, h, step_y);
   }
 }
 
 /// every LED mixed with the ones beside it, both ways, so that nothing moves; `keep`: how much runs on to the next (of 256)
 fn soften(px: &mut [u32], start: usize, step: usize, n: usize, keep: u8) {
   for back in [false, true] {
-    let at = |k: usize| start + step * if back { n - 1 - k } else { k };
-    let mut c = px[at(0)];
-    for k in 1..n {
-      c = color_blend(px[at(k)], c, keep);
-      px[at(k)] = c;
+    let (own, last) = (256 - keep as u32, keep as u32 + 1);
+    let mut at = if back { start + step * (n - 1) } else { start };
+    let mut c = px[at];
+    for _ in 1..n {
+      at = if back { at - step } else { at + step };
+      c = mix(px[at], c, own, last);
+      px[at] = c;
     }
   }
 }
@@ -272,9 +290,12 @@ fn travel(raw: &[u32], out: &mut [u32], (w, h): (usize, usize), at: u32) {
   let far = at as usize * w; // (in 65536ths of an LED)
   let (whole, part) = (far >> 16, (far >> 8) as u8);
   for (row, to) in raw.chunks_exact(w).zip(out.chunks_exact_mut(w)).take(h) {
-    for (x, o) in to.iter_mut().enumerate() {
-      let from = (x + w - whole) % w;
-      *o = color_blend(row[from], row[(from + w - 1) % w], part);
+    // (LED x shows the pixels x - whole and the one before it, around the end)
+    let mut last = row[(2 * w - whole - 1) % w];
+    let (end, start) = row.split_at((w - whole) % w);
+    for (o, &c) in to.iter_mut().zip(start.iter().chain(end)) {
+      *o = mix(c, last, 256 - part as u32, part as u32 + 1);
+      last = c;
     }
   }
 }
@@ -286,24 +307,25 @@ fn trail_keep(amount: u8) -> u8 { (pixelbus_core::math::pow(0.5, 1.0 / scaled(am
 
 fn scale(c: u32, level: u8) -> u32 {
   let l = level as u32 + 1;
-  (((c >> 16 & 255) * l >> 8) << 16) | (((c >> 8 & 255) * l >> 8) << 8) | ((c & 255) * l >> 8)
+  ((c & 0xFF_00FF) * l >> 8 & 0xFF_00FF) | ((c >> 8 & 255) * l & 0xFF00)
 }
 
-/// rotate the color around the gray axis by `theta` (0..=255 is a whole turn)
-fn hue_rotate(c: u32, theta: u8) -> u32 {
-  if c == 0 {
-    return 0;
-  }
+/// rotate every color around the gray axis by `theta` (0..=255 is a whole turn)
+fn hue_rotate(px: &mut [u32], theta: u8) {
   // cos and sin as -128..127 (sin8_t is 0..255 around 128)
   let sn = sin8_t(theta) as i32 - 128;
   let cs = sin8_t(theta.wrapping_add(64)) as i32 - 128;
-  let (r, g, b) = ((c >> 16 & 255) as i32, (c >> 8 & 255) as i32, (c & 255) as i32);
-  // Rodrigues around (1,1,1)/sqrt(3): v' = v cos + (k x v) sin + k (k.v)(1 - cos); k x v = (b - g, r - b, g - r)/sqrt(3)
-  let dot = (r + g + b) / 3; // k (k.v) component per channel = (r+g+b)/3
-  let (kx, ky, kz) = ((b - g) * 74 / 128, (r - b) * 74 / 128, (g - r) * 74 / 128); // 1/sqrt(3) ~ 74/128
   let one_minus_cos = 128 - cs;
-  let f = |v: i32, k: i32| ((v * cs + k * sn + dot * one_minus_cos) / 128).clamp(0, 255) as u32;
-  f(r, kx) << 16 | f(g, ky) << 8 | f(b, kz)
+  for p in px.iter_mut().filter(|p| **p != 0) {
+    let c = *p;
+    let (r, g, b) = ((c >> 16 & 255) as i32, (c >> 8 & 255) as i32, (c & 255) as i32);
+    // Rodrigues around (1,1,1)/sqrt(3): v' = v cos + (k x v) sin + k (k.v)(1 - cos); k x v = (b - g, r - b, g - r)/sqrt(3)
+    let dot = (r + g + b) / 3 * one_minus_cos; // k (k.v) component per channel = (r+g+b)/3
+    let (kx, ky, kz) = ((b - g) * 74 / 128, (r - b) * 74 / 128, (g - r) * 74 / 128); // 1/sqrt(3) ~ 74/128
+    // (a negative sum is 0 either way, so no rounding towards zero is needed)
+    let f = |v: i32, k: i32| (((v * cs + k * sn + dot).max(0) >> 7) as u32).min(255);
+    *p = f(r, kx) << 16 | f(g, ky) << 8 | f(b, kz);
+  }
 }
 
 /// the modifiers on `raw` for one frame: `out` is the shown picture; `trail` keeps the last picture of the trail stage between
@@ -344,7 +366,7 @@ pub fn apply(m: &[u8; COUNT], now: u32, raw: &[u32], trail: &mut Vec<u32>, out: 
   let whole = size.0 > 1 && size.0 * size.1 <= raw.len();
   // AI: below section was generated by an AI
   if m[SIZE] != 0 && m[SIZE] != 128 && whole {
-    resize(raw, out, size, around(m[SIZE], 8.0));
+    resize(raw, out, size, m[SIZE]);
     if m[TRAVEL] != 0 {
       let from = out.clone();
       travel(&from, out, size, travel_at(m[TRAVEL], now));
@@ -368,10 +390,8 @@ pub fn apply(m: &[u8; COUNT], now: u32, raw: &[u32], trail: &mut Vec<u32>, out: 
       trail.extend_from_slice(out);
     }
     let keep = trail_keep(m[TRAIL]);
-    for (o, t) in out.iter_mut().zip(trail.iter_mut()) {
-      *o = color_blend(*o, *t, keep);
-      *t = *o;
-    }
+    blend_run(0, keep, out, trail);
+    trail.copy_from_slice(out);
   } else if !trail.is_empty() {
     trail.clear();
   }
@@ -381,9 +401,7 @@ pub fn apply(m: &[u8; COUNT], now: u32, raw: &[u32], trail: &mut Vec<u32>, out: 
   }
   if m[HUE] != 0 || m[TINT] != 0 {
     let theta = if m[HUE] != 0 { hue_angle(m[HUE], now) } else { 0 }.wrapping_add(m[TINT]);
-    for o in out.iter_mut() {
-      *o = hue_rotate(*o, theta);
-    }
+    hue_rotate(out, theta);
   }
   // AI: (generated by an AI)
   if m[PALE] != 0 {
@@ -706,6 +724,13 @@ mod tests {
     assert!(seen[0] > 100 && seen[1] > 100, "{seen:?}");
   }
   // AI: end
+
+  /// one color through [`super::hue_rotate`]
+  fn hue_rotate(c: u32, theta: u8) -> u32 {
+    let mut px = [c];
+    super::hue_rotate(&mut px, theta);
+    px[0]
+  }
 
   #[test]
   fn hue_rotation_keeps_gray_and_turns_colors() {
