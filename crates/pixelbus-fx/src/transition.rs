@@ -95,6 +95,8 @@ fn divide(a: u8, b: u8) -> u8 {
     255
   }
 }
+#[inline(never)]
+#[cfg_attr(feature = "iram", link_section = ".rwtext")] // AI: (four times for every LED of a layer in one of these modes)
 fn blend_channel(mode: u8, a: u8, b: u8) -> u8 {
   match mode {
     3 => b.saturating_sub(a),                // subtract
@@ -173,6 +175,8 @@ pub(crate) fn blend_run(mode: u8, opacity: u8, out: &mut [u32], src: &[u32]) {
   match mode {
     0 => each(out, src, |b, c| mix(b, c, keep, add)),
     2 => each(out, src, |b, c| mix(b, color_add_cr(c, b), keep, add)),
+    6 => each(out, src, |b, c| mix(b, per_channel(c, b, multiply), keep, add)),
+    10 => each(out, src, |b, c| mix(b, !per_channel(!c, !b, multiply), keep, add)), // screen
     _ => each(out, src, |b, c| mix(b, seg_blend(mode, c, b), keep, add)),
   }
 }
