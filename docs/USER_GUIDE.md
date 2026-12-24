@@ -242,7 +242,7 @@ one zone.
 
 The easy way is the [companion app](../crates/pixelbus-companion/README.md#sound): choose "A phone" under Sound there and scan the code. It works for all your lights at once.
 The same app also brings your lights into [Apple Home, Google Home and others](../crates/pixelbus-companion/README.md#smart-home), hangs one picture over all lights in a room, plays
-[films, pictures and shaders](../crates/pixelbus-companion/README.md#shows-pictures-and-shaders) and can put a film on a light, which then plays it alone.
+[films, pictures and shaders](../crates/pixelbus-companion/README.md#shows-pictures-and-shaders) and can put a film on a light, which then plays it alone. It runs on Windows, Mac, Linux and the Raspberry Pi, and [your phone can open its page](../crates/pixelbus-companion/README.md#on-your-phone-and-other-devices).
 
 **Two claps** can switch the light, if it has a microphone or gets sound: Settings, "Two claps". Choose "Listen to my claps", clap three times, and save. They turn the light on and off, or show a saved look.
 

@@ -78,8 +78,8 @@ You can go back: [how](INSTALL.md#going-back-to-wled).
 
 ## The companion app
 
-Vanilla WLED has nothing like it, and it works with vanilla WLED lights too. It is a Windows program that draws effects on the
-computer and sends them to your lights:
+Vanilla WLED has nothing like it, and it works with vanilla WLED lights too. It is a program for Windows, macOS, Linux
+and the Raspberry Pi that draws effects on the computer and sends them to your lights. Phones and tablets open its page with a code:
 
 <img src="images/companion.png" width="720" alt="The companion: three lights switched on at the left, the picture's effects and sliders at the right">
 

@@ -33,6 +33,9 @@ pub struct App {
   pub matter: crate::matter::Bridge,
   pub tempo: crate::tempo::Tempo,
   pub midi: crate::midi::Midi,
+  pub others: crate::others::Others,
+  /// no icon to end the program with: the page has a button
+  pub no_icon: AtomicBool,
   file: Option<PathBuf>,
   /// what the pictures are sent from
   out: OnceLock<UdpSocket>,
@@ -64,12 +67,15 @@ impl App {
   /// The lights of the last time, those that played play again
   pub fn load(self: &Arc<Self>) {
     self.sound.set_key("");
+    self.others.set_key("");
     let Some(d) = self.file.as_ref().and_then(|f| std::fs::read(f).ok()) else { return };
     let Some(Val::Obj(o)) = json::parse(&d) else { return };
     self.same.store(flag(o, "same").unwrap_or(false), Relaxed);
     self.room.store(flag(o, "room").unwrap_or(false), Relaxed);
     self.sound.set_speaker(string(o, "speaker").unwrap_or_default());
     self.sound.set_key(&string(o, "phone").unwrap_or_default());
+    self.others.set_key(&string(o, "door").unwrap_or_default());
+    self.share(flag(o, "share").unwrap_or(false));
     self.listen_to(int(o, "sound").unwrap_or(0).clamp(0, 3) as u8);
     if let Some(Val::Obj(m)) = json::get(o, "midi") {
       self.midi.load(m);
@@ -98,7 +104,7 @@ impl App {
 
   fn save(&self) {
     let Some(f) = &self.file else { return };
-    let mut s = format!("{{\"same\":{},\"room\":{},\"matter\":{},\"sound\":{},\"speaker\":{},\"phone\":{},\"midi\":{},\"lights\":[", self.same.load(Relaxed), self.room.load(Relaxed), self.matter.is_on(), self.sound.source(), quoted(&self.sound.speaker()), quoted(&self.sound.key()), self.midi.saved());
+    let mut s = format!("{{\"same\":{},\"room\":{},\"matter\":{},\"sound\":{},\"speaker\":{},\"phone\":{},\"share\":{},\"door\":{},\"midi\":{},\"lights\":[", self.same.load(Relaxed), self.room.load(Relaxed), self.matter.is_on(), self.sound.source(), quoted(&self.sound.speaker()), quoted(&self.sound.key()), self.others.is_on(), quoted(&self.others.key()), self.midi.saved());
     for (i, l) in self.lights().iter().enumerate() {
       let _ = write!(s, "{}{{\"ip\":\"{}\",\"name\":{},\"leds\":{},\"on\":{},\"rev\":{},\"hears\":{},\"home\":{},\"mac\":\"{}\"", if i > 0 { "," } else { "" }, l.ip, quoted(&l.facts.name), l.facts.leds, l.on, l.rev, l.hears, l.home, l.facts.mac);
       if let Some(v) = l.lor_was {
@@ -466,20 +472,24 @@ impl App {
 
   // ---- the companion's page ----
 
-  pub fn status(&self) -> String {
+  /// `away`: for a page on another device
+  pub fn status(&self, away: bool) -> String {
     let mut s = format!(
-      "{{\"same\":{},\"room\":{},\"paused\":{},\"looking\":{},\"fps\":{},\"autostart\":{},\"sound\":{},\"shows\":{},\"matter\":{},\"tempo\":{},\"midi\":{},\"lights\":[",
+      "{{\"same\":{},\"room\":{},\"paused\":{},\"looking\":{},\"fps\":{},\"autostart\":{},\"sound\":{},\"shows\":{},\"matter\":{},\"tempo\":{},\"midi\":{},\"away\":{away},\"os\":\"{}\",\"quit\":{},\"others\":{},\"lights\":[",
       self.same.load(Relaxed),
       self.room.load(Relaxed),
       self.paused.load(Relaxed),
       self.looking.load(Relaxed),
       self.fps.load(Relaxed),
-      crate::sys::autostart().map_or("null".into(), |b| b.to_string()),
+      crate::sys::autostart().filter(|_| !away).map_or("null".into(), |b| b.to_string()),
       self.sound.status(),
       self.shows_status(),
       self.matter.status(),
       self.tempo.status(),
-      self.midi.status()
+      self.midi.status(),
+      std::env::consts::OS,
+      !away && self.no_icon.load(Relaxed),
+      self.others.status(away)
     );
     let own = net::own_ip().map(|a| a.to_string()).unwrap_or_default();
     let mut hung = 0;
@@ -518,12 +528,14 @@ impl App {
     s + "]}"
   }
 
-  pub fn handle(self: &Arc<Self>, r: &Request) -> Response {
+  /// `away`: another device asks (others.rs)
+  pub fn handle(self: &Arc<Self>, r: &Request, away: bool) -> Response {
     if r.from == pixelbus_api::origin::Caller::Foreign {
       return Response::text(403, "Refused: another website asked for this."); // (reading included: it lists the lights at home)
     }
     match (r.method, r.path) {
       ("GET", "/") => Response { status: 200, ctype: "text/html; charset=utf-8", body: include_bytes!("page.html").to_vec(), gzip: false },
+      ("GET", "/icon.png") => Response { status: 200, ctype: "image/png", body: include_bytes!("../icon.png").to_vec(), gzip: false },
       ("GET", "/qr.js") => Response { status: 200, ctype: "text/javascript", body: crate::sound::qr_script().as_bytes().to_vec(), gzip: false },
       ("GET", "/room") => Response { status: 200, ctype: "application/octet-stream", body: self.room_view(), gzip: false },
       ("GET", "/shelf") => match self.shelf_text(r.query) {
@@ -531,7 +543,7 @@ impl App {
         None => Response::not_found(),
       },
       ("POST", "/shelf") => match self.put_on_shelf(r.query, r.body) {
-        Ok(()) => Response::json(200, self.status()),
+        Ok(()) => Response::json(200, self.status(away)),
         Err(e) => Response::json(400, format!("{{\"error\":{}}}", quoted(&e))),
       },
       ("POST", "/frame") => {
@@ -540,9 +552,9 @@ impl App {
         let bands: Vec<String> = self.sound.bands().iter().map(|v| format!("{v:.2}")).collect();
         Response::json(200, format!("{{\"loud\":{:.2},\"bands\":[{}]}}", self.sound.loud(), bands.join(",")))
       }
-      ("GET", "/companion") => Response::json(200, self.status()),
-      ("POST", "/companion") => match self.change(r.body) {
-        Ok(()) => Response::json(200, self.status()),
+      ("GET", "/companion") => Response::json(200, self.status(away)),
+      ("POST", "/companion") => match self.change(r.body, away) {
+        Ok(()) => Response::json(200, self.status(away)),
         Err(e) => Response::json(400, format!("{{\"error\":{}}}", quoted(&e))),
       },
       _ => Response::not_found(),
@@ -567,8 +579,27 @@ impl App {
 
   /// {"ip":..,"on":..} a light, {"room":true} they hang in a room, {"ip":..,"at":[x0,y0,x1,y1]} where (thousandths; [] as nobody had), {"ip":..,"rev":..}, {"ip":..,"up":true} its place, {"ip":..,"forget":true}, {"add":"10.0.0.5"},
   /// {"look":true}, {"same":..}, {"pause":..}, {"autostart":..}, {"sound":0 off, 1 a phone, 2 this computer, 3 the beat of music software}, {"tap":true} a beat by hand, {"speaker":"its name", "" the usual one}, {"ip":..,"hears":..} it is sent the sound, {"newcode":true} the phone's page gets another address; {"ip":..,"home":..} it is in the Matter bridge; and the shows' (shows.rs), the bridge's (matter.rs) and the keyboard's (midi.rs)
-  fn change(self: &Arc<Self>, body: &[u8]) -> Result<(), String> {
+  /// This computer's own page only: {"share":..} other devices may come in, {"newdoor":true} with another code, {"quit":true}, {"autostart":..}, {"folder":true}
+  fn change(self: &Arc<Self>, body: &[u8], away: bool) -> Result<(), String> {
     let Some(Val::Obj(o)) = json::parse(body) else { return Err("not understood".into()) };
+    if away && ["share", "newdoor", "quit", "autostart", "folder"].iter().any(|k| json::get(o, k).is_some()) {
+      return Err("This can only be changed at the computer itself.".into());
+    }
+    if flag(o, "quit") == Some(true) {
+      let app = self.clone();
+      std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(300)); // (the page gets its answer first)
+        app.leave();
+        std::process::exit(0)
+      });
+      return Ok(());
+    }
+    if let Some(b) = flag(o, "share") {
+      self.share(b);
+    }
+    if flag(o, "newdoor") == Some(true) {
+      self.new_door();
+    }
     if let Some(a) = string(o, "add") {
       let ip: Ipv4Addr = a.trim().trim_start_matches("http://").trim_end_matches('/').parse().map_err(|_| "An address looks like 192.168.1.20".to_string())?;
       return self.add(ip).map_err(|e| format!("{ip} {e}"));
@@ -662,12 +693,27 @@ mod tests {
   fn another_website_gets_nothing() {
     use pixelbus_api::origin::Caller;
     let a = Arc::new(App::default());
-    let ask = |from, body: &'static [u8]| a.handle(&Request { method: "POST", path: "/companion", query: "", content_type: "", body, from }).status;
+    let ask = |from, body: &'static [u8]| a.handle(&Request { method: "POST", path: "/companion", query: "", content_type: "", body, from }, false).status;
     assert_eq!(ask(Caller::Foreign, b"{\"same\":true}"), 403);
     assert!(!a.same.load(Relaxed));
     assert_eq!(ask(Caller::Local, b"{\"same\":true}"), 200);
     assert!(a.same.load(Relaxed));
     assert_eq!(ask(Caller::Local, b"{\"add\":\"here\"}"), 400);
+  }
+
+  #[test]
+  fn another_device_does_not_change_this_computer() {
+    use pixelbus_api::origin::Caller;
+    let a = Arc::new(App::default());
+    a.others.set_key("");
+    let ask = |body: &'static [u8]| a.handle(&Request { method: "POST", path: "/companion", query: "", content_type: "", body, from: Caller::Local }, true);
+    for b in [&b"{\"share\":false}"[..], b"{\"newdoor\":true}", b"{\"quit\":true}", b"{\"autostart\":true}", b"{\"folder\":true}", b"{\"same\":true,\"quit\":false}"] {
+      assert_eq!(ask(b).status, 400);
+    }
+    assert!(!a.same.load(Relaxed));
+    let r = ask(b"{\"same\":true}");
+    let t = String::from_utf8(r.body).unwrap();
+    assert!(r.status == 200 && a.same.load(Relaxed) && t.contains("\"away\":true") && t.contains("\"others\":null") && !t.contains(&a.others.key()));
   }
 }
 // AI: end

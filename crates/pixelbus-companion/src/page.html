@@ -4,6 +4,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PixelBus Companion</title>
+<link rel="icon" href="/icon.png"><link rel="apple-touch-icon" href="/icon.png"><meta name="theme-color" content="#1a1f26" media="(prefers-color-scheme: dark)"><meta name="theme-color" content="#e6eaee" media="(prefers-color-scheme: light)">
 <script src="/qr.js" defer></script>
 <style>
 :root { color-scheme: light dark; --bg: #1a1f26; --panel: #232a33; --raise: #2d3641; --line: #38434f; --edge: #75828f; --text: #eef2f6; --muted: #a9b4c0; --lit: #ffc36b; --bad: #ff9c93; }
@@ -29,7 +30,7 @@ input[type=checkbox]:checked { background: var(--text); border-color: var(--text
 select { display: block; width: 100%; min-height: 44px; padding: 8px 12px; margin: 4px 0 12px; font: inherit; color: inherit; border: 1.5px solid var(--edge); border-radius: 8px; background: var(--panel); } select:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
 input[type=text] { min-height: 44px; min-width: 0; padding: 8px 12px; border: 1.5px solid var(--edge); border-radius: 8px; background: var(--panel); }
 fieldset { border: 0; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: var(--raise); border-radius: 12px; padding: 4px; } legend { float: left; width: 100%; }
-fieldset.three { grid-template-columns: 1fr 1fr 1fr; } fieldset button { min-width: 0; } #qr svg, #homeqr svg { width: 148px; height: 148px; display: block; background: #fff; border-radius: 8px; } #qr, #homeqr { flex: none; } #digits { font-size: 1.1rem; white-space: nowrap; color: var(--text); } #homelights .row { min-height: 40px; }
+fieldset.three { grid-template-columns: 1fr 1fr 1fr; } fieldset button { min-width: 0; } #qr svg, #homeqr svg, #doorqr svg { width: 148px; height: 148px; display: block; background: #fff; border-radius: 8px; } #qr, #homeqr, #doorqr { flex: none; } #digits { font-size: 1.1rem; white-space: nowrap; color: var(--text); } #homelights .row { min-height: 40px; }
 #meter { height: 6px; border-radius: 3px; background: var(--raise); overflow: hidden; margin: 8px 0; } #meter i { display: block; height: 100%; width: 0; background: var(--text); transition: width .15s; } #sound a { color: inherit; overflow-wrap: anywhere; }
 fieldset button[aria-pressed=true] { background: var(--text); color: var(--bg); } fieldset button { border-radius: 9px; padding: 6px; }
 .fold { border-top: 1px solid var(--line); margin-top: 16px; } .fold + .fold { margin-top: 0; } .fold > summary { display: flex; align-items: center; gap: 12px; min-height: 56px; cursor: pointer; list-style: none; } .fold > summary::-webkit-details-marker { display: none; }
@@ -39,11 +40,13 @@ fieldset button[aria-pressed=true] { background: var(--text); color: var(--bg); 
 textarea { width: 100%; min-height: 260px; font: 13px/1.45 ui-monospace, Consolas, monospace; color: inherit; background: var(--panel); border: 1.5px solid var(--edge); border-radius: 8px; padding: 10px; resize: vertical; tab-size: 2; } textarea:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
 #dark { white-space: pre-wrap; } #tap { min-height: 64px; width: 100%; border-radius: 14px; font-weight: 600; }
 [hidden] { display: none !important; }
-@media (max-width: 860px) { body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); } aside { border: 0; border-bottom: 1px solid var(--line); max-height: 60dvh; } }
+#parts { display: none; }
+@media (max-width: 860px) { html, body { height: 100dvh; } body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); } #parts { display: grid; border-radius: 0; background: var(--bg); padding: 6px 12px; } #parts button { background: var(--raise); } #parts button[aria-pressed=true] { background: var(--text); } aside { border: 0; padding-top: 8px; } aside h1 { font-size: 0; } body:not(.picture) iframe, body.picture aside { display: none; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
 <body>
+<fieldset id="parts" aria-label="Part of the page"><button type="button" data-part="" aria-pressed="true">Lights</button><button type="button" data-part="picture" aria-pressed="false">Picture</button></fieldset>
 <aside>
   <div class="row"><h1 class="grow">Lights</h1><button id="pause" type="button" hidden>Pause</button></div>
   <p class="sub" id="say" role="status">Looking for your lights.</p>
@@ -57,8 +60,8 @@ textarea { width: 100%; min-height: 260px; font: 13px/1.45 ui-monospace, Consola
     <fieldset aria-label="Where the sound comes from"><button type="button" data-from="0">Off</button><button type="button" data-from="1">A phone</button><button type="button" data-from="2">This computer</button><button type="button" data-from="3">Music software</button></fieldset>
     <p class="sub" id="soundnote" style="margin-top:8px"></p>
     <label id="speakers" class="sub" hidden>Speakers <select id="speaker"></select></label>
-    <div id="phone" class="row" hidden><div id="qr"></div><div class="grow sub"><p>Scan this with the phone, on the same Wi-Fi.</p><p><a id="phonelink" target="_blank" rel="noopener"></a></p><p id="shut">Does it not open there? Windows has to treat your Wi-Fi as a private network, and let PixelBus Companion through its firewall.</p><p class="small"><button type="button" id="newcode">Make a new code</button></p></div></div>
-    <p class="sub" id="warn" hidden>The phone warns that the page is not private, because this program made its own certificate. Choose "Advanced", then "Proceed". If Windows asks whether this program may use the network, allow private networks.</p>
+    <div id="phone" class="row" hidden><div id="qr"></div><div class="grow sub"><p id="scan">Scan this with the phone, on the same Wi-Fi.</p><p><a id="phonelink" target="_blank" rel="noopener"></a></p><p data-shut></p><p class="small"><button type="button" id="newcode">Make a new code</button></p></div></div>
+    <p class="sub" id="warn" hidden>The phone warns that the page is not private, because this program made its own certificate. Choose "Advanced", then "Proceed".</p>
     <button type="button" id="tap" hidden>Tap the beat here</button>
     <div id="meter" hidden><i></i></div>
     <div class="box" id="ears" hidden></div></div></details>
@@ -73,7 +76,7 @@ textarea { width: 100%; min-height: 260px; font: 13px/1.45 ui-monospace, Consola
     <form id="edit" hidden style="margin-top:12px"><div class="row"><input class="grow" type="text" id="ename" aria-label="Name of the shader" maxlength="60"><select id="estart" aria-label="Start from" style="width:auto;margin:0"></select></div>
       <textarea id="etext" aria-label="The shader" spellcheck="false" style="margin-top:8px"></textarea><div class="row"><button>Save and play</button><button type="button" id="eclose">Close</button></div></form>
     <p class="sub bad" id="dark" role="status" hidden></p>
-    <p class="sub" style="margin-top:8px">Files can be pictures and films (.gif, .png, .jpg), shows from xLights (.fseq) or shaders (.glsl). They are kept in <button id="folder" type="button" style="min-height:0;padding:0;background:none;text-decoration:underline">this folder</button>.</p></div></details>
+    <p class="sub" style="margin-top:8px">Files can be pictures and films (.gif, .png, .jpg), shows from xLights (.fseq) or shaders (.glsl). They are kept in <span id="kept">a folder on the computer</span><button id="folder" type="button" style="min-height:0;padding:0;background:none;text-decoration:underline">this folder</button>.</p></div></details>
   <details class="fold" id="keys"><summary><span class="grow light"><h2>Keyboard and knobs</h2><span class="sub" id="keysis"></span></span></summary><div>
     <p class="sub" id="keysnote"></p>
     <label class="sub">MIDI keyboard or controller <select id="device"></select></label>
@@ -87,7 +90,12 @@ textarea { width: 100%; min-height: 260px; font: 13px/1.45 ui-monospace, Consola
   <details class="fold" id="more"><summary><span class="grow light"><h2>A light is missing</h2><span class="sub">Look again, or type its address</span></span></summary><div>
     <form class="row" id="add"><input class="grow" type="text" id="ip" placeholder="192.168.1.20" aria-label="Address of a light" autocomplete="off"><button>Add</button></form>
     <p class="sub">Lights are looked for every minute: WLED lights and Twinkly strings. <button id="look" type="button" style="min-height:0;padding:0;background:none;text-decoration:underline">Look now</button></p></div></details>
-  <div id="auto" class="fold" hidden><label class="row" style="padding:14px 0"><span class="grow">Start with Windows<br><span class="sub">The same lights then go on by themselves</span></span><input type="checkbox" id="autostart"></label></div>
+  <details class="fold" id="others"><summary><span class="grow light"><h2>Other devices</h2><span class="sub" id="othersis"></span></span></summary><div>
+    <p class="sub" id="othersnote"></p>
+    <div class="box"><label class="row"><span class="grow">Open this page on other devices<br><span class="sub">Phones, tablets and computers on your Wi-Fi that have the code</span></span><input type="checkbox" id="share"></label>
+      <div id="door" class="row" hidden><div id="doorqr"></div><div class="grow sub"><p>Scan this with the phone or tablet. On a computer, open</p><p><a id="doorlink" target="_blank" rel="noopener" style="color:inherit;overflow-wrap:anywhere"></a></p><p data-shut></p><p class="small"><button type="button" id="newdoor">Make a new code</button></p></div></div></div></div></details>
+  <div id="auto" class="fold" hidden><label class="row" style="padding:14px 0"><span class="grow"><span id="autois"></span><br><span class="sub">The same lights then go on by themselves</span></span><input type="checkbox" id="autostart"></label></div>
+  <div id="end" class="fold" hidden style="padding:14px 0"><button type="button" id="quit">Quit PixelBus Companion</button><p class="sub" style="margin-top:8px">The lights go back to their own looks.</p></div>
 </aside>
 <iframe src="/play/" title="The picture this computer draws"></iframe>
 <script>
@@ -99,7 +107,7 @@ async function send(o) {
   catch (e) { note = "The companion does not answer. Is it still running?"; }
   wait--; await load();
 }
-async function load() { if (wait) return; try { S = await (await fetch("/companion")).json(); } catch (e) { note = "The companion does not answer. Is it still running?"; } draw(); }
+async function load() { if (wait || ended) return; try { S = await (await fetch("/companion")).json(); } catch (e) { note = "The companion does not answer. Is it still running?"; } draw(); }
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
 function small(text, act, name) { const b = el("button", "", text); b.type = "button"; b.setAttribute("aria-label", text + ": " + name); b.addEventListener("click", act); return b; }
 let shown = "", heardBy = "", code = "", spoken = "";
@@ -131,6 +139,16 @@ function drawShows() {
   { const d = el("div", "row"), t = el("div", "grow light"), now = w.kind === "fluid", b = el("button", "", now ? "Stop" : "Play"); b.type = "button"; b.setAttribute("aria-label", (now ? "Stop " : "Play ") + "Fluid"); b.addEventListener("click", () => send(now ? { play: "" } : { fluid: true })); t.append(el("b", "", "Fluid"), el("span", "sub", "Colored ink in water, stirred by sound")); d.append(t, b); $("shelf").append(d); }
   if (by) for (const e of $("shelf").querySelectorAll("[aria-label]")) if (e.getAttribute("aria-label").replace(/^(Play|Stop) /, "") === by.replace(/^(Play|Stop) /, "")) e.focus();
 }
+let doorCode = "", ended = false;
+function drawOthers() {
+  const o = S.others; $("others").hidden = !o; $("kept").hidden = !S.away; $("folder").hidden = S.away; $("end").hidden = !S.quit;
+  $("autois").textContent = S.os === "windows" ? "Start with Windows" : "Start when you log in";
+  for (const e of document.querySelectorAll("[data-shut]")) { e.hidden = S.away; e.textContent = "Does it not open there? " + (S.os === "windows" ? "Windows has to treat your Wi-Fi as a private network, and let PixelBus Companion through its firewall." : "The device has to be on the same Wi-Fi, and this computer's firewall has to let PixelBus Companion through."); }
+  if (!o) return;
+  $("othersis").textContent = o.note ? "Needs a look" : o.on ? "They can open this page" : "Off"; $("othersnote").classList.toggle("bad", !!o.note); $("share").checked = o.on; $("door").hidden = !o.on || !!o.note;
+  $("othersnote").textContent = o.note || (o.on ? "A device keeps the code for a year. A new code puts all of them out." : "Control everything here from the sofa. This computer has to be on for that.");
+  if (o.url !== doorCode && window.qrSvg) { doorCode = o.url; if (!o.url) { $("doorqr").textContent = ""; return; } $("doorqr").innerHTML = qrSvg(o.url); $("doorqr").firstElementChild.setAttribute("aria-label", "Code with this page's address"); $("doorlink").href = $("doorlink").textContent = o.url; }
+}
 let homeSig = "", homeCode = "";
 function drawHome() {
   const m = S.matter, chosen = S.lights.filter((l) => l.home).length;
@@ -146,12 +164,12 @@ function drawSound() {
   const s = S.sound, by = document.activeElement && document.activeElement.getAttribute("aria-label");
   document.querySelectorAll("[data-from]").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.from === s.from)));
   $("soundnote").textContent = s.note || ["Let your lights move to music: what a phone's microphone hears, or what this computer plays.",
-    s.phones ? (s.heard ? "A phone is listening." : "A phone has the page open.") : "Waiting for a phone.", s.heard ? "Listening to what this computer plays, whatever its volume." : "Starting to listen.", S.tempo.note || (S.tempo.now ? "The beat comes from " + S.tempo.now.by + ": " + S.tempo.now.bpm.toFixed(1) + " a minute. Effects that react to sound follow it." : "Waiting for a beat: from Ableton Link (switch it on in your music app), from the clock of a MIDI instrument chosen below, or tapped by you.")][s.from];
+    s.phones ? (s.heard ? "A phone is listening." : "A phone has the page open.") : "Waiting for a phone.", s.heard ? (S.os === "macos" && !s.level ? "Nothing is heard yet. If music plays, allow PixelBus Companion in System Settings, Privacy & Security, Screen & System Audio Recording." : "Listening to what " + (S.away ? "the" : "this") + " computer plays, whatever its volume.") : "Starting to listen.", S.tempo.note || (S.tempo.now ? "The beat comes from " + S.tempo.now.by + ": " + S.tempo.now.bpm.toFixed(1) + " a minute. Effects that react to sound follow it." : "Waiting for a beat: from Ableton Link (switch it on in your music app), from the clock of a MIDI instrument chosen below, or tapped by you.")][s.from];
   $("soundis").textContent = s.note ? "Needs a look" : ["Off", "A phone", "This computer", S.tempo.now ? S.tempo.now.bpm.toFixed(0) + " beats a minute" : "Waiting for a beat"][s.from]; $("tap").hidden = s.from !== 3;
   $("soundnote").classList.toggle("bad", !!s.note);
   $("phone").hidden = $("warn").hidden = s.from !== 1 || s.phones > 0 || !!s.note; $("meter").hidden = !s.heard || !s.from; $("meter").firstElementChild.style.width = s.level / 2.55 + "%";
-  $("speakers").hidden = s.from !== 2; const all = JSON.stringify([s.speakers, s.speaker]);
-  if (all !== spoken) { spoken = all; $("speaker").textContent = ""; for (const n of ["", ...new Set([...s.speakers, s.speaker].filter((x) => x))]) $("speaker").add(new Option(n || "The ones Windows uses", n, false, n === s.speaker)); }
+  $("speakers").hidden = s.from !== 2; $("scan").textContent = S.away ? "Open this on the phone that should listen." : "Scan this with the phone, on the same Wi-Fi."; const all = JSON.stringify([s.speakers, s.speaker]);
+  if (all !== spoken) { spoken = all; $("speaker").textContent = ""; for (const n of ["", ...new Set([...s.speakers, s.speaker].filter((x) => x))]) $("speaker").add(new Option(n || "The ones this computer uses", n, false, n === s.speaker)); }
   if (code !== s.url && window.qrSvg) { code = s.url; $("qr").innerHTML = qrSvg(s.url); $("qr").firstElementChild.setAttribute("aria-label", "Code with the page's address"); $("phonelink").href = s.url; $("phonelink").textContent = s.url; }
   const all2 = S.lights.filter((l) => !l.twinkly || l.on), sig = JSON.stringify([s.from, S.paused, all2.map((l) => [l.ip, l.name, l.on, l.hears, l.follows, l.takes])]); if (sig === heardBy) return; heardBy = sig;
   $("ears").hidden = !s.from || !all2.length; $("ears").textContent = "";
@@ -171,7 +189,7 @@ function draw() {
   $("how").hidden = on.length < 2 && !(S.room && on.length); $("across").setAttribute("aria-pressed", String(!S.same && !S.room)); $("same").setAttribute("aria-pressed", String(S.same && !S.room)); $("room").setAttribute("aria-pressed", String(S.room)); $("roombox").hidden = !S.room;
   $("hownote").textContent = S.room ? "Each light shows the part of the picture where it hangs. Drag the lights and their ends to where they are in the room." : S.same ? "Every light shows the whole picture, stretched to its length." : "The picture runs from the first light in the list to the last.";
   $("auto").hidden = S.autostart === null; $("autostart").checked = !!S.autostart;
-  drawSound(); drawShows(); drawHome(); drawKeys(); roomSay();
+  drawSound(); drawShows(); drawHome(); drawKeys(); drawOthers(); roomSay();
   const sig = JSON.stringify([S.lights, S.same, S.room, S.paused]); if (sig === shown) return; shown = sig;
   const f = document.activeElement && document.activeElement.getAttribute("aria-label"); $("lights").textContent = ""; $("lights").hidden = !S.lights.length;
   S.lights.forEach((l, k) => {
@@ -194,6 +212,9 @@ $("matter").addEventListener("change", () => send({ matter: $("matter").checked 
 $("forgethomes").addEventListener("click", (e) => { const b = e.currentTarget; if (b.dataset.sure) return send({ forgethomes: true }); b.dataset.sure = 1; b.textContent = "Remove it everywhere?"; });
 $("newcode").addEventListener("click", () => send({ newcode: true })); $("rec").addEventListener("click", () => send({ record: S.shows.recording ? "" : $("what").value })); $("repeat").addEventListener("change", () => send({ repeat: $("repeat").checked })); $("folder").addEventListener("click", () => send({ folder: true }));
 $("speaker").addEventListener("change", () => send({ speaker: $("speaker").value }));
+$("share").addEventListener("change", () => send({ share: $("share").checked })); $("newdoor").addEventListener("click", () => send({ newdoor: true }));
+$("quit").addEventListener("click", async () => { await fetch("/companion", { method: "POST", body: '{"quit":true}' }).catch(() => 0); ended = true; note = "PixelBus Companion has ended."; draw(); });
+for (const b of document.querySelectorAll("[data-part]")) b.addEventListener("click", () => { document.body.classList.toggle("picture", !!b.dataset.part); for (const o of document.querySelectorAll("[data-part]")) o.setAttribute("aria-pressed", String(o === b)); });
 $("look").addEventListener("click", () => send({ look: true })); $("autostart").addEventListener("change", () => send({ autostart: $("autostart").checked }));
 $("add").addEventListener("submit", (e) => { e.preventDefault(); const v = $("ip").value.trim(); if (v) send({ add: v }).then(() => { if (!note) $("ip").value = ""; }); });
 // ---- which parts are open
@@ -208,7 +229,7 @@ $("file").addEventListener("change", async () => { const f = $("file").files[0];
 let keysSig = "";
 function drawKeys() {
   const m = S.midi, names = ["", ...new Set([...m.devices, m.device].filter((x) => x))]; $("keysis").textContent = m.note ? "Needs a look" : !m.device ? "Off" : m.open ? m.device : "Not connected";
-  $("keysnote").textContent = m.note || (m.device ? (m.open ? "Play a key, or give your knobs something to move." : m.device + " is not connected.") : m.devices.length ? "Play the lights with a MIDI keyboard or controller at this computer." : "No MIDI keyboard or controller is connected to this computer."); $("keysnote").classList.toggle("bad", !!m.note);
+  $("keysnote").textContent = m.note || (m.device ? (m.open ? "Play a key, or give your knobs something to move." : m.device + " is not connected.") : m.devices.length ? "Play the lights with a MIDI keyboard or controller at this computer." : "No MIDI keyboard or controller is connected to " + (S.away ? "the" : "this") + " computer."); $("keysnote").classList.toggle("bad", !!m.note);
   const sig = JSON.stringify([names, m.device, m.keys, m.set, m.learn]); if (sig === keysSig) return; keysSig = sig; const by = document.activeElement && document.activeElement.dataset.knob;
   $("device").textContent = ""; for (const n of names) $("device").add(new Option(n || "None", n, false, n === m.device)); $("keysbox").hidden = !m.device; $("keyson").checked = m.keys;
   for (const e of $("keysbox").querySelectorAll("div.row")) e.remove();

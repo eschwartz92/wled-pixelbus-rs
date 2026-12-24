@@ -181,34 +181,31 @@ impl App {
 
   /// Keeps the chosen device open, for ever
   pub fn watch_midi(self: Arc<Self>) {
-    #[cfg(windows)]
-    {
-      let mut open: Option<(String, midir::MidiInputConnection<()>)> = None;
-      loop {
-        let Ok(input) = midir::MidiInput::new("PixelBus Companion") else { return };
-        let ports: Vec<_> = input.ports().into_iter().filter_map(|p| Some((input.port_name(&p).ok()?, p))).collect();
-        *held(&self.midi.names) = ports.iter().map(|p| p.0.clone()).collect();
-        let want = held(&self.midi.device).clone();
-        if open.as_ref().is_some_and(|o| o.0 != want || !ports.iter().any(|p| p.0 == want)) {
-          open = None;
-          held(&self.midi.keys).clear();
-        }
-        if let (None, Some((name, port))) = (&open, ports.into_iter().find(|p| p.0 == want)) {
-          let app = self.clone();
-          match input.connect(&port, "keys", move |_, m, _| app.midi_message(m), ()) {
-            Ok(c) => {
-              open = Some((name, c));
-              held(&self.midi.note).clear();
-            }
-            Err(_) => *held(&self.midi.note) = format!("{name} cannot be opened. Another program may be using it."),
+    let mut open: Option<(String, midir::MidiInputConnection<()>)> = None;
+    loop {
+      let Ok(input) = midir::MidiInput::new("PixelBus Companion") else { return };
+      let ports: Vec<_> = input.ports().into_iter().filter_map(|p| Some((input.port_name(&p).ok()?, p))).collect();
+      *held(&self.midi.names) = ports.iter().map(|p| p.0.clone()).collect();
+      let want = held(&self.midi.device).clone();
+      if open.as_ref().is_some_and(|o| o.0 != want || !ports.iter().any(|p| p.0 == want)) {
+        open = None;
+        held(&self.midi.keys).clear();
+      }
+      if let (None, Some((name, port))) = (&open, ports.into_iter().find(|p| p.0 == want)) {
+        let app = self.clone();
+        match input.connect(&port, "keys", move |_, m, _| app.midi_message(m), ()) {
+          Ok(c) => {
+            open = Some((name, c));
+            held(&self.midi.note).clear();
           }
+          Err(_) => *held(&self.midi.note) = format!("{name} cannot be opened. Another program may be using it."),
         }
-        self.midi.open.store(open.is_some(), Relaxed);
-        for _ in 0..10 {
-          std::thread::sleep(Duration::from_millis(300));
-          if *held(&self.midi.device) != want {
-            break;
-          }
+      }
+      self.midi.open.store(open.is_some(), Relaxed);
+      for _ in 0..10 {
+        std::thread::sleep(Duration::from_millis(300));
+        if *held(&self.midi.device) != want {
+          break;
         }
       }
     }

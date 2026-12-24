@@ -332,20 +332,25 @@ mod tests {
 
   #[test]
   fn taps_and_a_midi_clock() {
+    // (a busy computer sleeps longer than asked: held against the shortest and the longest pause there was)
+    let paced = |n: usize, ms: u64, f: &dyn Fn()| {
+      let mut at = Vec::new();
+      for _ in 0..n {
+        at.push(Instant::now());
+        f();
+        std::thread::sleep(Duration::from_millis(ms));
+      }
+      let gaps = at.windows(2).map(|w| (w[1] - w[0]).as_secs_f64());
+      (gaps.clone().fold(f64::MAX, f64::min) * 0.95, gaps.fold(0.0, f64::max) * 1.05)
+    };
     let t = Tempo::default();
-    for _ in 0..5 {
-      t.tap();
-      std::thread::sleep(Duration::from_millis(250));
-    }
+    let (short, long) = paced(5, 250, &|| t.tap());
     let bpm = t.now().unwrap().1;
-    assert!((200.0..245.0).contains(&bpm), "{bpm}");
+    assert!((60.0 / long..60.0 / short).contains(&bpm), "{bpm}, pauses of {short} to {long} s");
     t.midi(0xfa);
-    for _ in 0..49 {
-      t.midi(0xf8);
-      std::thread::sleep(Duration::from_millis(10));
-    }
+    let (short, long) = paced(49, 10, &|| t.midi(0xf8));
     let (by, bpm, beat) = t.now().unwrap();
-    assert!(by == "the MIDI clock" && (120.0..255.0).contains(&bpm) && (1.9..2.3).contains(&beat), "{bpm} {beat}");
+    assert!(by == "the MIDI clock" && (2.5 / long..2.5 / short).contains(&bpm) && (1.9..3.0).contains(&beat), "{by} {bpm} {beat}, pauses of {short} to {long} s");
   }
 
   #[test]

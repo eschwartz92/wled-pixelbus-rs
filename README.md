@@ -47,7 +47,8 @@ Adalight). Check [what is not there yet](#limits) before you switch.
 
 ## The companion app
 
-A small Windows program for your computer. It draws the effects there and sends them to your lights, **vanilla WLED lights too**.
+A small program for Windows, macOS, Linux and the Raspberry Pi. It draws the effects there and sends them to your lights, **vanilla WLED
+lights too**. Phones, tablets and other computers at home open its page with a code.
 
 <img src="docs/images/companion.png" width="680" alt="The companion: three lights switched on at the left, the picture's effects and sliders at the right">
 
@@ -59,24 +60,27 @@ A small Windows program for your computer. It draws the effects there and sends 
 <p>
   <img src="docs/images/companion-room.png" width="430" alt="In a room: three lights as lines over a moving picture of colored ink">
   <img src="docs/images/companion-shows.png" width="430" alt="Shows, pictures and shaders: a shader being edited">
+  <img src="docs/images/companion-phone.png" width="200" alt="The companion's page on a phone">
 </p>
 
-It has to be built from this repository for now; how, and how to use it: [its README](crates/pixelbus-companion/README.md). It was tried
-with one real light, and with pretend ones for everything that takes several; the smart home part not yet with a real app.
+**Download** it for your system from the [latest release](https://github.com/eschwartz92/wled-pixelbus-rs/releases/latest). How to
+start and use it: [its README](crates/pixelbus-companion/README.md). It was tried with one real light, and with pretend ones for
+everything that takes several; the smart home part not yet with a real app. The Mac and Raspberry Pi versions were only tried on GitHub's test
+machines, not yet with lights.
 
 ## Install
 
 The short version (full steps, Wi-Fi setup and going back to WLED in **[docs/INSTALL.md](docs/INSTALL.md)**):
 
-1. **Get the firmware file.** Download `pixelbus-node-update.bin` (the firmware with the light's page) from the
-   [latest release](https://github.com/eschwartz92/wled-pixelbus-rs/releases/latest) (or [build it yourself](docs/INSTALL.md#build-it-yourself)).
-   The release is of 2026-12-15: what was made since then (the companion's features, the new speed scale, colors per effect, one sender
-   only) is in this repository and needs a build.
+1. **Get the two firmware files.** Download `pixelbus-node.bin` (the firmware) and `pixelbus-node-update.bin` (the firmware with the light's
+   page) from the [latest release](https://github.com/eschwartz92/wled-pixelbus-rs/releases/latest) (or [build them yourself](docs/INSTALL.md#build-it-yourself)).
+   A Gledopto with a network cable takes the two with `-ethernet` in their names.
 2. **Back up your light.** On WLED's page, Config > Security & Updates: download the backup of your presets and of your settings.
-3. **Install it over WLED.** Open `http://<your light>/update`, choose the file, tick **Ignore firmware validation** (newer WLED
+3. **Install it over WLED.** Open `http://<your light>/update`, choose `pixelbus-node.bin`, tick **Ignore firmware validation** (newer WLED
    versions ask for it because the file is not WLED's), and press Update. The light restarts on the new firmware with your Wi-Fi,
    LEDs and presets.
-4. **Open the light's address** in a browser. That is the new page. The WLED app keeps working as before.
+4. **Open the light's address** in a browser. It asks for its page once: choose `pixelbus-node-update.bin`. The WLED app keeps working as
+   before. Later updates need only that second file.
 5. **Turn on the moving previews:** download `fxprev.wasm.gz` from the same release and add it under Settings > This light > Files on the light.
 
 A board that has never run WLED: install WLED first with WLED's web installer (install.wled.me), then do step 3. To go back to

@@ -30,9 +30,9 @@ def wait(f, secs=12):
     return None
 
 
-def start(dir, tray=False):
+def start(dir, tray=False, more=()):
     exe = ROOT / "target/release" / ("pixelbus-companion.exe" if sys.platform == "win32" else "pixelbus-companion")
-    p = subprocess.Popen([str(exe), "--quiet", "--port", str(PORT), "--dir", dir] + ([] if tray else ["--headless"]))
+    p = subprocess.Popen([str(exe), "--quiet", "--port", str(PORT), "--dir", dir] + ([] if tray else ["--headless"]) + list(more))
 
     def up():
         try:

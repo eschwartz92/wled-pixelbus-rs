@@ -84,7 +84,7 @@ light that has a feature which does not fit otherwise.
 1. **Built**: `crates/pixelbus-companion` ([README](../../crates/pixelbus-companion/README.md)). The simulator's engine with a sender of its own (DDP, 60 frames a second), finding
    lights by mDNS and through the lights each one knows; a tray icon, a switch to start with Windows, the light's page as it is.
    **Tested** with `tools/companion_test.py` on the SP803E, and with pretend lights (`tools/companion_fake_test.py`). **Not tried**: several real lights at once, a day's run,
-   the start with Windows, any system but Windows. The Gledopto was found but not sent to, as its owner uses it.
+   the start with Windows. The Gledopto was found but not sent to, as its owner uses it.
 2. **Built** (2026-12-23): several lights as one canvas ("In a room", `src/room.rs`): 64 x 36, each light a line between two ends or its own shape (`/pos.json`, a matrix, a Twinkly's layout) turned and sized by them.
    Tested with pretend lights (`tools/companion_studio_test.js`).
 3. **Built** (2026-12-23): the Matter bridge (`src/matter.rs`, with rs-matter 0.5.1), off until it is switched on, each light chosen by hand. Lights come, go and change their address while it runs.
@@ -96,4 +96,9 @@ light that has a feature which does not fit otherwise.
    `/frame`; a show, film or picture put on a light as a GIF with a saved look (`src/onlight.rs`; tested on the SP803E with `tools/companion_store_test.py`).
 6. **Built** (2026-12-23): Ableton Link, a MIDI clock or taps as the beat (`src/tempo.rs`; within 5 ms of Ableton's own library, `tools/companion_link_test.py`), MIDI keys and knobs (`src/midi.rs`; no instrument here to
    try), Twinkly strings (`src/twinkly.rs`, after <https://xled-docs.readthedocs.io>; a pretend string only). MIDI over the network was left out: it would be one more open door.
+7. **Built** (2026-12-23): macOS, Linux and the Raspberry Pi (64 bits), and its page on other devices. Sound on a Mac through a tap of the speakers (macOS 14.2 and newer), on Linux through the
+   monitor of PulseAudio or PipeWire; an icon in the Mac's menu bar; starting at login; built by GitHub (`.github/workflows/companion.yml`). Other devices (`src/others.rs`, `pixelbus_sim::Door`) come in at
+   a port of their own, off until switched on, with a secret of 75 bits in the address, then in a cookie. Everything asks for it, the picture's socket too; a new code ends the open connections.
+   It is http, not https: a browser would warn of our own certificate each time, and the page needs no microphone. Somebody who can read the home's Wi-Fi traffic could read the code.
+   **Tested** with `tools/companion_door_test.py` and `tools/companion_phone_test.js`.
 <!-- AI: end -->

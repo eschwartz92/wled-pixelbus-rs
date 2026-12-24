@@ -3,10 +3,12 @@
 //! firmware's own (pixelbus-sim); each frame goes to the lights over DDP, which any WLED light takes. When it stops, a light goes back
 //! to its own look by itself. docs/specs/8-companion.md
 //!
-//! usage: pixelbus-companion [--quiet] [--port N] [--dir FOLDER] [--fps N] [--bind ADDR] [--phone-bind ADDR] [--headless]
-//!   --quiet does not open the page (how it starts with Windows); --headless has no icon beside the clock (a server)
-//!   --bind 0.0.0.0 lets others at home open the page (default 127.0.0.1: this computer only)
-//!   the phone's page for its microphone is at the next port, only while "A phone" is chosen under Sound; --phone-bind: for whom (default 0.0.0.0)
+//! usage: pixelbus-companion [--quiet] [--port N] [--dir FOLDER] [--fps N] [--bind ADDR] [--phone-bind ADDR] [--headless] [--share]
+//!   --quiet does not open the page (how it starts by itself); --headless has no icon beside the clock (a server)
+//!   --share lets other devices at home open the page, with the secret in the address it prints (as the switch on the page does)
+//!   --bind: for whom the page without a secret is (default 127.0.0.1: this computer only; anything else lets everybody there in)
+//!   the phone's page for its microphone is at the next port, only while "A phone" is chosen under Sound,
+//!   and the page for other devices at the one after; --phone-bind: for whom both are (default 0.0.0.0)
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod app;
@@ -16,6 +18,7 @@ mod matter;
 mod midi;
 mod net;
 mod onlight;
+mod others;
 mod room;
 mod shows;
 mod sound;
@@ -26,6 +29,7 @@ mod twinkly;
 use pixelbus_sim::{serve, Options, Other, Sim};
 use std::net::TcpListener;
 use std::path::PathBuf;
+use std::sync::atomic::Ordering::Relaxed;
 use std::sync::Arc;
 
 fn folder() -> Option<PathBuf> {
@@ -34,6 +38,7 @@ fn folder() -> Option<PathBuf> {
 }
 
 fn main() {
+  let mut share = false;
   let (mut quiet, mut headless, mut port, mut dir, mut fps, mut bind) = (false, false, sys::URL_PORT, folder(), 60u16, String::from("127.0.0.1"));
   let mut phone_bind = String::from("0.0.0.0");
   let mut args = std::env::args().skip(1);
@@ -42,13 +47,14 @@ fn main() {
     match a.as_str() {
       "--quiet" => quiet = true,
       "--headless" => headless = true,
+      "--share" => share = true,
       "--port" => port = val().parse().unwrap_or(port),
       "--dir" => dir = Some(PathBuf::from(val())),
       "--fps" => fps = val().parse().unwrap_or(fps).clamp(10, 120),
       "--bind" => bind = val(),
       "--phone-bind" => phone_bind = val(),
       _ => {
-        eprintln!("usage: pixelbus-companion [--quiet] [--port N] [--dir FOLDER] [--fps N] [--bind ADDR] [--phone-bind ADDR] [--headless]");
+        eprintln!("usage: pixelbus-companion [--quiet] [--port N] [--dir FOLDER] [--fps N] [--bind ADDR] [--phone-bind ADDR] [--headless] [--share]");
         std::process::exit(2)
       }
     }
@@ -65,12 +71,15 @@ fn main() {
     let _ = std::fs::create_dir_all(d);
   }
   let app = Arc::new(app::App::new(dir.clone()));
-  let _ = app.sound.at.set((phone_bind, port.saturating_add(1)));
+  let _ = app.sound.at.set((phone_bind.clone(), port.saturating_add(1)));
+  let _ = app.others.at.set((phone_bind, port.saturating_add(2)));
+  app.no_icon.store(headless || !sys::ICON, Relaxed);
   let pages = app.clone();
-  // (the previews' engine: beside the program, or where this repository builds it)
+  // (the previews' engine: beside the program, where this repository builds it, or inside the program)
   let beside = std::env::current_exe().ok().and_then(|e| Some(e.parent()?.join("pixelbus_wasm.wasm"))).filter(|p| p.is_file());
-  let mut opts = Options { leds: 60, dir: dir.map(|d| d.join("picture")), fps, name: "This computer", mount: "/play", other: Some(Other(Arc::new(move |r| pages.handle(r)))), ..Options::default() };
+  let mut opts = Options { leds: 60, dir: dir.map(|d| d.join("picture")), fps, name: "This computer", mount: "/play", other: Some(Other(Arc::new(move |r| pages.handle(r, false)))), ..Options::default() };
   opts.wasm = beside.or(opts.wasm);
+  opts.wasm_inside = Some(&include_bytes!(concat!(env!("OUT_DIR"), "/engine.wasm"))[..]).filter(|w| !w.is_empty());
   let sim = Arc::new(Sim::new(opts));
   let _ = app.sim.set(sim.clone());
   let (a, b, c, d) = (app.clone(), app.clone(), app.clone(), app.clone());
@@ -78,6 +87,9 @@ fn main() {
   std::thread::spawn(move || a.run(fps));
   std::thread::spawn(move || {
     b.load();
+    if share {
+      b.share(true);
+    }
     b.watch()
   });
   std::thread::spawn(move || serve(sim, listener));
@@ -85,8 +97,16 @@ fn main() {
   if !quiet {
     sys::open(&url);
   }
+  #[cfg(unix)]
+  {
+    let e = c.clone();
+    let _ = ctrlc::set_handler(move || {
+      e.leave();
+      std::process::exit(0)
+    });
+  }
   if headless {
-    // (Ctrl+C or a stop of the service ends it; the lights then go back by themselves after 2.5 s)
+    // (Ctrl+C or a stop of the service ends it; on Windows the lights then go back by themselves after 2.5 s)
     loop {
       std::thread::park();
     }

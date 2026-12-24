@@ -45,7 +45,7 @@ pub struct Sound {
   phones: AtomicUsize,
   /// what is wrong with the source, for a person to read
   note: Mutex<String>,
-  /// this computer's outputs, and the one that is listened to (empty: the one Windows uses)
+  /// this computer's outputs, and the one that is listened to (empty: the one the system uses)
   speakers: Mutex<Vec<String>>,
   speaker: Mutex<String>,
   /// the secret in the address of the phone's page: only who has seen the code on this computer's screen gets in
@@ -55,6 +55,18 @@ pub struct Sound {
 }
 
 fn held<T>(m: &Mutex<T>) -> MutexGuard<'_, T> { m.lock().unwrap_or_else(|e| e.into_inner()) }
+
+/// The one of the last time, or a new one: 75 random bits, in letters that are easy to tell apart
+#[allow(deprecated)] // (see `certificate`)
+pub fn secret(was: &str) -> String {
+  const LETTERS: &[u8; 32] = b"abcdefghijkmnpqrstuvwxyz23456789";
+  let mut b = [0u8; 15];
+  if was.len() == b.len() && was.bytes().all(|c| LETTERS.contains(&c)) {
+    return was.into();
+  }
+  rustls::crypto::ring::default_provider().secure_random.fill(&mut b).expect("random numbers");
+  b.iter().map(|v| LETTERS[*v as usize % 32] as char).collect()
+}
 
 impl Sound {
   pub fn source(&self) -> u8 { self.from.load(Relaxed) }
@@ -69,20 +81,7 @@ impl Sound {
   /// its sixteen bands, 0 to 1
   pub fn bands(&self) -> [f32; 16] { self.heard_lately().map_or([0.0; 16], |p| std::array::from_fn(|i| p[18 + i] as f32 / 254.0)) }
   pub fn key(&self) -> String { held(&self.key).clone() }
-  /// The one of the last time, or a new one: 75 random bits, in letters that are easy to tell apart
-  #[allow(deprecated)] // (see `certificate`)
-  pub fn set_key(&self, was: &str) {
-    const LETTERS: &[u8; 32] = b"abcdefghijkmnpqrstuvwxyz23456789";
-    let mut b = [0u8; 15];
-    let new = match was.len() == b.len() && was.bytes().all(|c| LETTERS.contains(&c)) {
-      true => was.into(),
-      false => {
-        rustls::crypto::ring::default_provider().secure_random.fill(&mut b).expect("random numbers");
-        b.iter().map(|v| LETTERS[*v as usize % 32] as char).collect()
-      }
-    };
-    *held(&self.key) = new;
-  }
+  pub fn set_key(&self, was: &str) { *held(&self.key) = secret(was) }
   /// What a phone asks for: the page (false) or its socket (true); None: it does not have the key
   fn asks_for(&self, target: &[u8]) -> Option<bool> {
     let key = self.key();
@@ -458,18 +457,13 @@ impl Ear {
   }
 }
 
-#[cfg(not(windows))]
-mod computer {
-  pub fn listen(_: &std::sync::Arc<crate::app::App>, _: u32) -> Result<(), String> { Err("Only on Windows so far.".into()) }
-}
-
-#[cfg(windows)]
 mod computer {
   use super::*;
   use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
   use pixelbus_api::audio_fft::SAMPLES;
 
-  /// What the speakers play (WASAPI's loopback of the default output), until the source is another
+  /// What the speakers play, until the source is another: WASAPI's loopback on Windows, a tap on macOS (14.2 and newer), the
+  /// speakers' monitor of PulseAudio or PipeWire on Linux
   pub fn listen(app: &Arc<App>, turn: u32) -> Result<(), String> {
     let start = Instant::now();
     let mut ear = Ear::new();
@@ -483,16 +477,45 @@ mod computer {
     Ok(())
   }
 
+  #[cfg(not(target_os = "linux"))]
+  fn host() -> Result<cpal::Host, String> { Ok(cpal::default_host()) }
+  #[cfg(target_os = "linux")]
+  fn host() -> Result<cpal::Host, String> { cpal::host_from_id(cpal::HostId::PulseAudio).map_err(|_| "This needs PulseAudio or PipeWire, which does not run for this user.".to_string()) }
+
+  /// What is opened to hear these speakers, and how it sounds. (No message: the usual one)
+  #[cfg(windows)]
+  fn tap(_: &cpal::Host, dev: cpal::Device, _: &str) -> Result<(cpal::Device, cpal::SupportedStreamConfig), Option<String>> {
+    let c = dev.default_output_config().map_err(|_| None)?;
+    Ok((dev, c))
+  }
+  #[cfg(target_os = "macos")]
+  fn tap(_: &cpal::Host, dev: cpal::Device, name: &str) -> Result<(cpal::Device, cpal::SupportedStreamConfig), Option<String>> {
+    // (with inputs of its own it would be those that are heard)
+    if dev.supported_input_configs().is_ok_and(|mut c| c.next().is_some()) {
+      return Err(Some(format!("{name} has a microphone too, and only that could be heard. Choose other speakers.")));
+    }
+    let c = dev.default_output_config().map_err(|_| None)?;
+    Ok((dev, c))
+  }
+  #[cfg(target_os = "linux")]
+  fn tap(host: &cpal::Host, dev: cpal::Device, _: &str) -> Result<(cpal::Device, cpal::SupportedStreamConfig), Option<String>> {
+    // (an id reads "pulseaudio:its name")
+    let monitor = format!("{}.monitor", dev.id().map_err(|_| None)?);
+    let m = host.input_devices().map_err(|_| None)?.find(|d| d.id().is_ok_and(|i| i.to_string() == monitor)).ok_or(None)?;
+    let c = m.default_input_config().map_err(|_| None)?;
+    Ok((m, c))
+  }
+
   fn play_along(app: &Arc<App>, turn: u32, start: Instant, ear: &mut Ear) -> Result<(), String> {
-    let host = cpal::default_host();
+    let host = host()?;
     let names = || host.output_devices().map(|l| l.map(|d| d.to_string()).collect::<Vec<_>>()).unwrap_or_default();
     *held(&app.sound.speakers) = names();
     let wanted = app.sound.speaker();
     let find = || if wanted.is_empty() { host.default_output_device() } else { host.output_devices().ok()?.find(|d| d.to_string() == wanted) };
     let dev = find().ok_or(if wanted.is_empty() { "This computer has no speakers at the moment.".to_string() } else { format!("{wanted} is not connected.") })?;
     let (id, name) = (dev.id().ok(), dev.to_string());
-    let no = |_| format!("Windows could not open {name}. Choose the speakers your music plays on.");
-    let cfg = dev.default_output_config().map_err(no)?;
+    let no = |_: ()| format!("This computer's sound could not be opened: {name}. Choose the speakers your music plays on.");
+    let (dev, cfg) = tap(&host, dev, &name).map_err(|e| e.unwrap_or_else(|| no(())))?;
     let (channels, rate) = (cfg.channels().max(1) as usize, cfg.sample_rate());
     let heard = Arc::new(Mutex::new(Vec::<f32>::new()));
     let gone = Arc::new(AtomicBool::new(false));
@@ -510,8 +533,8 @@ mod computer {
         move |_| over.store(true, Relaxed),
         None,
       )
-      .map_err(no)?;
-    stream.play().map_err(no)?;
+      .map_err(|_| no(()))?;
+    stream.play().map_err(|_| no(()))?;
     app.sound.say("");
     let batch = Duration::from_micros((SAMPLES as f64 * 1e6 / pixelbus_api::audio_fft::SAMPLE_RATE as f64) as u64);
     let (mut at, mut looked) = (Instant::now(), Instant::now());
