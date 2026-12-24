@@ -24,7 +24,7 @@ def js(path, body=None):
 
 
 effects = {}
-for l in open(os.path.join(ROOT, "docs/EFFECT_TAXONOMY.md"), encoding="utf-8"):
+for l in open(os.path.join(ROOT, "tools/data/effects.md"), encoding="utf-8"):
     m = re.match(r"\| (\d+) \| (.+?) \| (1D\+2D|1D|2D) \|", l)
     if m:
         effects[m.group(2)] = int(m.group(1))

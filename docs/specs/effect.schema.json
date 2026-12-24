@@ -1,7 +1,7 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "$id": "https://pixelbus.invalid/effect.schema.json",
- "title": "Custom effect, format v1 (docs/specs/3-effect-format.md)",
+ "title": "Custom effect, format v1 (docs/EFFECT_FORMAT.md)",
  "description": "Layers of built-in effects, by name, with parameters, colors, a blend mode and an opacity, and modifiers on top. The firmware's loader (pixelbus-api custom_fx.rs) is the reference.",
  "type": "object",
  "additionalProperties": false,
@@ -210,7 +210,7 @@
      },
      "expr": {
       "type": "object",
-      "description": "a formula in place of a built-in effect (docs/specs/3-effect-format.md): the place in the palette and the brightness of each LED",
+      "description": "a formula in place of a built-in effect (docs/EFFECT_FORMAT.md): the place in the palette and the brightness of each LED",
       "additionalProperties": false,
       "required": [
        "color"

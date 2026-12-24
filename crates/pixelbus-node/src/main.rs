@@ -217,7 +217,7 @@ const SEGMENT_DATA: usize = 16 * 1024;
 
 /// The light as the JSON API sets it (http.rs writes, the render loop reads), used in place (with 64 segments it is
 /// too big to copy around): `light()` reads it, `light_mut()` changes it. Starts as a slow rainbow: fast changes make
-/// the G1151 flicker by itself (RESULTS.md).
+/// the G1151 flicker by itself.
 pub(crate) static LIGHT: Mutex<RefCell<Light>> =
   Mutex::new(RefCell::new(Light::new(BRI, BOOT_SEGMENT, 30)));
 /// The light's segment at start: a slow rainbow
@@ -1767,7 +1767,7 @@ async fn main(spawner: Spawner) -> ! {
     None
   };
   // the second core refills the RMT from its own interrupt (ledcore.rs): on this core Wi-Fi made the refill late and the RMT
-  // replayed stale codes (RESULTS.md)
+  // replayed stale codes
   bus.set_brightness16((BRI as u16) << 8);
   // (the CCT for the white channels is set per frame from the segments, as WLED's show() does)
   let mut gl = BusGlobals::default();

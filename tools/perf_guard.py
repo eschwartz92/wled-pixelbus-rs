@@ -2,7 +2,7 @@
 """Frame-time regression guard (roadmap 6A.5). On a PIXELBUS_TEST_HOOKS image it runs a few effects at the default frame rate target and fails
 (exit 1) when a frame stage is slower than its budget: the CPU work per frame (pre + trans + svc + post + enc + submit, mean) and the worst
 single stage over the run (the 5 ms random-palette stall of 2026-11-15 would have been caught by the second). The budgets are in BUDGET below, taken
-from RESULTS.md ("Rust node against the C++ WLED") with a margin, for 30 LEDs; pass --leds-scale for another length. The light and the target are put back.
+from the C++ WLED's measurements with a margin, for 30 LEDs; pass --leds-scale for another length. The light and the target are put back.
 
 usage: python tools/perf_guard.py [host] [--seconds 4]
 """

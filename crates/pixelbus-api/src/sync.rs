@@ -102,7 +102,7 @@ fn sync_effect(mode: u16) -> u8 { u8::try_from(mode).unwrap_or(0) }
 
 /// `notify()`'s packet into `out`: `call_mode`, a repeat (`follow_up`), `now` = `millis()`, `cct_bus`: the strip has
 /// CCT. Only the active segments are sent, at most as many as fit `UDP_IN_MAXSIZE` (39): WLED sends room for all 64,
-/// 2,345 bytes, more than one Ethernet frame and more than its own receivers take (see RESULTS.md).
+/// 2,345 bytes, more than one Ethernet frame and more than its own receivers take.
 pub fn notify_packet(l: &Light, clock: &mut Clock, call_mode: u8, follow_up: bool, now: u32, cct_bus: bool, out: &mut alloc::vec::Vec<u8>) {
   let segs: alloc::vec::Vec<_> = l.segs().iter().filter(|s| s.is_active()).take((UDP_IN_MAXSIZE - SEG_OFFSET) / UDP_SEG_SIZE).collect();
   out.clear();

@@ -22,7 +22,7 @@ APP_SLOT = 0x180000
 INTERNAL = {"um-pins", "um-i2c"}
 BASES = {"wifi": [], "ethernet": ["ethernet-primary", "scenes"]}
 # (a base and a feature that are known not to fit the app slot together, on Ethernet beside the scene library: WPA
-# Enterprise, 1,608,192 bytes, which docs/PARITY.md pairs with no-2d-effects and no-particles; COMBOS has its build)
+# Enterprise, 1,608,192 bytes, which tools/data/parity.md pairs with no-2d-effects and no-particles; COMBOS has its build)
 TOO_BIG = {("ethernet", "wpa-enterprise")}
 COMBOS = [
     ["ethernet-primary", "scenes", "mem-info"],

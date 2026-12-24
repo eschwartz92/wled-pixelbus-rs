@@ -4,7 +4,7 @@
 //! loop on the second core) and serves the network meanwhile. The encoded frame goes out through the RMT, whose memory an
 //! interrupt of this core refills half by half (`pixelbus_esp32::Sender`), so the next frame is drawn while this one is on
 //! the wire (since 2026-12-23; before, this core waited for the wire). It is the only interrupt here, above every critical
-//! section's spinning: Wi-Fi's are on the first core, where they once made the refill late (RESULTS.md: stale codes on the
+//! section's spinning: Wi-Fi's are on the first core, where they once made the refill late (stale codes on the
 //! wire). A refill that still comes too late is counted and its frame reported as failed.
 //!
 //! Several one-wire outputs: the frame handed over is their frames one after the other; each goes to its own RMT

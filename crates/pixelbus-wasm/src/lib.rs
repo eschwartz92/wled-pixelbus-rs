@@ -142,7 +142,7 @@ pub extern "C" fn effect_data(id: u32) -> u32 { say(pixelbus_fx::effect_data(id 
 #[no_mangle]
 pub extern "C" fn buf_ptr() -> *const u8 { unsafe { core::ptr::addr_of!(BUF).as_ref().unwrap().as_ptr() } }
 
-/// Replace the custom effects with the one in this file (UTF-8 JSON, the format of docs/specs/3-effect-format.md). 0: loaded, it is the
+/// Replace the custom effects with the one in this file (UTF-8 JSON, the format of docs/EFFECT_FORMAT.md). 0: loaded, it is the
 /// effect with id `effect_count() - 1`; otherwise the length of the reason, in the buffer.
 #[no_mangle]
 pub extern "C" fn set_custom_json(ptr: *const u8, len: usize) -> i32 {

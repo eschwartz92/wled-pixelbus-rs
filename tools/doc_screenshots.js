@@ -63,7 +63,8 @@ async function companion(b) {
     await p.click("#across"); await p.click("#shows summary"); await p.click("#newshader"); await p.selectOption("#estart", "Rings"); await p.click("#edit button:not([type])"); await sleep(1500); await p.locator("#shows").evaluate((e) => e.scrollIntoView({ block: "start" })); await shot("companion-shows");
   } finally { app.kill(); }
 }
-(async () => {
+exports.wled = wled; // (for doc_gifs.js)
+if (require.main === module) (async () => {
   const b = await chromium.launch({ channel: "msedge", args: ["--use-angle=swiftshader"] }); let bad = 0;
   try { await (process.argv[2] === "companion" ? companion(b) : page(b, process.argv[3])); } catch (e) { bad = 1; console.log("stopped: " + e.message.slice(0, 700)); }
   await b.close(); process.exit(bad);

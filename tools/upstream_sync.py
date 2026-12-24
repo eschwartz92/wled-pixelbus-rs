@@ -17,7 +17,7 @@ TREE = os.path.join(ROOT, "WLED-pixelbus")
 OUT = os.environ.get("UPSTREAM_SYNC_OUT") or os.path.join(ROOT, "WLED-upstream-sync")
 HAND = os.path.join(ROOT, "wled-pixelbus-rs", "tools", "upstream_hand")
 GIT = ["git", "-c", "user.name=sync", "-c", "user.email=sync@example.invalid"]
-# merged into wled/WLED after the tree's last upstream merge (2026-09-30), oldest first; docs/ROADMAP.md "Upstream sync"
+# merged into wled/WLED after the tree's last upstream merge (2026-09-30), oldest first
 PRS = [5886, 5909, 5897, 5899, 5893, 5906, 5907, 5908, 5587, 3943, 5910, 5914, 5917, 5925, 4994, 5729, 5222, 5610, 5667, 5758, 5898, 5890, 6004, 6021, 6017, 5922, 5928, 6070, 5947, 5948, 6055, 6067, 6063]
 
 prs = [int(a) for a in sys.argv[1:]] or PRS

@@ -8,11 +8,11 @@ licence (MIT or Apache-2.0, at your choice), used through `[patch.crates-io]` in
 - The socket table is built in place in `StackResources`. The published code writes `[SocketStorage::EMPTY; SOCK]`,
   an array it first builds on the stack: 352 bytes a socket, 9 KB for the node's 26. `new` is generic, so the copy that
   runs is compiled in the node at opt-level "z", which keeps that temporary. It was the deepest point of the node's start
-  (`new_stack`'s frame: 11,920 bytes) and left only a few hundred bytes of the 16.7 KB main stack; on 2026-12-21 a
-  688-byte larger `main` overflowed it at every start ("Detected a write to the stack guard value", RESULTS.md).
+  (`new_stack`'s frame: 11,920 bytes) and left only a few hundred bytes of the 16.7 KB main stack. A
+  slightly larger `main` overflows it at every start ("Detected a write to the stack guard value").
 - Asking a UDP socket whether a packet is there (`poll_recv_ready`) no longer wakes the stack's runner. The published code
   wakes it on every look, so the node's main loop, which looks at its ports once a frame, ran the whole network stack
-  once a frame too, about 0.5 ms (2026-12-23: 30 LEDs from 272 to 398 frames a second with this change alone). A look takes nothing
+  once a frame too, about 0.5 ms (with 30 LEDs, 398 frames a second in place of 272). A look takes nothing
   out of the socket, so there is nothing for the runner to do.
 
 `smoltcp/` is [smoltcp](https://github.com/smoltcp-rs/smoltcp) 0.13.1, as published on crates.io, under its own licence (0BSD), without its
@@ -20,8 +20,8 @@ examples, benches and network simulation. One change, in `src/iface/interface/tc
 
 - A TCP segment goes to the connection it belongs to before any listening socket. The published code takes the first socket that accepts it, and
   a listener accepts every SYN: when the answer to a SYN was lost (weak Wi-Fi) and the client sent it again, a listener earlier in the set, free
-  again by then, opened a second connection for the same client port, and the client got a reset (2 of 250 requests to the SP803E,
-  2026-12-22, both with a repeated SYN). A page test in the browser saw it as "fetch failed".
+  again by then, opened a second connection for the same client port, and the client got a reset (2 of 250 requests to one light,
+  both with a repeated SYN). A page test in the browser saw it as "fetch failed".
 
 To run its tests, copy the folder out of this workspace, then
 `cargo test --no-default-features --features std,medium-ip,medium-ethernet,proto-ipv4,socket-tcp,socket-udp --lib`.

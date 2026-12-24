@@ -157,7 +157,7 @@ opt-level = "z"
 
 # the node itself (main, HTTP, tasks) at "z" too: 40 KB smaller, per-frame CPU about 20% more (Solid 1.6 to 2.0 ms at 30 LEDs against 3.7 ms of wire time).
 # It overflowed the stack until `embassy_net::new` (a 9 KB temporary of the socket table) was moved out of `main`'s frame (`new_stack`); the stack's high-water
-# mark is now 16,044 of 17,792 bytes (`/test/stack`), see RESULTS.md
+# mark is now 16,044 of 17,792 bytes (`/test/stack`)
 [profile.release.package.pixelbus-node]
 opt-level = "z"
 
@@ -166,10 +166,10 @@ opt-level = "z"
 # speed build (+78 KB).
 [profile.release.package.pixelbus-fx]
 # (2026-11-17: "s", +20 KB: with the effects on the second core they run 2 to 3 times faster than at "z", ahead of the C++;
-# RESULTS.md "Rust and C++ WLED side by side")
+# measured against the C++)
 opt-level = "s"
 # the LED output (per pixel, every frame): built for speed, +14 KB for 25% less encode time (30 G1151 LEDs: the pixel loop 285 to 214 us,
-# show_bus 186 to 139 us; RESULTS.md "Rust and C++ WLED side by side")
+# show_bus 186 to 139 us; measured against the C++)
 [profile.release.package.pixelbus-core]
 opt-level = 3
 [profile.release.package.pixelbus-lfs]

@@ -11,3 +11,5 @@ __pycache__/
 /tools/heap_soak.py
 /task*-build.log
 /task*.log
+# working notes, kept on this computer only
+/notes/

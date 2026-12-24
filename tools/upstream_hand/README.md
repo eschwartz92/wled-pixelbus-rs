@@ -3,7 +3,7 @@
 
 `tools/upstream_sync.py` builds `../WLED-upstream-sync` (the C++ reference of the difftests) from the fork's tree and the
 pull requests merged into wled/WLED since. Some of them do not apply to the fork's Pixel Bus branch. They were ported by
-hand once, and the results are kept here as diffs against the tree at that step:
+hand, and are kept here as diffs against the tree at that step:
 
 | File | Applied | What it holds |
 |---|---|---|
@@ -11,8 +11,7 @@ hand once, and the results are kept here as diffs against the tree at that step:
 | `pr5898.diff` | in place of wled/WLED#5898 | Morse Code moved from user_fx.cpp into FX.cpp, on the tree's newer user_fx.cpp |
 | `hand_ports.diff` | after all the pull requests | #5862 `BusPwm::show()`, #5969's reset bytes, the final #5704 driver's Q8.8 brightness, the G1151's gap bits sent as ones, #5895, #5973 and #5975 |
 
-They replace the Python scripts that made these changes (`upstream_sync_5729_hand.py`, `_5898_hand.py`, `_late.py`,
-`_q88.py`, `_g1151.py`, `_drivers.py`, `_5975_hand.py`; in the history before 2026-12-14). The diffs apply only on top
+The diffs apply only on top
 of the default pull request list in `upstream_sync.py`. A new upstream change that conflicts with them needs a new
 hand port, made in the sync tree and saved here (`git -C ../WLED-upstream-sync show --format= --binary <commit>`).
 <!-- AI: end -->
