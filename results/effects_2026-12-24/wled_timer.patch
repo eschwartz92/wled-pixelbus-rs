@@ -1,0 +1,97 @@
+--- a/wled00/FX_fcn.cpp
++++ b/wled00/FX_fcn.cpp
+@@ -1428,6 +1428,7 @@
+   #endif
+ }
+ 
++volatile uint32_t benchFx=0, benchBlend=0, benchPaint=0, benchN=0, benchMax=0; static uint32_t benchLast=0;
+ void WS2812FX::service() {
+   unsigned long nowUp = millis(); // Be aware, millis() rolls over every 49 days
+   unsigned long elapsed = nowUp - _lastServiceShow;
+@@ -1440,6 +1441,7 @@
+ 
+   _isServicing = true;
+   bool doShow = _triggered;    // true if ≥1 active segment was processed (and strip was not suspended mid-loop), or trigger received → triggers show()
++  uint32_t bt = micros();
+   for (size_t i = 0; i < _segments.size(); i++) {
+     Segment &seg = _segments[i];
+     _segment_index = i;
+@@ -1479,6 +1481,7 @@
+       }
+     }
+   }
++  benchLast = micros() - bt; benchFx = benchFx + benchLast;
+   _segment_index = 0;     // segment index is only valid while effects are serviced
+   _currentSegment = &_segments[0]; // safe fallback to prevent stale pointer - SEGMENT/SEGENV should not be used outside of the service loop
+ 
+@@ -1954,12 +1957,14 @@
+       blendSegment(seg);
+     }
+     #else
++    uint32_t bt = micros();
+     // clear frame buffer
+     memset(_pixels, 0, sizeof(uint32_t) * totalLen);
+     // blend all segments into (cleared) buffer
+     for (Segment &seg : _segments) if (seg.isActive() && (seg.on || seg.isInTransition())) {
+       blendSegment(seg);              // blend segment's buffer into frame buffer
+     }
++    bt = micros() - bt; benchBlend = benchBlend + bt; benchN = benchN + 1; if (benchLast + bt > benchMax) benchMax = benchLast + bt;
+     #endif
+   }
+ 
+@@ -1968,6 +1973,7 @@
+ 
+   #ifndef WLED_DISABLE_GLOBAL_PIXELBUFFER
+   while (!BusManager::canAllShow()) yield(); // wait for all buses to finish sending the previous frame
++  uint32_t pt = micros();
+   // paint actual pixels
+   int oldCCT = Bus::getCCT(); // store original CCT value (since it is global)
+   // when cctFromRgb is true we implicitly calculate WW and CW from RGB values (cct==-1)
+@@ -1983,6 +1989,7 @@
+     uint32_t c = _pixels[i]; // need a copy, do not modify _pixels directly (no byte access allowed on ESP32)
+     BusManager::setPixelColor(getMappedPixelIndex(i), c);
+   }
++  benchPaint = benchPaint + (micros() - pt);
+   Bus::setCCT(oldCCT);  // restore old CCT for ABL adjustments
+ 
+   p_free(_pixelCCT);
+--- a/wled00/wled_serial.cpp
++++ b/wled00/wled_serial.cpp
+@@ -70,6 +70,7 @@
+   }
+ }
+ 
++extern volatile uint32_t benchFx, benchBlend, benchPaint, benchN, benchMax;
+ void handleSerial()
+ {
+   if (!(serialCanRX && Serial)) return; // arduino docs: `if (Serial)` indicates whether or not the USB CDC serial connection is open. For all non-USB CDC ports, this will always return true
+@@ -101,6 +102,18 @@
+         else if (next == 0xB7) { updateBaudRate(1500000); }
+         else if (next == 'l')  { sendJSON(); } // Send LED data as JSON Array
+         else if (next == 'L')  { sendBytes(); } // Send LED data as TPM2 Data Packet
++        else if (next == 'M')  { // measurement image: us a frame since the last M: effects, blend, paint, frames, worst; the effect; size
++          uint32_t n = benchN ? benchN : 1; const Segment &sg = strip.getMainSegment();
++          Serial.printf("BENCH %u %u %u %u %u | %u %u %u %u | %u %u\n", (unsigned)(benchFx/n), (unsigned)(benchBlend/n), (unsigned)(benchPaint/n), (unsigned)benchN, (unsigned)benchMax,
++            (unsigned)sg.mode, (unsigned)sg.speed, (unsigned)sg.intensity, (unsigned)sg.palette, (unsigned)Segment::maxWidth, (unsigned)Segment::maxHeight);
++          benchFx = benchBlend = benchPaint = benchN = benchMax = 0; }
++        else if (next == 'N')  { for (unsigned i = 0; i < strip.getModeCount(); i++) { Serial.printf("FX %u ", i); Serial.println(strip.getModeData(i)); } Serial.println("END"); }
++        else if (next == 'F')  { strip.setTargetFps(0); Serial.println("FPS0"); }
++        else if (next == 'D')  { // a 16x16 matrix on the same output
++          uint8_t pins[OUTPUT_MAX_PINS] = {14,255,255,255,255};
++          busConfigs.clear(); busConfigs.emplace_back(TYPE_WS2812_RGB, pins, 0, 256);
++          strip.isMatrix = true; strip.panel.clear(); WS2812FX::Panel p; p.width = 16; p.height = 16; strip.panel.push_back(p);
++          doInitBusses = true; Serial.println("MATRIX"); }
+         else if (next == 'o')  { continuousSendLED = false; } // Disable Continuous Serial Streaming
+         else if (next == 'O')  { continuousSendLED = true; } // Enable Continuous Serial Streaming
+         else if (next == '{')  { //JSON API
+--- a/wled00/wled.cpp
++++ b/wled00/wled.cpp
+@@ -482,7 +482,7 @@
+   bool fsinit = false;
+   DEBUGFS_PRINTLN(F("Mount FS"));
+ #ifdef ARDUINO_ARCH_ESP32
+-  fsinit = WLED_FS.begin(true);
++  fsinit = WLED_FS.begin(false); // measurement image: never format the board's files
+ #else
+   fsinit = WLED_FS.begin();
+ #endif

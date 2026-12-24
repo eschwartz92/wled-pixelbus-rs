@@ -1,0 +1,72 @@
+{
+"Fire 2012": {
+"us": 627,
+"paint": 89,
+"sx": 64,
+"ix": 160,
+"pal": 35
+},
+"Meteor": {
+"us": 642,
+"paint": 91,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Fireworks Starburst": {
+"us": 1744,
+"paint": 91,
+"sx": 128,
+"ix": 128,
+"pal": 11
+},
+"PS DripDrop": {
+"us": 999,
+"paint": 91,
+"sx": 150,
+"ix": 25,
+"pal": 0
+},
+"PS Hourglass": {
+"us": 2481,
+"paint": 91,
+"sx": 5,
+"ix": 200,
+"pal": 34
+},
+"PS 1D Balance": {
+"us": 727,
+"paint": 85,
+"sx": 128,
+"ix": 128,
+"pal": 18
+},
+"PS Chase": {
+"us": 623,
+"paint": 97,
+"sx": 50,
+"ix": 128,
+"pal": 11
+},
+"PS Starburst": {
+"us": 1284,
+"paint": 87,
+"sx": 150,
+"ix": 150,
+"pal": 52
+},
+"PS Fire 1D": {
+"us": 1049,
+"paint": 88,
+"sx": 100,
+"ix": 50,
+"pal": 35
+},
+"PS Springy": {
+"us": 831,
+"paint": 91,
+"sx": 128,
+"ix": 128,
+"pal": 54
+}
+}

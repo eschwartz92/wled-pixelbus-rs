@@ -23,6 +23,40 @@ One board, one Wi-Fi, one firmware after the other. **Bold** is the better one.
 
 This firmware was faster in all of the 25 tests without a limit. The signal to 300 of these LEDs allows about 114 frames a second, whatever the firmware.
 
+## Drawing an effect
+
+The time the chip spends on one frame of one effect, in milliseconds (less is better). Every effect of WLED's that draws without a file, with its default settings:
+
+| | This firmware | WLED |
+|---|---:|---:|
+| 163 effects on 300 LEDs, average | **0.30** | 0.75 |
+| The same, median | **0.23** | 0.65 |
+| 62 effects on a 16x16 matrix, average | **0.53** | 0.87 |
+| The same, median | **0.42** | 0.80 |
+| Turning the picture into the LEDs' signal, 300 LEDs | **0.09** | 0.39 |
+
+| For example | This firmware | WLED |
+|---|---:|---:|
+| Pacifica | **1.92** | 7.11 |
+| Distortion Waves (matrix) | **0.43** | 2.53 |
+| Noise 1 | **0.82** | 2.04 |
+| Plasma | **0.33** | 1.45 |
+| Colorwaves | **0.58** | 1.12 |
+| Fire 2012 | **0.63** | 0.72 |
+| PS Hourglass | 2.48 | 2.57 |
+
+**Of these 225 tests, 215 were more than 5% faster here, five were within 5%, and five were slower**, all of them particle effects:
+
+| Slower here | This firmware | WLED |
+|---|---:|---:|
+| PS Impact (matrix) | 0.98 | **0.83** |
+| PS Ghost Rider (matrix) | 0.85 | **0.72** |
+| PS Starburst | 1.28 | **1.13** |
+| PS Vortex (matrix) | 1.07 | **0.99** |
+| PS Fireworks (matrix) | 0.63 | **0.60** |
+
+Particle effects are random: the same one can differ by 15% from one run to the next.
+
 ## Network
 
 | | This firmware | WLED |
@@ -48,9 +82,12 @@ This firmware was faster in all of the 25 tests without a limit. The signal to 3
 - **This firmware:** the Ethernet build with the looks library, on Wi-Fi, with a normal set of files.
 - **Frame rates:** `tools/fps_bench.py`, the median of four or five readings for each number. The ten effects are Solid, Rainbow, Colorwaves, Fire 2012, Noise Pal, Pacifica, Aurora,
   Twinklefox, Plasma and PS Fire 1D.
+- **Drawing:** `tools/effect_times.py`, one second for each effect, eight for the 24 closest ones. It counts drawing the effect and putting the zones together, not waiting. WLED had a
+  small timer added ([the change](../results/effects_2026-12-24/wled_timer.patch)) and was read over USB, without joining a network. This firmware was on Wi-Fi.
 - **Network and memory:** `tools/fw_bench.py --no-boot`, 30 to 50 requests for each median, three runs for WLED and four for this firmware. The two were measured
   a day apart, and Wi-Fi changes over a day, so take the milliseconds as rough.
-- **Raw numbers:** [this firmware](../results/perf_2026-12-24), [WLED](../results/vanilla_2026-12-23) (the files whose names start with `vanilla`).
+- **Raw numbers:** [this firmware](../results/perf_2026-12-24), [WLED](../results/vanilla_2026-12-23) (the files whose names start with `vanilla`),
+  [drawing, both](../results/effects_2026-12-24).
 
 Not measured: starting time, more than one output, Ethernet, other boards.
 

@@ -1922,7 +1922,9 @@ impl Show {
   /// Whether a segment's effect, the one it fades from, or a layer of its custom effect reads files ([`crate::reads_files`])
   pub fn uses_files(&self) -> bool {
     let reads = |m: u16| crate::reads_files(m) || crate::custom::get(m).is_some_and(|c| c.layers.iter().any(|l| crate::reads_files(l.fx)));
-    self.segs.iter().any(|s| reads(s.seg.mode) || s.t.as_ref().and_then(|t| t.old.as_ref()).is_some_and(|o| reads(o.seg.mode)))
+    // (Scrolling Text opens a font file only with "custom font" on; its built-in fonts need none)
+    let seg_reads = |s: &Segment| reads(s.mode) && !(s.mode == crate::fx::FX_2DSCROLLTEXT && !s.check2);
+    self.segs.iter().any(|s| seg_reads(&s.seg) || s.t.as_ref().and_then(|t| t.old.as_ref()).is_some_and(|o| seg_reads(&o.seg)))
   }
 
   /// render after the caller has already serviced transitions for this loop pass.

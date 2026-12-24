@@ -1,0 +1,100 @@
+{
+"Scrolling Text": {
+"us": 644,
+"paint": 86,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Soap": {
+"us": 1390,
+"paint": 85,
+"sx": 128,
+"ix": 128,
+"pal": 11
+},
+"Sun Radiation": {
+"us": 1047,
+"paint": 94,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"PS Volcano": {
+"us": 755,
+"paint": 86,
+"sx": 100,
+"ix": 190,
+"pal": 35
+},
+"PS Fire": {
+"us": 1412,
+"paint": 85,
+"sx": 110,
+"ix": 128,
+"pal": 35
+},
+"PS Fireworks": {
+"us": 632,
+"paint": 91,
+"sx": 128,
+"ix": 50,
+"pal": 11
+},
+"PS Vortex": {
+"us": 1071,
+"paint": 91,
+"sx": 128,
+"ix": 128,
+"pal": 27
+},
+"PS Fuzzy Noise": {
+"us": 976,
+"paint": 88,
+"sx": 50,
+"ix": 200,
+"pal": 64
+},
+"PS Ballpit": {
+"us": 520,
+"paint": 90,
+"sx": 100,
+"ix": 220,
+"pal": 11
+},
+"PS Box": {
+"us": 654,
+"paint": 91,
+"sx": 128,
+"ix": 50,
+"pal": 53
+},
+"PS Impact": {
+"us": 984,
+"paint": 92,
+"sx": 32,
+"ix": 85,
+"pal": 0
+},
+"PS Waterfall": {
+"us": 1407,
+"paint": 87,
+"sx": 15,
+"ix": 200,
+"pal": 9
+},
+"PS Ghost Rider": {
+"us": 847,
+"paint": 94,
+"sx": 70,
+"ix": 0,
+"pal": 1
+},
+"PS Galaxy": {
+"us": 1387,
+"paint": 97,
+"sx": 80,
+"ix": 128,
+"pal": 59
+}
+}

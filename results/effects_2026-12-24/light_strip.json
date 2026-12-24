@@ -1,0 +1,1143 @@
+{
+"Solid": {
+"us": 31,
+"paint": 92,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Blink": {
+"us": 32,
+"paint": 110,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Breathe": {
+"us": 243,
+"paint": 88,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Wipe": {
+"us": 241,
+"paint": 109,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Wipe Random": {
+"us": 284,
+"paint": 90,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Random Colors": {
+"us": 34,
+"paint": 121,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Sweep": {
+"us": 251,
+"paint": 89,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Dynamic": {
+"us": 264,
+"paint": 87,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Colorloop": {
+"us": 33,
+"paint": 100,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Rainbow": {
+"us": 239,
+"paint": 88,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Scan": {
+"us": 82,
+"paint": 89,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Scan Dual": {
+"us": 125,
+"paint": 90,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Fade": {
+"us": 239,
+"paint": 98,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Theater": {
+"us": 246,
+"paint": 89,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Theater Rainbow": {
+"us": 124,
+"paint": 96,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Running": {
+"us": 294,
+"paint": 87,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Saw": {
+"us": 319,
+"paint": 120,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Twinkle": {
+"us": 45,
+"paint": 89,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Dissolve": {
+"us": 332,
+"paint": 101,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Dissolve Rnd": {
+"us": 332,
+"paint": 87,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Sparkle": {
+"us": 32,
+"paint": 102,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Sparkle Dark": {
+"us": 33,
+"paint": 87,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Sparkle+": {
+"us": 35,
+"paint": 90,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Strobe": {
+"us": 31,
+"paint": 91,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Strobe Rainbow": {
+"us": 31,
+"paint": 88,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Strobe Mega": {
+"us": 38,
+"paint": 91,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Blink Rainbow": {
+"us": 32,
+"paint": 92,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Android": {
+"us": 218,
+"paint": 87,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Chase": {
+"us": 44,
+"paint": 93,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Chase Random": {
+"us": 61,
+"paint": 89,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Chase Rainbow": {
+"us": 46,
+"paint": 97,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Chase Flash": {
+"us": 38,
+"paint": 97,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Chase Flash Rnd": {
+"us": 45,
+"paint": 92,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Rainbow Runner": {
+"us": 46,
+"paint": 102,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Colorful": {
+"us": 97,
+"paint": 89,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Traffic Light": {
+"us": 105,
+"paint": 108,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Sweep Random": {
+"us": 276,
+"paint": 92,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Chase 2": {
+"us": 253,
+"paint": 89,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Aurora": {
+"us": 1197,
+"paint": 84,
+"sx": 24,
+"ix": 128,
+"pal": 50
+},
+"Stream": {
+"us": 263,
+"paint": 96,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Scanner": {
+"us": 104,
+"paint": 102,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Lighthouse": {
+"us": 84,
+"paint": 93,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Fireworks": {
+"us": 285,
+"paint": 90,
+"sx": 128,
+"ix": 192,
+"pal": 11
+},
+"Rain": {
+"us": 117,
+"paint": 98,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Tetrix": {
+"us": 416,
+"paint": 101,
+"sx": 0,
+"ix": 0,
+"pal": 11
+},
+"Fire Flicker": {
+"us": 52,
+"paint": 107,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Gradient": {
+"us": 287,
+"paint": 95,
+"sx": 128,
+"ix": 16,
+"pal": 0
+},
+"Loading": {
+"us": 270,
+"paint": 108,
+"sx": 128,
+"ix": 16,
+"pal": 0
+},
+"Rolling Balls": {
+"us": 85,
+"paint": 112,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Fairy": {
+"us": 541,
+"paint": 87,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Two Dots": {
+"us": 64,
+"paint": 88,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Fairytwinkle": {
+"us": 603,
+"paint": 89,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Running Dual": {
+"us": 531,
+"paint": 100,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Chase 3": {
+"us": 138,
+"paint": 91,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Tri Wipe": {
+"us": 90,
+"paint": 89,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Tri Fade": {
+"us": 258,
+"paint": 91,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Lightning": {
+"us": 85,
+"paint": 91,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"ICU": {
+"us": 90,
+"paint": 90,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Multi Comet": {
+"us": 39,
+"paint": 91,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Scanner Dual": {
+"us": 113,
+"paint": 87,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Stream 2": {
+"us": 227,
+"paint": 90,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Oscillate": {
+"us": 170,
+"paint": 89,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Pride 2015": {
+"us": 657,
+"paint": 84,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Juggle": {
+"us": 91,
+"paint": 92,
+"sx": 64,
+"ix": 128,
+"pal": 0
+},
+"Palette": {
+"us": 506,
+"paint": 87,
+"sx": 128,
+"ix": 112,
+"pal": 0
+},
+"Fire 2012": {
+"us": 627,
+"paint": 88,
+"sx": 64,
+"ix": 160,
+"pal": 35
+},
+"Colorwaves": {
+"us": 583,
+"paint": 87,
+"sx": 128,
+"ix": 128,
+"pal": 26
+},
+"Bpm": {
+"us": 299,
+"paint": 90,
+"sx": 64,
+"ix": 128,
+"pal": 0
+},
+"Fill Noise": {
+"us": 463,
+"paint": 98,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Noise 1": {
+"us": 816,
+"paint": 121,
+"sx": 128,
+"ix": 128,
+"pal": 20
+},
+"Noise 2": {
+"us": 866,
+"paint": 85,
+"sx": 128,
+"ix": 128,
+"pal": 43
+},
+"Noise 3": {
+"us": 876,
+"paint": 85,
+"sx": 128,
+"ix": 128,
+"pal": 35
+},
+"Noise 4": {
+"us": 535,
+"paint": 87,
+"sx": 128,
+"ix": 128,
+"pal": 26
+},
+"Colortwinkles": {
+"us": 114,
+"paint": 94,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Lake": {
+"us": 320,
+"paint": 110,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Meteor": {
+"us": 647,
+"paint": 108,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Copy Segment": {
+"us": 230,
+"paint": 88,
+"sx": 128,
+"ix": 0,
+"pal": 0
+},
+"Railway": {
+"us": 273,
+"paint": 93,
+"sx": 128,
+"ix": 128,
+"pal": 3
+},
+"Ripple": {
+"us": 286,
+"paint": 90,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Twinklefox": {
+"us": 321,
+"paint": 90,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Twinklecat": {
+"us": 318,
+"paint": 91,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Halloween Eyes": {
+"us": 160,
+"paint": 88,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Solid Pattern": {
+"us": 174,
+"paint": 87,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Solid Pattern Tri": {
+"us": 111,
+"paint": 99,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Spots": {
+"us": 204,
+"paint": 111,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Spots Fade": {
+"us": 234,
+"paint": 101,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Glitter": {
+"us": 322,
+"paint": 88,
+"sx": 128,
+"ix": 128,
+"pal": 11
+},
+"Candle": {
+"us": 109,
+"paint": 91,
+"sx": 96,
+"ix": 224,
+"pal": 0
+},
+"Fireworks Starburst": {
+"us": 1868,
+"paint": 90,
+"sx": 128,
+"ix": 128,
+"pal": 11
+},
+"Fireworks 1D": {
+"us": 390,
+"paint": 87,
+"sx": 128,
+"ix": 128,
+"pal": 11
+},
+"Bouncing Balls": {
+"us": 70,
+"paint": 88,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Sinelon": {
+"us": 101,
+"paint": 94,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Sinelon Dual": {
+"us": 87,
+"paint": 101,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Sinelon Rainbow": {
+"us": 75,
+"paint": 102,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Popcorn": {
+"us": 92,
+"paint": 95,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Drip": {
+"us": 81,
+"paint": 105,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Plasma": {
+"us": 333,
+"paint": 87,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Percent": {
+"us": 196,
+"paint": 91,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Ripple Rainbow": {
+"us": 321,
+"paint": 113,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Heartbeat": {
+"us": 255,
+"paint": 90,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Pacifica": {
+"us": 1918,
+"paint": 107,
+"sx": 128,
+"ix": 128,
+"pal": 51
+},
+"Candle Multi": {
+"us": 254,
+"paint": 103,
+"sx": 96,
+"ix": 224,
+"pal": 0
+},
+"Solid Glitter": {
+"us": 57,
+"paint": 90,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Sunrise": {
+"us": 196,
+"paint": 118,
+"sx": 60,
+"ix": 128,
+"pal": 35
+},
+"Phased": {
+"us": 350,
+"paint": 109,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Twinkleup": {
+"us": 314,
+"paint": 89,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Noise Pal": {
+"us": 526,
+"paint": 88,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Sine": {
+"us": 302,
+"paint": 91,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Phased Noise": {
+"us": 488,
+"paint": 86,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Flow": {
+"us": 403,
+"paint": 91,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Chunchun": {
+"us": 142,
+"paint": 91,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Dancing Shadows": {
+"us": 286,
+"paint": 90,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Washing Machine": {
+"us": 368,
+"paint": 108,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Blends": {
+"us": 429,
+"paint": 87,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"TV Simulator": {
+"us": 74,
+"paint": 90,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Dynamic Smooth": {
+"us": 356,
+"paint": 90,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Pixels": {
+"us": 98,
+"paint": 88,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Pixelwave": {
+"us": 34,
+"paint": 91,
+"sx": 128,
+"ix": 64,
+"pal": 0
+},
+"Juggles": {
+"us": 50,
+"paint": 112,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Matripix": {
+"us": 42,
+"paint": 90,
+"sx": 128,
+"ix": 64,
+"pal": 0
+},
+"Gravimeter": {
+"us": 68,
+"paint": 89,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Plasmoid": {
+"us": 515,
+"paint": 104,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Puddles": {
+"us": 82,
+"paint": 92,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Midnoise": {
+"us": 84,
+"paint": 101,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Noisemeter": {
+"us": 50,
+"paint": 90,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Freqwave": {
+"us": 36,
+"paint": 89,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Freqmatrix": {
+"us": 35,
+"paint": 89,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Waterfall": {
+"us": 60,
+"paint": 115,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Freqpixels": {
+"us": 102,
+"paint": 109,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Noisefire": {
+"us": 514,
+"paint": 106,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Puddlepeak": {
+"us": 90,
+"paint": 86,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Noisemove": {
+"us": 75,
+"paint": 86,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Perlin Move": {
+"us": 78,
+"paint": 118,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Ripple Peak": {
+"us": 87,
+"paint": 97,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"PacMan": {
+"us": 136,
+"paint": 91,
+"sx": 192,
+"ix": 64,
+"pal": 0
+},
+"Freqmap": {
+"us": 99,
+"paint": 104,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Gravcenter": {
+"us": 60,
+"paint": 93,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Gravcentric": {
+"us": 59,
+"paint": 98,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Gravfreq": {
+"us": 60,
+"paint": 89,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"DJ Light": {
+"us": 96,
+"paint": 90,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Shimmer": {
+"us": 422,
+"paint": 89,
+"sx": 220,
+"ix": 10,
+"pal": 15
+},
+"Blurz": {
+"us": 75,
+"paint": 91,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Flow Stripe": {
+"us": 344,
+"paint": 86,
+"sx": 128,
+"ix": 128,
+"pal": 11
+},
+"Wavesins": {
+"us": 358,
+"paint": 101,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"Rocktaves": {
+"us": 106,
+"paint": 121,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"PS DripDrop": {
+"us": 872,
+"paint": 89,
+"sx": 150,
+"ix": 25,
+"pal": 0
+},
+"PS Pinball": {
+"us": 405,
+"paint": 91,
+"sx": 128,
+"ix": 220,
+"pal": 0
+},
+"PS Dancing Shadows": {
+"us": 544,
+"paint": 88,
+"sx": 100,
+"ix": 180,
+"pal": 0
+},
+"PS Fireworks 1D": {
+"us": 536,
+"paint": 97,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"PS Sparkler": {
+"us": 360,
+"paint": 90,
+"sx": 255,
+"ix": 128,
+"pal": 0
+},
+"PS Hourglass": {
+"us": 2480,
+"paint": 105,
+"sx": 5,
+"ix": 200,
+"pal": 34
+},
+"PS Spray 1D": {
+"us": 455,
+"paint": 85,
+"sx": 200,
+"ix": 220,
+"pal": 0
+},
+"PS 1D Balance": {
+"us": 911,
+"paint": 94,
+"sx": 128,
+"ix": 128,
+"pal": 18
+},
+"PS Chase": {
+"us": 623,
+"paint": 87,
+"sx": 50,
+"ix": 128,
+"pal": 11
+},
+"PS Starburst": {
+"us": 1284,
+"paint": 109,
+"sx": 150,
+"ix": 150,
+"pal": 52
+},
+"PS GEQ 1D": {
+"us": 401,
+"paint": 88,
+"sx": 50,
+"ix": 200,
+"pal": 0
+},
+"PS Fire 1D": {
+"us": 977,
+"paint": 85,
+"sx": 100,
+"ix": 50,
+"pal": 35
+},
+"PS Sonic Stream": {
+"us": 787,
+"paint": 90,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"PS Sonic Boom": {
+"us": 410,
+"paint": 89,
+"sx": 128,
+"ix": 128,
+"pal": 0
+},
+"PS Springy": {
+"us": 837,
+"paint": 115,
+"sx": 128,
+"ix": 128,
+"pal": 54
+},
+"Color Clouds": {
+"us": 803,
+"paint": 89,
+"sx": 24,
+"ix": 32,
+"pal": 0
+},
+"Slow Transition": {
+"us": 229,
+"paint": 110,
+"sx": 0,
+"ix": 0,
+"pal": 2
+},
+"Morse Code": {
+"us": 257,
+"paint": 91,
+"sx": 192,
+"ix": 128,
+"pal": 0
+}
+}
