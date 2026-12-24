@@ -2,7 +2,7 @@
 //! The table of readings behind the links to sliders (pixelbus-api's `bind`), read once a frame while a link is on.
 
 use core::cell::Cell;
-use core::sync::atomic::Ordering::Relaxed;
+use core::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use critical_section::Mutex;
 use pixelbus_api::bind::{src, Bind, Now, MAX};
 use pixelbus_fx::transition::{SegState, SegTarget};
@@ -37,14 +37,19 @@ fn reading(which: u8, sound: Option<f32>, local_time: u32) -> Option<f32> {
 pub struct Links([Option<(Bind, f32)>; MAX]);
 
 impl Links {
-  /// None while no link is on, which is all it costs then
-  pub fn now(sound: Option<f32>, local_time: u32) -> Option<Self> {
+  /// None while no link is `on` ([`Self::on`]), which is all it costs then
+  pub fn now(on: bool, sound: Option<f32>, local_time: u32) -> Option<Self> {
+    static WAS_ON: AtomicBool = AtomicBool::new(false);
+    if !on && !WAS_ON.load(Relaxed) {
+      return None;
+    }
+    WAS_ON.store(on, Relaxed); // (one more turn after the last went off, for /json/info)
     let binds = crate::config(|c| c.bind);
-    let on = binds.iter().any(Bind::is_on);
     let now = binds.map(|link| link.is_on().then(|| Now { link, reading: reading(link.src, sound, local_time) }));
     critical_section::with(|cs| NOW.borrow(cs).set(now));
     on.then(|| Self(now.map(|n| n.and_then(|n| Some((n.link, n.reading?))))))
   }
+  pub fn on(c: &pixelbus_api::cfg::Config) -> bool { c.bind.iter().any(Bind::is_on) }
   pub fn set(&self, segs: &mut [SegState], own: &[SegTarget]) { self.0.iter().flatten().for_each(|(b, r)| b.set(segs, own, *r)) }
   pub fn unset(&self, segs: &mut [SegState], own: &[SegTarget]) { self.0.iter().flatten().for_each(|(b, r)| b.unset(segs, own, *r)) }
 }

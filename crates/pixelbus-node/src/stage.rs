@@ -112,6 +112,56 @@ pub(crate) struct Stage<'a> {
 static FX_JOB: AtomicU32 = AtomicU32::new(u32::MAX);
 static OUT_JOB: AtomicU32 = AtomicU32::new(u32::MAX);
 
+/// AI: what a frame of the effects reads of the light and the settings, in one go: each look of its own took a lock and up to
+/// 15 us of loading its code from the flash
+struct Now {
+  gen: u32,
+  bri: u8,
+  transition_ms: u16,
+  timebase: u32,
+  marker: pixelbus_api::Marker,
+  timer: pixelbus_api::Timer,
+  /// what the strip shows while the light is off
+  off_look: pixelbus_fx::transition::OffLook,
+  change_seconds: u8,
+  harmonic: bool,
+  palette_blend: u8,
+  overlay: pixelbus_api::overlay::Overlay,
+  power_sweep: bool,
+  smooth: pixelbus_rt::smooth::Settings,
+  audio_on: bool,
+  links_on: bool,
+  colors: crate::OutputColorSettings,
+  brightness_by: (u8, pixelbus_api::gamma::GammaSettings),
+}
+
+impl Now {
+  fn read() -> Self {
+    critical_section::with(|cs| {
+      let (l, c) = (LIGHT.borrow_ref(cs), CONFIG.borrow_ref(cs));
+      Self {
+        gen: LIGHT_GEN.borrow(cs).get(),
+        bri: l.bri,
+        transition_ms: l.transition_ms,
+        timebase: l.timebase,
+        marker: l.marker,
+        timer: l.timer,
+        off_look: c.off_look,
+        change_seconds: c.random_palette_seconds,
+        harmonic: c.harmonic_random_palette,
+        palette_blend: c.palette_blend,
+        overlay: c.overlay,
+        power_sweep: c.power_sweep,
+        smooth: c.realtime.smooth,
+        audio_on: c.audio.enabled,
+        links_on: crate::sensors::Links::on(&c),
+        colors: (&c.leds).into(),
+        brightness_by: (c.brightness_factor, c.gamma),
+      }
+    })
+  }
+}
+
 /// A sender that has the light to itself loses it when it is not heard for so long
 const ONLY: Duration = Duration::from_secs(3);
 
@@ -503,9 +553,8 @@ impl<'a> Stage<'a> {
     let frame_time = self.frame_time;
     let rng = esp_hal::rng::Rng::new();
     let mut random_byte = || rng.random() as u8;
-    let g = critical_section::with(|cs| LIGHT_GEN.borrow(cs).get());
-    let off_look = config(|c| c.off_look); // what the strip shows while the light is off
-    let off = light(|l| l.bri == 0) && !off_look.is_on();
+    let Now { gen: g, bri: light_bri, transition_ms, timebase, marker, timer, off_look, change_seconds, harmonic, palette_blend, overlay, power_sweep, smooth: smooth_set, audio_on, links_on, colors, brightness_by } = Now::read(); // AI
+    let off = light_bri == 0 && !off_look.is_on();
     let network_state = if bus.has_network() { Some((outputs::network_ip(), outputs::network_revision(), outputs::network_failures())) } else { None };
     let network_changed = network_state.is_some_and(|(ip, revision, failures)| off_network.needs_refresh(ip, revision, failures, Instant::now().as_millis() as u32));
     let physical_failures = (ledcore::show_counts().1, outputs::I2S_FAILED.load(Ordering::Relaxed));
@@ -524,8 +573,6 @@ impl<'a> Stage<'a> {
     let now_ms = frame_start.as_millis() as u32;
     // (the frame loop's own code in IRAM, see `in_iram`)
     in_iram(|| {
-      let (change_seconds, harmonic) = config(|c| (c.random_palette_seconds, c.harmonic_random_palette));
-      let transition_ms = light(|l| l.transition_ms);
       random_palette.advance(now_ms, change_seconds, harmonic, frame_time, transition_ms, |base, harmonic| {
         if harmonic { pixelbus_fx::random_palette::generate_harmonic(base, &mut random_byte) }
         else { pixelbus_fx::random_palette::generate_random(&mut random_byte) }
@@ -568,11 +615,11 @@ impl<'a> Stage<'a> {
     // (the audio palettes are IDs 255 down to 201: worked out only while a segment uses one)
     let audio_pals = audio::palettes_if(show.segs.iter().any(|s| s.seg.palette > 200));
     let tq = if TEST_HOOKS { perf::part(10, tq) } else { tq };
-    let audio_link = audio::link();
+    let audio_link = audio::link_if(audio_on);
     // AI: (the GIF decoder freed when its segment's effect changed: `resetIfRequired()` -> `endImagePlayback()`)
     images.release_unused(|k| show.segs.iter().any(|s| s.rt.seg_index as u32 == k && s.is_active() && s.seg.mode == pixelbus_fx::fx::IMAGE));
     let tq = if TEST_HOOKS { perf::part(11, tq) } else { tq };
-    let frame = pixelbus_fx::Frame { now: now_ms, palette_blend: config(|c| c.palette_blend), frametime: frame_time, random_palette: &random_palette.current, palettes: pixelbus_fx::Palettes { custom, usermod: audio_pals.get() }, image: Some(images), files: Some(images), gamma: pixelbus_fx::Gamma8 { fwd: &gamma.t8, inv: &gamma.inv }, bri: 0, last_frame: &[], timebase: light(|l| l.timebase) , audio: audio_link.as_ref()}; // (Show fills bri and last_frame)
+    let frame = pixelbus_fx::Frame { now: now_ms, palette_blend, frametime: frame_time, random_palette: &random_palette.current, palettes: pixelbus_fx::Palettes { custom, usermod: audio_pals.get() }, image: Some(images), files: Some(images), gamma: pixelbus_fx::Gamma8 { fwd: &gamma.t8, inv: &gamma.inv }, bri: 0, last_frame: &[], timebase, audio: audio_link.as_ref()}; // (Show fills bri and last_frame)
     // WLED's localTime (before NTP or a client sets the clock it counts the seconds from boot, as from 1970)
     let tq = if TEST_HOOKS { perf::part(12, tq) } else { tq };
     show.local_time = critical_section::with(|cs| CLOCK.borrow_ref_mut(cs).local_time(now_ms));
@@ -589,7 +636,7 @@ impl<'a> Stage<'a> {
     #[cfg(feature = "fx-probe")]
     pixelbus_fx::probe::CLOCK.store((|| Instant::now().as_micros() as u32) as fn() -> u32 as usize, Ordering::Relaxed);
     // AI: (readings that move sliders: in the segments for this frame only)
-    let links = crate::sensors::Links::now(audio_link.as_ref().map(|a| a.volume_smth), show.local_time);
+    let links = crate::sensors::Links::now(links_on, audio_link.as_ref().map(|a| a.volume_smth), show.local_time);
     if let Some(l) = &links { l.set(&mut show.segs, &target.0); }
     // the effects on the second core (as the C++ runs its loop there), unless a segment reads files
     let core1_output = !show.uses_files();
@@ -628,9 +675,8 @@ impl<'a> Stage<'a> {
       // overlay is on: the colors and times are worked out only then, not on every frame)
       usermods::overlay(frame_px);
       // AI: (the marker over the look, "mk": over the usermods', under WLED's clock)
-      light(|l| l.marker).draw(frame_px);
-      light(|l| l.timer).draw(frame_px, now_ms); // AI: (the timer's time over all of it, "tmr")
-      let overlay = config(|c| c.overlay);
+      marker.draw(frame_px);
+      timer.draw(frame_px, now_ms); // AI: (the timer's time over all of it, "tmr")
       if overlay.current == 1 {
         let (secondary, overlay_solid_black) = light(|l| {
           (
@@ -708,25 +754,23 @@ impl<'a> Stage<'a> {
     }
     let t_post = if TEST_HOOKS { Instant::now() } else { frame_start };
     if !self.direct { self.bri = bri_t16; }
-    show.power_sweep = config(|c| c.power_sweep); // AI: (on and off by a sweep along the strip, cfg light.tr.pwr)
+    show.power_sweep = power_sweep; // AI: (on and off by a sweep along the strip, cfg light.tr.pwr)
     // (`bri` stays the light's: realtime starts from it)
     let bri = show.off_look(off_look, self.bri, frame_px);
     let mut tp = t_post;
-    let color_settings = in_iram(|| {
-      bus.set_brightness16(bri);
+    in_iram(|| {
+      bus.set_brightness_with(bri, brightness_by);
       if TEST_HOOKS { tp = perf::part(0, tp); }
       critical_section::with(|cs| {
         let mut live = LIVE.borrow_ref_mut(cs);
         live.0.copy_from_slice(frame_px);
         live.1 = (bri >> 8) as u8;
       });
-      let color_settings = crate::output_color_settings();
-      color_settings.apply(gl);
+      colors.apply(gl);
       if TEST_HOOKS { tp = perf::part(1, tp); }
-      color_settings
     });
     // the soft stop after realtime (spec 7 B; not WLED): the effects eased in from its last frame
-    smooth.effects(frame_px, now_ms, config(|c| c.realtime.smooth));
+    smooth.effects(frame_px, now_ms, smooth_set);
     // the relay before the LED data (it lets the power settle first)
     relay.update(bri).await;
     if TEST_HOOKS { perf::part(3, tp); }
@@ -739,7 +783,7 @@ impl<'a> Stage<'a> {
       // one CCT for the strip and no LED map: each bus paints its part in one go (`BusManager::paintGamma()`)
       let whole = map.is_empty() && show.cct.is_some();
       if let (true, Some(cct)) = (whole, show.cct) {
-        gl.cct = color_settings.cct(cct);
+        gl.cct = colors.cct(cct);
         bus.paint_gamma(gl, gamma, frame_px);
       } else {
         for (i, &c) in frame_px.iter().enumerate() {
@@ -747,7 +791,7 @@ impl<'a> Stage<'a> {
           // as received (arlsDisableGammaCorrection, on by default)
           // the segments' CCT for the white channels: one for the strip or one per LED (WLED's defaults: CCT not
           // from RGB, no white balance correction)
-          gl.cct = color_settings.cct(show.cct.unwrap_or_else(|| show.pixel_cct[i]));
+          gl.cct = colors.cct(show.cct.unwrap_or_else(|| show.pixel_cct[i]));
           // (each bus applies its own color gamma; the tables are the identity while it is off: wled/WLED#5975)
           bus.set_pixel_color_gamma(gl, gamma, led_of(map, i), c);
         }
