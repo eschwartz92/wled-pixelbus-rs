@@ -2,8 +2,8 @@
 # Patched crates
 
 `embassy-net/` is [embassy-net](https://github.com/embassy-rs/embassy) 0.9.1, as published on crates.io, under its own
-licence (MIT or Apache-2.0, at your choice), used through `[patch.crates-io]` in `../Cargo.toml`. Two changes, marked
-`// AI:`, in `src/lib.rs` (`new`) and `src/udp.rs` (`with_quiet`):
+licence (MIT or Apache-2.0, at your choice), used through `[patch.crates-io]` in `../Cargo.toml`. Four changes, marked
+`// AI:`, in `src/lib.rs` (`new`), `src/udp.rs` (`with_quiet`) and `src/tcp.rs` (`poll_with`, `send_from`, `send_through`):
 
 - The socket table is built in place in `StackResources`. The published code writes `[SocketStorage::EMPTY; SOCK]`,
   an array it first builds on the stack: 352 bytes a socket, 9 KB for the node's 26. `new` is generic, so the copy that
@@ -14,14 +14,21 @@ licence (MIT or Apache-2.0, at your choice), used through `[patch.crates-io]` in
   wakes it on every look, so the node's main loop, which looks at its ports once a frame, ran the whole network stack
   once a frame too, about 0.5 ms (with 30 LEDs, 398 frames a second in place of 272). A look takes nothing
   out of the socket, so there is nothing for the runner to do.
+- The same for a TCP socket (`poll_with`): a read, write, flush or accept that finds nothing and goes on waiting does not wake the runner.
+- `TcpSocket::send_from` makes a vector the socket's send buffer, so an answer is sent from where it was made, without a copy and all of it at
+  once (through a fixed buffer of 2 KB every 2 KB took a round trip of the Wi-Fi, about 25 ms). `send_through` puts a larger buffer in
+  place of the socket's own. Both first wait until what was written before is acknowledged. They need smoltcp's `alloc`.
 
 `smoltcp/` is [smoltcp](https://github.com/smoltcp-rs/smoltcp) 0.13.1, as published on crates.io, under its own licence (0BSD), without its
-examples, benches and network simulation. One change, in `src/iface/interface/tcp.rs` (`process_tcp`), with its test in `tests/ipv4.rs`:
+examples, benches and network simulation. Two changes, in `src/iface/interface/tcp.rs` (`process_tcp`), with its test in `tests/ipv4.rs`,
+and in `src/socket/tcp.rs` (`replace_send_buffer`, with its test) and `src/storage/ring_buffer.rs` (`filled`):
 
 - A TCP segment goes to the connection it belongs to before any listening socket. The published code takes the first socket that accepts it, and
   a listener accepts every SYN: when the answer to a SYN was lost (weak Wi-Fi) and the client sent it again, a listener earlier in the set, free
   again by then, opened a second connection for the same client port, and the client got a reset (2 of 250 requests to one light,
   both with a repeated SYN). A page test in the browser saw it as "fetch failed".
+- A TCP socket's send buffer can be replaced while it is empty, also by one that holds data to send. (The feature `alloc` no longer names
+  `defmt`'s: that crate is not in the node's lock file.)
 
 To run its tests, copy the folder out of this workspace, then
 `cargo test --no-default-features --features std,medium-ip,medium-ethernet,proto-ipv4,socket-tcp,socket-udp --lib`.

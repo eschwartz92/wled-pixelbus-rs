@@ -516,5 +516,6 @@ version = "0.13.0"
 features = [
     "socket",
     "async",
+    "alloc",
 ]
 default-features = false

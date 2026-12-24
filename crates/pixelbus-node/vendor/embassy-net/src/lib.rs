@@ -10,6 +10,8 @@
 #[cfg(not(any(feature = "proto-ipv4", feature = "proto-ipv6")))]
 compile_error!("You must enable at least one of the following features: proto-ipv4, proto-ipv6");
 
+extern crate alloc; // AI: (tcp.rs `send_from`)
+
 // This mod MUST go first, so that the others see its macros.
 pub(crate) mod fmt;
 

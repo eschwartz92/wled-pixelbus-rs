@@ -44,7 +44,6 @@ _netsim = []
 _proto-fragmentation = []
 alloc = [
     "managed/alloc",
-    "defmt?/alloc",
 ]
 assembler-max-segment-count-1 = []
 assembler-max-segment-count-16 = []
