@@ -31,9 +31,9 @@ ESP8266 are not supported.
   computer, films and shaders, and a Matter bridge for smart home apps. It works with ordinary WLED lights too.
 - **What WLED connects to:** Home Assistant, MQTT, Alexa, Philips Hue, E1.31, Art-Net, DDP, Hyperion, IR remotes, buttons, and sync with WLED lights.
 
-| Make your own effect | The sky outside |
-|---|---|
-| <img src="docs/images/make.gif" width="520" alt="Typing a formula while the preview above it changes"> | <img src="docs/images/outside.gif" width="240" alt="Outside: a day passing, then rain, snow and a thunderstorm on the strip"> |
+Making an effect from one line, and a day under the sky outside:
+
+<img src="docs/images/make.gif" width="520" alt="Typing a formula while the preview above it changes"> <img src="docs/images/outside.gif" width="240" alt="Outside: a day passing, then rain, snow and a thunderstorm on the strip">
 
 ## Performance
 
