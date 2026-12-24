@@ -383,7 +383,7 @@ pub(super) fn mode_liquid(c: &mut Ctx) {
   let wavelength = 255 - s.custom1 as u32;
   let (at, width) = (s.custom2 as i32, s.custom3 as i32 * 77 / 31);
   let time = (c.now as u64 * (s.speed as u64 * 2) / 255 % 1_000_000) as u32;
-  let mut wave = [(0u16, 0u32, 0u32); 16]; // where it is, its color, its height
+  let mut wave = [(0u16, [0u32; 4], 0u32); 16]; // where it is, its color's channels (each times its height), its height
   let mut sum = 0;
   let (mut level, mut place) = (1u32, 0u32);
   for (k, v) in wave[..waves].iter_mut().enumerate() {
@@ -408,7 +408,7 @@ pub(super) fn mode_liquid(c: &mut Ctx) {
     };
     let height = 70 / (q.max(1) + 2);
     sum += height;
-    *v = (if k & 1 == 1 { offset.wrapping_sub(turn) } else { offset.wrapping_add(turn) }, c.color_from_palette(index, false, false, 255, 255), height);
+    *v = (if k & 1 == 1 { offset.wrapping_sub(turn) } else { offset.wrapping_add(turn) }, c.color_from_palette(index, false, false, 255, 255).to_le_bytes().map(|b| b as u32 * height), height);
   }
   let most = sum.max(1) * 255;
   let shimmer = c.color(2);
@@ -417,10 +417,10 @@ pub(super) fn mode_liquid(c: &mut Ctx) {
     let (mut run, mut part, mut total) = (0u32, [0u32; 4], 0u32);
     for (offset, col, height) in &wave[..waves] {
       run = run.wrapping_add(step);
-      let share = ((sin16_t(((run >> 8) as u16).wrapping_add(*offset)) as i32 + 32_768) >> 8) as u32 * height;
-      total += share;
-      for (b, p) in part.iter_mut().enumerate() {
-        *p += (col >> (8 * b) & 0xFF) * share;
+      let share = ((sin16_t(((run >> 8) as u16).wrapping_add(*offset)) as i32 + 32_768) >> 8) as u32;
+      total += share * height;
+      for (p, b) in part.iter_mut().zip(col) {
+        *p += b * share;
       }
     }
     let mut col = (0..4).fold(0, |v, b| v | ((part[b] + most / 2) / most).min(255) << (8 * b));

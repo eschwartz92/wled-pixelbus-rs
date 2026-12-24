@@ -288,13 +288,14 @@ pub(super) fn mode_outside(c: &mut Ctx) {
   let flash = c.rt.aux1 as f32 / 255.0;
   let flash_at = (c.rt.aux0 as usize * 7) % len; // (where the strike is brightest)
   let stars = c.seg.check2 && e < -0.15 && cloud < 0.9;
+  let mut cell = perlin::Cell::new();
   for i in 0..len {
     let p = if len > 1 { i as f32 / (len - 1) as f32 } else { 0.5 };
     // the gradient bends toward the horizon color near the bottom
     let t = if fog { 0.5 } else { p * (2.0 - p) };
     let mut col = lerp3(hz, zn, t);
     // clouds: the whole sky greys with the cover, and patches move across it
-    let n = perlin8_3((i as u16).wrapping_mul(38).wrapping_add(drift as u16), (c.now >> 7) as u16, 77) as f32 / 255.0;
+    let n = perlin8_3_in(&mut cell, (i as u16).wrapping_mul(38).wrapping_add(drift as u16), (c.now >> 7) as u16, 77) as f32 / 255.0;
     let patch = ((n - (1.0 - cloud)) * 3.0).clamp(0.0, 1.0);
     // AI: (clouds at night glow a little, lit from below by the town, as the fog does: an overcast night was black)
     let grey = 210.0 * light + 70.0 * (1.0 - light);

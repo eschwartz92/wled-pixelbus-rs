@@ -500,10 +500,11 @@ fn draw_magma(c: &mut Ctx, width: u16, height: u16, ffy: usize, hue: usize) {
   const DELTA_HUE: u32 = 10;
   let ff_y = c.at_f32(ffy) as i32 as u16 as u32;
   let ff_z = c.at_f32(ffy + 4) as i32 as u16;
+  let mut cell = perlin::Cell::new();
   for i in 0..width as u32 {
     for j in 0..height as u32 {
       let rnd = c.random8_lim(2) as u32;
-      let noise = perlin8_3((i * DELTA_VALUE) as u16, ((j + ff_y + rnd) * DELTA_HUE) as u16, ff_z);
+      let noise = perlin8_3_in(&mut cell, (i * DELTA_VALUE) as u16, ((j + ff_y + rnd) * DELTA_HUE) as u16, ff_z);
       let index = qsub8(noise, c.rt.data[hue + j as usize]);
       let col = c.color_from_palette(index as u32, false, c.solid_wrap(), 0, 255) & 0xFF_FFFF;
       c.add_xy(i as i32, (height as u32 - 1 - j) as i32, col, true);
@@ -1028,6 +1029,7 @@ pub(super) fn mode_2d_perlinscape(c: &mut Ctx) {
   let (cx256, cy256) = (width * 128, height * 128);
   // scale: intensity 0-255 to 10-200, as Q8 (divided by 100)
   let scale_q8 = map(c.seg.intensity as i32, 0, 255, 10, 200) * 256 / 100;
+  let mut cells = [const { perlin::Cell::new() }; 3];
   for x in 0..width {
     for y in 0..height {
       let (dx256, dy256) = (x * 256 - cx256, y * 256 - cy256);
@@ -1037,13 +1039,13 @@ pub(super) fn mode_2d_perlinscape(c: &mut Ctx) {
       let scaled_y = ((ry256 as i64 * ymult as i64 * scale_q8 as i64) >> 16) as i32;
       let (px, py) = (scaled_x.wrapping_add(t_x), scaled_y.wrapping_add(t_y));
       if c.seg.palette == 0 {
-        let r = perlin8_3(px as u16, py as u16, t as u16);
-        let g = perlin::p8_2(px as u16, py.wrapping_add(COLOR_OFF) as u16);
-        let b = perlin::p8_2(px.wrapping_add(COLOR_OFF) as u16, py as u16);
+        let r = perlin8_3_in(&mut cells[0], px as u16, py as u16, t as u16);
+        let g = perlin::p8_2_in(&mut cells[1], px as u16, py.wrapping_add(COLOR_OFF) as u16);
+        let b = perlin::p8_2_in(&mut cells[2], px.wrapping_add(COLOR_OFF) as u16, py as u16);
         c.set_xy(x, y, rgbw32(r, g, b, 0));
       } else {
-        let palette_index = perlin8_3(px as u16, py as u16, t as u16);
-        let brightness = perlin::p8_2(px.wrapping_add(COLOR_OFF) as u16, py.wrapping_add(COLOR_OFF) as u16);
+        let palette_index = perlin8_3_in(&mut cells[0], px as u16, py as u16, t as u16);
+        let brightness = perlin::p8_2_in(&mut cells[1], px.wrapping_add(COLOR_OFF) as u16, py.wrapping_add(COLOR_OFF) as u16);
         let col = c.color_from_palette(palette_index as u32, false, c.solid_wrap(), brightness, 255);
         c.set_xy(x, y, col);
       }

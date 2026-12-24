@@ -67,7 +67,14 @@ pub fn place(list: &[Place], g: &Geometry, (x, y): (usize, usize), (w, h): (usiz
 pub fn distance(p: [i32; 3], q: [i32; 3]) -> i32 { crate::isqrt((0..3).map(|k| (p[k] - q[k]) * (p[k] - q[k])).sum::<i32>() as u32) as i32 }
 
 /// the direction of a place seen from the middle, looking down: 0..255 for a whole turn, 0 to the right
-pub fn angle(p: [i32; 3]) -> i32 { (math::atan2((p[2] - 128) as f32, (p[0] - 128) as f32) * (128.0 / core::f32::consts::PI)) as i32 & 255 }
+pub fn angle(p: [i32; 3]) -> i32 {
+  let (x, z) = (p[0] - 128, p[2] - 128);
+  // AI: (on the diagonal, where every LED of a light without places is, an eighth of a turn: no arc tangent for each)
+  if x == z {
+    return if x > 0 { 32 } else if x < 0 { 160 } else { 0 };
+  }
+  (math::atan2(z as f32, x as f32) * (128.0 / core::f32::consts::PI)) as i32 & 255
+}
 
 #[cfg(test)]
 mod tests {
@@ -98,6 +105,8 @@ mod tests {
   #[test]
   fn angles_and_distances() {
     assert_eq!((angle([255, 0, 128]), angle([128, 0, 255]), angle([0, 9, 128]), angle([128, 0, 0])), (0, 64, 128, 192));
+    let slow = |v: i32| (math::atan2((v - 128) as f32, (v - 128) as f32) * (128.0 / core::f32::consts::PI)) as i32 & 255;
+    assert!((0..256).all(|v| angle([v, 0, v]) == slow(v)), "{} {}", slow(0), slow(255));
     assert_eq!((distance([0; 3], [255; 3]), distance([3, 0, 0], [0, 4, 0])), (441, 5));
   }
 }

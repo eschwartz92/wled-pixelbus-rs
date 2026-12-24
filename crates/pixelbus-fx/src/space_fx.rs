@@ -86,10 +86,11 @@ pub(super) fn mode_clouds(c: &mut Ctx) {
   let scale = 1 + (255 - c.seg.intensity as i32) / 24;
   let t = clock(c, 60);
   let gaps = c.seg.custom1 as i32;
+  let (mut color, mut gap) = (perlin::Cell::new(), perlin::Cell::new());
   each(c, &mut |c, p| {
     let [x, y, z] = p.map(|v| (v * scale) as u16);
-    let n = perlin8_3(x.wrapping_add((t / 2) as u16), y.wrapping_sub((t / 3) as u16), z.wrapping_add(t as u16)) as i32;
-    let m = if gaps == 0 { 255 } else { perlin8_3(x.wrapping_add(9000), y.wrapping_add((t / 2) as u16), z) as i32 };
+    let n = perlin8_3_in(&mut color, x.wrapping_add((t / 2) as u16), y.wrapping_sub((t / 3) as u16), z.wrapping_add(t as u16)) as i32;
+    let m = if gaps == 0 { 255 } else { perlin8_3_in(&mut gap, x.wrapping_add(9000), y.wrapping_add((t / 2) as u16), z) as i32 };
     over(c, (n - 128) * 2 + t / 16, 255 - (gaps - m).max(0) * 4)
   });
 }
