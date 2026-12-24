@@ -6,6 +6,7 @@
 
 use alloc::boxed::Box;
 use alloc::vec::Vec;
+use core::mem::MaybeUninit;
 use core::net::Ipv4Addr;
 use core::ptr::addr_of_mut;
 use embassy_net::udp::{PacketMetadata, UdpMetadata, UdpSocket};
@@ -27,6 +28,8 @@ pub(crate) const RX_PKT: usize = 1500;
 
 /// A socket's memory, static. DDP needs a larger input for generic clients; E1.31 and Art-Net have protocol maximum
 /// payloads below 768 bytes; the notifier takes one packet of the largest size.
+/// AI: (zero bytes in the image's sense until [`Self::socket`] fills in the packet slots, whose empty value is not zero:
+/// as initialized data the four took 9.5 KB of the image)
 struct SockMem<const RX: usize, const RXN: usize, const TX: usize, const TXN: usize> {
   rx_meta: [PacketMetadata; RXN],
   rx_buf: [u8; RX],
@@ -35,21 +38,32 @@ struct SockMem<const RX: usize, const RXN: usize, const TX: usize, const TXN: us
 }
 
 impl<const RX: usize, const RXN: usize, const TX: usize, const TXN: usize> SockMem<RX, RXN, TX, TXN> {
-  const NEW: Self = Self { rx_meta: [PacketMetadata::EMPTY; RXN], rx_buf: [0; RX], tx_meta: [PacketMetadata::EMPTY; TXN], tx_buf: [0; TX] };
+  const NEW: MaybeUninit<Self> = MaybeUninit::zeroed();
+
+  /// The memory, once its packet slots are filled in
+  fn made(mem: &'static mut MaybeUninit<Self>) -> &'static mut Self {
+    let p = mem.as_mut_ptr();
+    // SAFETY: the slots are written here, and the buffers are bytes, zero from the start
+    unsafe {
+      addr_of_mut!((*p).rx_meta).write([PacketMetadata::EMPTY; RXN]);
+      addr_of_mut!((*p).tx_meta).write([PacketMetadata::EMPTY; TXN]);
+      &mut *p
+    }
+  }
 
   fn socket(&'static mut self, stack: Stack<'static>) -> UdpSocket<'static> {
     UdpSocket::new(stack, &mut self.rx_meta, &mut self.rx_buf, &mut self.tx_meta, &mut self.tx_buf)
   }
 }
 
-static mut DDP_SOCK: SockMem<4096, 8, 256, 4> = SockMem::NEW;
-static mut E131_SOCK: SockMem<768, 8, 256, 4> = SockMem::NEW;
-static mut ART_SOCK: SockMem<768, 8, 256, 4> = SockMem::NEW;
+static mut DDP_SOCK: MaybeUninit<SockMem<4096, 8, 256, 4>> = SockMem::NEW;
+static mut E131_SOCK: MaybeUninit<SockMem<768, 8, 256, 4>> = SockMem::NEW;
+static mut ART_SOCK: MaybeUninit<SockMem<768, 8, 256, 4>> = SockMem::NEW;
 
 /// E1.31 and Art-Net send a picture as a burst, a packet (at most 638 bytes) for each 128 to 170 LEDs: room for so many of them, on the
 /// heap where that is more than the one of the static memory. (Until 2026-12-23 that one was all, and the rest of a burst was lost.)
 fn burst(leds: usize) -> usize { (leds.div_ceil(128)).clamp(1, 12) * 640 + 128 }
-static mut SYNC_SOCK: SockMem<1536, 4, 1536, 2> = SockMem::NEW;
+static mut SYNC_SOCK: MaybeUninit<SockMem<1536, 4, 1536, 2>> = SockMem::NEW;
 
 pub(crate) struct Ports {
   stack: Stack<'static>,
@@ -69,7 +83,7 @@ impl Ports {
   pub fn open(stack: Stack<'static>, wifi: Option<Stack<'static>>, sync_port: u16, rt: &pixelbus_api::cfg::Realtime, leds: usize) -> Self {
     use pixelbus_rt::{ARTNET_PORT, DDP_PORT, HYPERION_PORT};
     // SAFETY: the statics' one use, once
-    let (ddp, e131, art, sync) = unsafe { (&mut *addr_of_mut!(DDP_SOCK), &mut *addr_of_mut!(E131_SOCK), &mut *addr_of_mut!(ART_SOCK), &mut *addr_of_mut!(SYNC_SOCK)) };
+    let (ddp, e131, art, sync) = unsafe { (SockMem::made(&mut *addr_of_mut!(DDP_SOCK)), SockMem::made(&mut *addr_of_mut!(E131_SOCK)), SockMem::made(&mut *addr_of_mut!(ART_SOCK)), SockMem::made(&mut *addr_of_mut!(SYNC_SOCK))) };
     // udp.cpp's rgbUdp: Hyperion's raw RGB on udpRgbPort, its buffers on the heap (static memory is full)
     let hyper = UdpSocket::new(
       stack,
