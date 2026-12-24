@@ -13,7 +13,7 @@ effects you build yourself, sound without a microphone on the light, or the comp
 
 - Your board is an ESP8266, or an ESP32-S2, S3, C3, C5, C6 or P4. This firmware does not run on them.
 - You need a HUB75 panel, or a usermod that is not finished here ([the list](PARITY.md)).
-- You want the highest frame rate with no limit set, or many layers on long strips. Vanilla is faster there ([measured below](#speed-and-memory)).
+- You need as much free memory as possible, for very long strips or many usermods. Vanilla leaves more ([measured below](#speed-and-memory)).
 - You want a project with many years, many contributors and thousands of users behind it. This one has been tried on two boards.
 
 You can go back: [how](INSTALL.md#going-back-to-wled).
@@ -98,12 +98,18 @@ How to use it: [its README](../crates/pixelbus-companion/README.md).
 Measured on 2026-12-23 on one board, an SP803E (classic ESP32, 4 MB), one firmware after the other over the same Wi-Fi. The tables, the
 method and the raw numbers are in [RESULTS.md](../RESULTS.md#rust-and-c-wled-side-by-side).
 
-**In short:** at the normal 42 frames a second you will see no difference. With no limit set, vanilla WLED is faster in most cases, and it
-leaves a little more memory free. This firmware answered every request under load; vanilla refused some.
+**In short:** at the normal 42 frames a second you will see no difference. With no limit set, this firmware was faster in 24 of 25 tests:
 
-Why vanilla is faster without a limit: it draws the next picture while the LEDs are still receiving the last one. Here the second core
-sends the LED signal itself and draws in the gaps. That keeps Wi-Fi from disturbing the signal, and costs frames on long strips or with many layers.
+| Frames a second, no limit | This firmware | Vanilla WLED |
+|---|---:|---:|
+| 30 LEDs, ten effects | **382-412** | 333-374 |
+| 300 LEDs, ten effects | **113-115** | 105-108 |
+| 300 LEDs, eight layers of Colorwaves | 101 | **107** |
+| 300 LEDs, eight layers of Pacifica, the heaviest | **39** | 18 |
 
-Earlier versions of this page and the README said this firmware was faster. Those numbers were real, but they compared it with a fork of
-WLED for Govee strips, not with vanilla WLED.
+Vanilla answers a single request about 10 ms sooner and leaves more memory free (132 against 116 KB with 300 LEDs). This firmware answered every
+request under load; vanilla refused some.
+
+Until the evening of 2026-12-23 vanilla was faster, because it draws the next picture while the LEDs are still receiving the last one. This
+firmware does the same now, on the core that does nothing for Wi-Fi, so that Wi-Fi does not disturb the signal.
 <!-- AI: end -->

@@ -20,9 +20,9 @@ ESP32-S2, S3, C3 and ESP8266 are not supported.
 
 ## Why use it instead of WLED?
 
-For the phone page, the looks and the effects you make yourself, not for speed: at the normal 42 frames a second both look the same, and
-with no limit set vanilla WLED is the faster one ([measured](#compared-with-vanilla-wled)). Feature by feature, with who should stay with
-WLED: **[docs/VS_WLED.md](docs/VS_WLED.md)**.
+For the phone page, the looks and the effects you make yourself. Speed is not the reason: at the normal 42 frames a second both look the
+same. With no limit set this one was faster in 24 of 25 tests, and vanilla WLED has more memory free ([measured](#compared-with-vanilla-wled)).
+Feature by feature, with who should stay with WLED: **[docs/VS_WLED.md](docs/VS_WLED.md)**.
 
 | You get | What it means |
 |---|---|
@@ -95,16 +95,16 @@ WLED are in [RESULTS.md, "Rust and C++ WLED side by side"](RESULTS.md#rust-and-c
 | | Rust (this firmware) | Vanilla WLED | |
 |---|---:|---:|---|
 | Frame rate as delivered (42 fps target, 30 LEDs) | 43 fps | 43 fps | same |
-| No limit, 30 LEDs, ten effects | 182-208 fps | **333-374 fps** | vanilla faster |
-| No limit, 300 LEDs, ten effects | 80-106 fps | **105-108 fps** | vanilla up to a third faster; the wire allows about 110 |
-| No limit, 300 LEDs, eight layers: Solid / Colorwaves / Noise Pal / Plasma | 85 / 58 / 62 / 54 fps | **107 / 107 / 107 / 78 fps** | vanilla faster |
-| The same with Pacifica, the heaviest | **31 fps** | 18 fps | Rust faster |
+| No limit, 30 LEDs, ten effects | **382-412 fps** | 333-374 fps | Rust faster |
+| No limit, 300 LEDs, ten effects | **113-115 fps** | 105-108 fps | Rust slightly faster; the wire allows about 114 |
+| No limit, 300 LEDs, eight layers: Solid / Colorwaves / Noise Pal / Plasma | **114** / 101 / **114** / **88** fps | 107 / **107** / 107 / 78 fps | Rust faster, but for Colorwaves |
+| The same with Pacifica, the heaviest | **39 fps** | 18 fps | Rust faster |
 | JSON API over Wi-Fi, median: GET state / GET info / POST state | 55-60 / 60-64 / 48-55 ms | **44-47 / 50-55 / 42-55 ms** | vanilla about 10 ms quicker |
 | Four clients at once (100 requests) | **100 answered**, 3.6-4.0 s | 84-92 answered, 2.6-3.2 s | Rust answers all |
 | WebSocket clients (12 tried) | 12 | 12 | same |
-| Free heap at idle, 30 / 300 LEDs | 126 / 115 KB | **134 / 132 KB** | vanilla has more free |
-| Lowest free heap under load, 30 / 300 LEDs | 105 / 96 KB | **121 / 116 KB** | vanilla has more free |
-| Firmware | 1.48 MB, and its page (0.12 MB) in the file system | **1.33 MB**, its page in it | Rust has more in it |
+| Free heap at idle, 30 / 300 LEDs | 126 / 116 KB | **134 / 132 KB** | vanilla has more free |
+| Lowest free heap under load, 30 / 300 LEDs | 104 / 98 KB | **121 / 116 KB** | vanilla has more free |
+| Firmware | 1.49 MB, and its page (0.12 MB) in the file system | **1.33 MB**, its page in it | Rust has more in it |
 <!-- COMPARISON:END -->
 
 ## Verification (2026-12-23)
@@ -116,8 +116,8 @@ WLED are in [RESULTS.md, "Rust and C++ WLED side by side"](RESULTS.md#rust-and-c
 | Every effect stops at speed 0 and still takes other colors (`crates/pixelbus-fx/tests/stop.rs`) | all 260 (with the optional ones built in) |
 | WLED features tracked (`tools/parity_scan.py`) | 1,155 identifiers, all classified: of those that are not settings-page fields, **721 done**, 19 partial, 17 missing. All **216 WLED effects** done. |
 | WLED usermods | 72: **37 done**, 16 partial, 15 missing, 4 not applicable ([docs/PARITY.md](docs/PARITY.md)) |
-| Firmware image, no Wi-Fi built in | **1,466,176 bytes**, 93.2% of the 1,572,864-byte update slot (the page, 124 KB, is kept in the file system); 18,520-byte main stack |
-| Light 1: Gledopto GL-C-619WL, 136 Govee G1151 LEDs, in daily use | the version before this one: about 99 fps under PC screen sync, 59 KB free |
+| Firmware image, no Wi-Fi built in | **1,467,136 bytes**, 93.3% of the 1,572,864-byte update slot (the page, 124 KB, is kept in the file system); 18,120-byte main stack |
+| Light 1: Gledopto GL-C-619WL, 136 Govee G1151 LEDs, in daily use | this version: 109 KB free (58 before it); about 97 fps under PC screen sync with the version before |
 | Light 2: SP803E, 30 Govee G1151 LEDs | this version: 43 fps, 126 KB free |
 
 The pictures above come from the PC simulator (`crates/pixelbus-sim`), which serves the firmware's own page with a simulated
