@@ -53,6 +53,7 @@ Building the firmware: [docs/INSTALL.md](docs/INSTALL.md#build-it-yourself).
 | the page | `python tools/ui_pack.py`, then the page tests, `tools/ui_*_test.js` |
 | a setting | `python tools/cfg_schema.py` |
 | a build option | `python tools/feature_matrix.py --only <option>` |
+| an effect, or what runs for every LED | `python tools/cache_lines.py <ELF>`: an effect it names newly may have become several times slower |
 | the firmware's start or memory | `python tools/stack_check.py <ELF>`, then `tools/ota_rollback_test.py` on a light with a serial port |
 
 Tests that need a light (`tools/*_test.py`) take its address from `PIXELBUS_HOST`, and put back what they change. Say plainly what you did not test on real hardware.

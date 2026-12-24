@@ -42,11 +42,11 @@ The same ESP32 board and Wi-Fi, one firmware after the other:
 | | This firmware | WLED |
 |---|---:|---:|
 | Normal setting (42 frames a second) | 43 fps | 43 fps |
-| No limit, 30 LEDs | **382-412 fps** | 333-374 fps |
-| No limit, 300 LEDs | **113-115 fps** | 105-108 fps |
+| No limit, 30 LEDs | **454-462 fps** | 333-374 fps |
+| No limit, 300 LEDs | **112-116 fps** | 105-108 fps |
 | 100 requests from four clients at once | **100 answered** | 84-92 answered |
-| One request to the JSON API | 49-85 ms | **42-55 ms** |
-| Free memory, 300 LEDs | 116 KB | **132 KB** |
+| One request to the JSON API | 48-52 ms | 42-55 ms |
+| Free memory, 300 LEDs | 134 KB | 132 KB |
 
 At the normal setting you will see no difference. All numbers and how they were measured: [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 

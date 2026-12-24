@@ -8,38 +8,38 @@ One board, one Wi-Fi, one firmware after the other. **Bold** is the better one.
 | | This firmware | WLED |
 |---|---:|---:|
 | Normal setting (target 42), 30 LEDs | 43 | 43 |
-| No limit, 30 LEDs, ten effects | **382-412** | 333-374 |
-| No limit, 300 LEDs, ten effects | **113-115** | 105-108 |
+| No limit, 30 LEDs, ten effects | **454-462** | 333-374 |
+| No limit, 300 LEDs, ten effects | **112-116** | 105-108 |
 
 300 LEDs with eight zones over each other, no limit:
 
 | Effect in all eight | This firmware | WLED |
 |---|---:|---:|
-| Solid | **114** | 107 |
-| Noise Pal | **114** | 107 |
-| Plasma | **88** | 78 |
-| Pacifica | **39** | 18 |
-| Colorwaves | 101 | **107** |
+| Solid | **115** | 107 |
+| Noise Pal | **113** | 107 |
+| Plasma | **113** | 78 |
+| Pacifica | **63** | 18 |
+| Colorwaves | **112** | 107 |
 
-This firmware was faster in 24 of the 25 tests without a limit. The signal to 300 of these LEDs allows about 114 frames a second, whatever the firmware.
+This firmware was faster in all of the 25 tests without a limit. The signal to 300 of these LEDs allows about 114 frames a second, whatever the firmware.
 
 ## Network
 
 | | This firmware | WLED |
 |---|---:|---:|
-| `GET /json/state`, median | 55-66 ms | **44-47 ms** |
-| `GET /json/info`, median | 68-85 ms | **50-55 ms** |
-| `POST /json/state`, median | 49-66 ms | **42-55 ms** |
-| 100 requests from four clients at once | **100 answered** in 3.7-5.2 s | 84-92 answered in 2.6-3.2 s |
+| `GET /json/state`, median | 48-51 ms | **44-47 ms** |
+| `GET /json/info`, median | 51-52 ms | 50-55 ms |
+| `POST /json/state`, median | 50-51 ms | 42-55 ms |
+| 100 requests from four clients at once | **100 answered** in 2.1-3.2 s | 84-92 answered in 2.6-3.2 s |
 | WebSocket clients (12 tried) | 12 | 12 |
 
 ## Memory and size
 
 | | This firmware | WLED |
 |---|---:|---:|
-| Free memory at rest, 30 / 300 LEDs | 126 / 116 KB | **134 / 132 KB** |
-| Lowest free memory under load, 30 / 300 LEDs | 104 / 98 KB | **121 / 116 KB** |
-| Firmware file | 1.49 MB, and 0.12 MB for its page | **1.33 MB** with its page |
+| Free memory at rest, 30 / 300 LEDs | **144** / 134 KB | 134 / 132 KB |
+| Lowest free memory under load, 30 / 300 LEDs | 112 / 101 KB | **121 / 116 KB** |
+| Firmware file | 1.47 MB, and 0.12 MB for its page | **1.33 MB** with its page |
 
 ## How it was measured
 
@@ -49,8 +49,8 @@ This firmware was faster in 24 of the 25 tests without a limit. The signal to 30
 - **Frame rates:** `tools/fps_bench.py`, the median of four or five readings for each number. The ten effects are Solid, Rainbow, Colorwaves, Fire 2012, Noise Pal, Pacifica, Aurora,
   Twinklefox, Plasma and PS Fire 1D.
 - **Network and memory:** `tools/fw_bench.py --no-boot`, 30 to 50 requests for each median, three runs for WLED and four for this firmware. The two were measured
-  hours apart, and Wi-Fi changes over a day, so take the milliseconds as rough.
-- **Raw numbers:** [this firmware](../results/overlap_2026-12-23), [WLED](../results/vanilla_2026-12-23) (the files whose names start with `vanilla`).
+  a day apart, and Wi-Fi changes over a day, so take the milliseconds as rough.
+- **Raw numbers:** [this firmware](../results/perf_2026-12-24), [WLED](../results/vanilla_2026-12-23) (the files whose names start with `vanilla`).
 
 Not measured: starting time, more than one output, Ethernet, other boards.
 

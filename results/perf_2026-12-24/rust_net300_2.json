@@ -1,0 +1,38 @@
+{
+ "name": "rust",
+ "version": "17.0.0-pixelbus-rs",
+ "leds": 300,
+ "idle_heap": [
+  133808,
+  133808,
+  133808,
+  133808,
+  133808
+ ],
+ "get_state": {
+  "median_ms": 49.4,
+  "p95_ms": 111.1,
+  "fails": 0,
+  "n": 50
+ },
+ "get_info": {
+  "median_ms": 51.9,
+  "p95_ms": 93.2,
+  "fails": 0,
+  "n": 50
+ },
+ "post_state": {
+  "median_ms": 50.2,
+  "p95_ms": 73.9,
+  "fails": 0,
+  "n": 30
+ },
+ "parallel_4x25": {
+  "ok": 100,
+  "fail": 0,
+  "seconds": 2.14
+ },
+ "websocket_clients": 12,
+ "heap_low_under_load": 105328,
+ "heap_after": 133808
+}
