@@ -1,0 +1,12 @@
+{
+ "name": "this firmware, longer pause",
+ "version": "17.0.0-pixelbus-rs",
+ "fps": {},
+ "layers8": {
+  "Solid": 112,
+  "Colorwaves": 110,
+  "Noise Pal": 112,
+  "Pacifica": 61,
+  "Plasma": 112
+ }
+}

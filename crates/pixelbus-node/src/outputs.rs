@@ -701,11 +701,7 @@ fn rmt_channels(rmt: RmtChannels, cfgs: &[(u8, usize)], tc: &esp_hal::rmt::TxCha
       continue;
     };
     let d = &mut b.digital[di];
-    let mut timing = d.props().timing;
-    let sf = d.speed_factor();
-    if sf != 100 {
-      timing = pixelbus_core::timing::scale_timing(&timing, sf as f32 / 100.0);
-    }
+    let timing = d.wire_timing(); // AI
     let len = d.prepare_show(false).len();
     // (its codes are made while they are sent, `pixelbus_esp32::Sender`: no buffer, only the length is checked)
     if RmtOutput::codes_len_for_timing(len, &timing).is_none() {
@@ -730,10 +726,8 @@ fn parallel_out(
   use esp_hal::gpio::interconnect::OutputSignal;
   use esp_hal::i2s::parallel::{I2sParallel, TxEightBits};
   let first = &mut b.digital[par[0].1];
-  let mut timing = first.props().timing;
-  if first.speed_factor() != 100 {
-    timing = pixelbus_core::timing::scale_timing(&timing, first.speed_factor() as f32 / 100.0);
-  }
+  let mut timing = first.wire_timing(); // AI
+  timing.reset_us = par.iter().map(|&(_, k, _, _)| b.digital[k].wire_timing().reset_us).max().unwrap_or(timing.reset_us); // AI: (one pause for all)
   let longest = par.iter().map(|&(_, k, _, _)| b.digital[k].prepare_show(false).len()).max().unwrap_or(0);
   let len = pixelbus_core::i2s::frame_len(longest, &timing);
   let ndesc = len.div_ceil(4092).max(1);

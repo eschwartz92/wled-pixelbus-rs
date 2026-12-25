@@ -362,7 +362,9 @@ fn run_rust(s: &cpp::RefScenario, colors: &[u32]) -> Option<(Vec<u8>, Vec<u32>, 
   if !spi {
     readback = (0..s.count as u32).map(|i| bus.get_pixel_color(&gamma, i)).collect();
   }
-  let r = cpp::RefResult { frame_len: frame.len(), ma_used, frame_us: bus.frame_time_us(), total_bus_bri: bus.total_bus_bri(), valid: 1 };
+  // AI: (the pause after a frame is this firmware's own, `BusDigital::wire_timing()`: WLED's is counted here)
+  let own_pause = if spi { 0 } else { bus.wire_timing().reset_us - bus.props().timing.reset_us };
+  let r = cpp::RefResult { frame_len: frame.len(), ma_used, frame_us: bus.frame_time_us() - own_pause, total_bus_bri: bus.total_bus_bri(), valid: 1 };
   Some((frame, readback, r))
 }
 

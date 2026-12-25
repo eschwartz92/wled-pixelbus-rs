@@ -8,20 +8,20 @@ One board, one Wi-Fi, one firmware after the other. **Bold** is the better one.
 | | This firmware | WLED |
 |---|---:|---:|
 | Normal setting (target 42), 30 LEDs | 43 | 43 |
-| No limit, 30 LEDs, ten effects | **454-462** | 333-374 |
-| No limit, 300 LEDs, ten effects | **112-116** | 105-108 |
+| No limit, 30 LEDs, ten effects | **440-463** | 333-374 |
+| No limit, 300 LEDs, ten effects | **110-113** | 105-108 |
 
 300 LEDs with eight zones over each other, no limit:
 
 | Effect in all eight | This firmware | WLED |
 |---|---:|---:|
-| Solid | **115** | 107 |
-| Noise Pal | **113** | 107 |
-| Plasma | **113** | 78 |
-| Pacifica | **63** | 18 |
-| Colorwaves | **112** | 107 |
+| Solid | **111** | 107 |
+| Noise Pal | **112** | 107 |
+| Plasma | **111** | 78 |
+| Pacifica | **61** | 18 |
+| Colorwaves | **110** | 107 |
 
-This firmware was faster in all of the 25 tests without a limit. The signal to 300 of these LEDs allows about 114 frames a second, whatever the firmware.
+This firmware was faster in all of the 25 tests without a limit. The signal to 300 of these LEDs, with the 0.3 ms pause the chips get after each frame, allows about 112 frames a second.
 
 ## Drawing an effect
 
@@ -86,7 +86,7 @@ Particle effects are random: the same one can differ by 15% from one run to the 
   small timer added ([the change](../results/effects_2026-12-24/wled_timer.patch)) and was read over USB, without joining a network. This firmware was on Wi-Fi.
 - **Network and memory:** `tools/fw_bench.py --no-boot`, 30 to 50 requests for each median, three runs for WLED and four for this firmware. The two were measured
   a day apart, and Wi-Fi changes over a day, so take the milliseconds as rough.
-- **Raw numbers:** [this firmware](../results/perf_2026-12-24), [WLED](../results/vanilla_2026-12-23) (the files whose names start with `vanilla`),
+- **Raw numbers:** [this firmware](../results/perf_2026-12-24), [its frame rates](../results/pause_2026-12-24), [WLED](../results/vanilla_2026-12-23) (the files whose names start with `vanilla`),
   [drawing, both](../results/effects_2026-12-24).
 
 Not measured: starting time, more than one output, Ethernet, other boards.
