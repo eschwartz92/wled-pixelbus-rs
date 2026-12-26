@@ -62,5 +62,5 @@ Tests that need a light (`tools/*_test.py`) take its address from `PIXELBUS_HOST
 
 ## Reporting a problem
 
-[Open an issue](https://github.com/eschwartz92/wled-pixelbus-rs/issues) with your controller, the LED type, and what Settings > This light > About this light and Log show. Remove your network's name first.
+[Open an issue](https://github.com/eschwartz92/pixelbus/issues) with your controller, the LED type, and what Settings > This light > About this light and Log show. Remove your network's name first.
 <!-- AI: end -->

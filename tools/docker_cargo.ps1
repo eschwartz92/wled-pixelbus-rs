@@ -23,7 +23,7 @@ docker run --rm `
   -v pixelbus-cargo:/usr/local/cargo/registry `
   -v pixelbus-target:/target `
   -e CARGO_TARGET_DIR=/target `
-  -w /work/wled-pixelbus-rs `
+  -w "/work/$(Split-Path (Resolve-Path "$PSScriptRoot\..").Path -Leaf)" `
   $image cargo @CargoArgs
 exit $LASTEXITCODE
 # AI: end

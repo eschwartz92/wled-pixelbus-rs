@@ -16,7 +16,7 @@
 
 - **An ESP32 LED controller with 4 MB of flash**, the classic ESP32. The ESP32-S2, S3, C3 and the ESP8266 do not work.
 - **WLED's normal flash layout.** A board that runs WLED's ESP32 build has it.
-- **Two files** from the [latest release](https://github.com/eschwartz92/wled-pixelbus-rs/releases/latest):
+- **Two files** from the [latest release](https://github.com/eschwartz92/pixelbus/releases/latest):
 
 | File | What it is |
 |---|---|
@@ -125,8 +125,8 @@ You need, once:
 Then:
 
 ```sh
-git clone https://github.com/eschwartz92/wled-pixelbus-rs
-cd wled-pixelbus-rs/crates/pixelbus-node
+git clone https://github.com/eschwartz92/pixelbus
+cd pixelbus/crates/pixelbus-node
 PIXELBUS_NO_BUILTIN_WIFI=1 cargo +esp build --release --features scenes
 espflash save-image --chip esp32 target/xtensa-esp32-none-elf/release/pixelbus-node pixelbus-node.bin
 python ../../tools/fw_bundle.py pixelbus-node.bin      # makes the update file, with the page

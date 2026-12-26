@@ -683,7 +683,7 @@ fn serve(app: &Arc<App>, dir: &Path, still: &dyn Fn() -> bool) -> Result<(), Str
   let (pass, discriminator) = secret(dir, &mut rand).map_err(|_| "Its folder cannot be written.")?;
   let comm = BasicCommData { password: Spake2pVerifierPassword::new_from_ref(Spake2pVerifierPasswordRef::new(&pass.to_le_bytes())), discriminator };
   let serial = format!("{discriminator:04}");
-  let info = rs_matter::dm::clusters::basic_info::BasicInfoConfig { vid: TEST_VID, pid: TEST_PID, hw_ver: 1, hw_ver_str: "1", sw_ver: 1, sw_ver_str: env!("CARGO_PKG_VERSION"), manufacturing_date: "20261223", serial_no: &serial, product_name: "PixelBus Companion", vendor_name: "PixelBus", device_name: "WLED lights", ..rs_matter::dm::clusters::basic_info::BasicInfoConfig::new() };
+  let info = rs_matter::dm::clusters::basic_info::BasicInfoConfig { vid: TEST_VID, pid: TEST_PID, hw_ver: 1, hw_ver_str: "1", sw_ver: 1, sw_ver_str: env!("CARGO_PKG_VERSION"), manufacturing_date: "20261223", serial_no: &serial, product_name: "PixelBus Companion", vendor_name: "PixelBus", device_name: "PixelBus lights", ..rs_matter::dm::clusters::basic_info::BasicInfoConfig::new() };
   let code = {
     let mut buf = [0; 256];
     let qr = QrPayload::new(DiscoveryCapabilities::IP, CommFlowType::Standard, comm.clone(), TEST_VID, TEST_PID, "", no_optional_data).as_str(&mut buf).map_err(error)?.0.to_string();

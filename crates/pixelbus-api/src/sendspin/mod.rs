@@ -565,7 +565,7 @@ impl Session {
         self.server_name = text(json::get(p, "name"), 64);
         let hello = format!(
           concat!(
-            r#"{{"type":"client/hello","payload":{{"name":"{}","device_info":{{"product_name":"LED light","manufacturer":"WLED PixelBus RS","software_version":"{}","mac_address":"{}"}},"#,
+            r#"{{"type":"client/hello","payload":{{"name":"{}","device_info":{{"product_name":"LED light","manufacturer":"PixelBus","software_version":"{}","mac_address":"{}"}},"#,
             r#""supported_roles":["visualizer@v1","color@v1"],"visualizer@v1_support":{{"buffer_capacity":{}}},"#,
             r#""supported_pair_methods":{{"pairing_psk":{{"locations":["device"]}}}},"unpaired_access":{{"enabled":{}}}}}}}"#
           ),

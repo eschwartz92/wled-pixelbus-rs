@@ -22,7 +22,7 @@ It also brings sound to lights without a microphone, plays films and shaders tha
 
 ## Get it
 
-Download the file for your computer from the [latest release](https://github.com/eschwartz92/wled-pixelbus-rs/releases/latest), and unpack it. It is one program; nothing has to be installed.
+Download the file for your computer from the [latest release](https://github.com/eschwartz92/pixelbus/releases/latest), and unpack it. It is one program; nothing has to be installed.
 
 | Computer | File | The first start |
 |---|---|---|
@@ -180,7 +180,7 @@ pictures even when it has nothing to show.
 It was used with one real light of 30 LEDs on Windows, and with pretend lights for everything that takes several. **Not tried yet:** several real lights at once, long strips, running for days,
 the sound page on a real phone, a real MIDI keyboard, a real Twinkly string, a file from xLights, and Matter with a real smart home app (another Matter program stood in). The beat was tested against Ableton's own Link library.
 
-The Mac and Raspberry Pi versions pass their tests on GitHub's machines, but have not played on a light. If you try one of these, [tell us how it went](https://github.com/eschwartz92/wled-pixelbus-rs/issues).
+The Mac and Raspberry Pi versions pass their tests on GitHub's machines, but have not played on a light. If you try one of these, [tell us how it went](https://github.com/eschwartz92/pixelbus/issues).
 
 ## Build it
 

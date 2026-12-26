@@ -126,7 +126,7 @@ include!(concat!(env!("OUT_DIR"), "/ui_parts.rs"));
 pub const UI_FILE: &str = concat!("/ui-", env!("UI_GZ_FNV"), ".htm.gz");
 #[cfg(feature = "ui-from-fs")]
 static PAGE_UI_INSTALL: &str = concat!(
-  r#"<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width"><title>WLED</title><body style="font:16px sans-serif;background:#111;color:#eee;max-width:32em;margin:2em auto;padding:0 1em"><h2>Install this light's page</h2><p>The light keeps its page in its file system, and the page there is missing or belongs to another firmware version. Choose this firmware's update file (the .bin with the page) or its <b>ui.html.gz</b> (version "#,
+  r#"<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width"><title>PixelBus</title><body style="font:16px sans-serif;background:#111;color:#eee;max-width:32em;margin:2em auto;padding:0 1em"><h2>Install this light's page</h2><p>The light keeps its page in its file system, and the page there is missing or belongs to another firmware version. Choose this firmware's update file (the .bin with the page) or its <b>ui.html.gz</b> (version "#,
   env!("UI_GZ_FNV"),
   r#").</p><input type=file id=f accept=".gz,.bin"><p id=s></p><script>f.onchange=async()=>{const x=f.files[0];if(!x)return;let b=new Uint8Array(await x.arrayBuffer());const n=b.length,t=b.subarray(n-12);if(n>12&&String.fromCharCode(...t.subarray(8))=="PXUI"){const l=new DataView(t.buffer,t.byteOffset,12).getUint32(0,true);if(l>n-12){s.textContent="That file is damaged.";return}b=b.slice(n-12-l,n-12)}let h=0xcbf29ce484222325n;for(const c of b)h=BigInt.asUintN(64,(h^BigInt(c))*0x100000001b3n);const v=(h&0xffffffffn).toString(16).padStart(8,"0");if(v!=""#,
   env!("UI_GZ_FNV"),
